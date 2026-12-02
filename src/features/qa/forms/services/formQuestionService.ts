@@ -8,86 +8,71 @@ import type {
 type FormQuestionDto = {
   formQuestionId: number;
   formCategoryId: number;
-  questionName: string | null;
-  displayOrder: number;
-  points: number | null;
+  formQuestionName: string | null;
+  position: number;
 };
 
-type Envelope<T> = { message: string; data: T };
+type PagedResult<T> = {
+  data: T[];
+  meta: { total: number; page: number; pageSize: number; totalPages: number };
+};
 
 function toFormQuestion(dto: FormQuestionDto): FormQuestion {
   return {
     formQuestionId: dto.formQuestionId,
     formCategoryId: dto.formCategoryId,
-    questionName: dto.questionName,
-    displayOrder: dto.displayOrder,
-    points: dto.points,
+    formQuestionName: dto.formQuestionName ?? "",
+    position: dto.position,
   };
 }
 
 export const formQuestionService = {
+  /** `GET /api/forms/{formId}/categories/{categoryId}/questions`. Returns `PagedResult`. */
   async getQuestions(
     formId: number,
     categoryId: number,
   ): Promise<FormQuestion[]> {
-    const { data } = await api.get<FormQuestionDto[]>(
-      `/api/evaluation/forms/${formId}/categories/${categoryId}/questions`,
+    const { data } = await api.get<PagedResult<FormQuestionDto>>(
+      `/api/forms/${formId}/categories/${categoryId}/questions`,
     );
-    if (!Array.isArray(data)) return [];
-    return data.map(toFormQuestion);
+    return (data.data ?? []).map(toFormQuestion);
   },
 
-  async getQuestion(
-    formId: number,
-    categoryId: number,
-    questionId: number,
-  ): Promise<FormQuestion> {
-    const { data } = await api.get<FormQuestionDto>(
-      `/api/evaluation/forms/${formId}/categories/${categoryId}/questions/${questionId}`,
-    );
-    return toFormQuestion(data);
-  },
-
+  /** `POST /api/forms/{formId}/categories/{categoryId}/questions` — ids are in the route. */
   async createQuestion(
     formId: number,
     categoryId: number,
     input: CreateFormQuestionInput,
   ): Promise<FormQuestion> {
-    const { data } = await api.post<Envelope<FormQuestionDto>>(
-      `/api/evaluation/forms/${formId}/categories/${categoryId}/questions`,
-      {
-        questionName: input.questionName,
-        displayOrder: input.displayOrder,
-        points: input.points,
-      },
+    const { data } = await api.post<FormQuestionDto>(
+      `/api/forms/${formId}/categories/${categoryId}/questions`,
+      { formQuestionName: input.formQuestionName, position: input.position },
     );
-    return toFormQuestion(data.data);
+    return toFormQuestion(data);
   },
 
+  /** `PUT /api/forms/{formId}/categories/{categoryId}/questions/{questionId}` — ids are in the route. */
   async updateQuestion(
     formId: number,
     categoryId: number,
     questionId: number,
     input: UpdateFormQuestionInput,
   ): Promise<FormQuestion> {
-    const { data } = await api.put<Envelope<FormQuestionDto>>(
-      `/api/evaluation/forms/${formId}/categories/${categoryId}/questions/${questionId}`,
-      {
-        questionName: input.questionName,
-        displayOrder: input.displayOrder,
-        points: input.points,
-      },
+    const { data } = await api.put<FormQuestionDto>(
+      `/api/forms/${formId}/categories/${categoryId}/questions/${questionId}`,
+      { formQuestionName: input.formQuestionName, position: input.position },
     );
-    return toFormQuestion(data.data);
+    return toFormQuestion(data);
   },
 
+  /** `DELETE /api/forms/{formId}/categories/{categoryId}/questions/{questionId}` — ids are in the route. */
   async deleteQuestion(
     formId: number,
     categoryId: number,
     questionId: number,
   ): Promise<void> {
     await api.delete(
-      `/api/evaluation/forms/${formId}/categories/${categoryId}/questions/${questionId}`,
+      `/api/forms/${formId}/categories/${categoryId}/questions/${questionId}`,
     );
   },
 };

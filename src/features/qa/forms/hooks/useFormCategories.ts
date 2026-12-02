@@ -1,7 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import {
-  formCategoryService,
-} from "../services/formCategoryService";
+import { formCategoryService } from "../services/formCategoryService";
 import type {
   CreateFormCategoryInput,
   UpdateFormCategoryInput,
@@ -35,16 +33,11 @@ export function useCreateFormCategory() {
 export function useUpdateFormCategory() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({
-      formId,
-      input,
-    }: {
-      formId: number;
-      input: UpdateFormCategoryInput;
-    }) => formCategoryService.updateFormCategory(formId, input),
-    onSettled: (_data, _err, vars) =>
+    mutationFn: (input: UpdateFormCategoryInput) =>
+      formCategoryService.updateFormCategory(input),
+    onSettled: (_data, _err, input) =>
       queryClient.invalidateQueries({
-        queryKey: formCategoryKeys.list(vars.formId),
+        queryKey: formCategoryKeys.list(input.formId),
       }),
   });
 }
@@ -52,8 +45,13 @@ export function useUpdateFormCategory() {
 export function useDeleteFormCategory() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({ formId, formCategoryId }: { formId: number; formCategoryId: number }) =>
-      formCategoryService.removeFormCategory(formId, formCategoryId),
+    mutationFn: ({
+      formId,
+      formCategoryId,
+    }: {
+      formId: number;
+      formCategoryId: number;
+    }) => formCategoryService.removeFormCategory(formId, formCategoryId),
     onSettled: (_data, _err, vars) =>
       queryClient.invalidateQueries({
         queryKey: formCategoryKeys.list(vars.formId),
