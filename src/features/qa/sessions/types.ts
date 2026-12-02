@@ -1,86 +1,54 @@
-export type SessionStatus = "Draft" | "Open" | "Closed" | "Archived";
+/**
+ * Lifecycle phase of a session. The API derives it from the UTC window on
+ * every write (`SessionPhaseUtility`), so the UI only ever displays it —
+ * there is no manual Draft/Open/Closed state anymore.
+ */
+export type SessionPhase = "Upcoming" | "Ongoing" | "Ended";
 
+/** Mirrors `SemsApi.DTO.Session.GetSessionRequest`. */
 export interface Session {
   id: number;
   formId: number;
-  formTitle: string;
+  formTitle: string | null;
   evaluationTypeId: number;
-  evaluationTypeName: string;
-  facilityId: number | null;
-  facilityName: string | null;
-  schoolYear: string;
-  term: number;
-  gradeLevelFrom: number | null;
-  gradeLevelTo: number | null;
+  evaluationTypeName: string | null;
+  schoolYear: string | null;
+  semester: number;
+  /** One or more year levels this session targets (0 = Nursery … 14 = Grade 12). */
+  yearLevels: number[];
   opensAtUtc: string | null;
   closesAtUtc: string | null;
-  status: SessionStatus;
-  notes: string | null;
-  createdBy: number;
-  createdAtUtc: string;
-  updatedAtUtc: string;
-  submissionCount: number;
+  phase: SessionPhase;
   isAvailableNow: boolean;
+  createdBy: string | null;
+  createdOn: string | null;
+  lastModifiedBy: string | null;
+  lastModifiedOn: string | null;
 }
 
+/** Mirrors `SemsApi.DTO.Session.CreateSessionRequest`. */
 export interface CreateSessionInput {
   formId: number;
-  /** Required when the selected form's evaluation type is a facility evaluation. */
-  facilityId?: number | null | undefined;
   schoolYear: string;
-  term: number;
-  gradeLevelFrom?: number | null | undefined;
-  gradeLevelTo?: number | null | undefined;
+  semester: number;
+  yearLevels: number[];
   opensAtUtc: string | null;
   closesAtUtc: string | null;
-  notes: string | undefined;
 }
 
-/** Minimal active-facility shape needed by the session picker. */
-export interface FacilityOption {
-  facilityId: number;
-  facilityName: string;
-}
-
+/** The bound form never changes; every other field is editable on PUT. */
 export interface UpdateSessionInput {
-  status?: SessionStatus | undefined;
-  opensAtUtc?: string | null | undefined;
-  closesAtUtc?: string | null | undefined;
-  gradeLevelFrom?: number | null | undefined;
-  gradeLevelTo?: number | null | undefined;
-  notes?: string | undefined;
+  schoolYear: string;
+  semester: number;
+  yearLevels: number[];
+  opensAtUtc: string | null;
+  closesAtUtc: string | null;
 }
 
-export interface SessionSubmission {
-  submissionId: number;
-  studentId: number;
-  studentName: string;
-  studentNumber: string;
-  subjectCode: string;
-  teacherName: string;
-  submittedAtUtc: string;
-}
-
-/** Shape of the `form` object returned by `GET /api/evaluation/sessions/{id}`. */
-export interface SessionDetailForm {
-  formId: number;
-  evaluationTypeId: number;
-  evaluationTypeName: string;
-  title: string;
-  description: string | null;
-  createdBy: number;
-  isActive: 0 | 1;
-  createdAt: string;
-  categories: {
-    categoryId: number;
-    categoryName: string | null;
-    categoryRate: number | null;
-    questions: { questionId: number; questionName: string | null }[];
-  }[];
-}
-
-export interface SessionDetail extends Session {
-  evaluationForm: SessionDetailForm | null;
+/** `GET /api/sessions` envelope — mirrors `SemsApi.DTO.Common.PagedResult<T>`. */
+export interface PagedSessions {
+  data: Session[];
+  meta: { total: number; page: number; pageSize: number; totalPages: number };
 }
 
 export const MIN_GRADE_LEVEL = 0;
@@ -99,6 +67,12 @@ export function formatGradeLevel(value: number): string {
   return `Level ${value}`;
 }
 
+/** Renders multiple year levels as a comma-separated list for table cells. */
+export function formatGradeLevels(yearLevels: number[]): string {
+  if (yearLevels.length === 0) return "—";
+  return yearLevels.map(formatGradeLevel).join(", ");
+}
+
 export const GRADE_LEVEL_OPTIONS: { value: number; label: string }[] = Array.from(
   { length: MAX_GRADE_LEVEL - MIN_GRADE_LEVEL + 1 },
   (_, index) => {
@@ -107,42 +81,27 @@ export const GRADE_LEVEL_OPTIONS: { value: number; label: string }[] = Array.fro
   },
 );
 
-export function formatGradeRange(
-  from: number | null,
-  to: number | null,
-): string {
-  if (from == null && to == null) return "All grades";
-  if (from != null && to != null) {
-    return from === to
-      ? formatGradeLevel(from)
-      : `${formatGradeLevel(from)} – ${formatGradeLevel(to)}`;
-  }
-  if (from != null) return `${formatGradeLevel(from)} and up`;
-  return `Up to ${formatGradeLevel(to!)}`;
+/**
+ * Mirrors `SemsApi/Utilities/SessionPhaseUtility.Resolve` — used to keep an
+ * optimistically updated row honest before the invalidation refetch lands.
+ */
+export function resolveSessionPhase(
+  opensAtUtc: string | null,
+  closesAtUtc: string | null,
+  now: Date = new Date(),
+): SessionPhase {
+  if (opensAtUtc && new Date(opensAtUtc) > now) return "Upcoming";
+  if (closesAtUtc && new Date(closesAtUtc) <= now) return "Ended";
+  return "Ongoing";
 }
 
-export const SESSION_STATUSES: { value: SessionStatus; label: string }[] = [
-  { value: "Draft", label: "Draft" },
-  { value: "Open", label: "Open" },
-  { value: "Closed", label: "Closed" },
-  { value: "Archived", label: "Archived" },
-];
-
-export function sessionStatusLabel(status: SessionStatus): string {
-  return (
-    SESSION_STATUSES.find((s) => s.value === status)?.label ?? status
-  );
-}
-
-export function sessionStatusVariant(status: SessionStatus) {
-  switch (status) {
-    case "Open":
+export function sessionPhaseVariant(phase: SessionPhase) {
+  switch (phase) {
+    case "Ongoing":
       return "default";
-    case "Closed":
+    case "Ended":
       return "secondary";
-    case "Archived":
-      return "destructive";
-    case "Draft":
+    case "Upcoming":
     default:
       return "outline";
   }
