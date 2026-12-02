@@ -42,7 +42,7 @@ export function EvaluationTakingView() {
   const { mutate: submitEvaluation, isPending: isSubmitting } =
     useSubmitEvaluation();
 
-  const listPath = type === "facility" ? "/student/facilities" : "/student/teachers";
+  const listPath = "/student/evaluations";
 
   const { totalQuestions, answeredCount } = useMemo(() => {
     if (!evaluation || !Array.isArray(evaluation.categories)) {

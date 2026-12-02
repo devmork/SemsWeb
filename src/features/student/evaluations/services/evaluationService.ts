@@ -1,6 +1,7 @@
 import { api } from "@/shared/api/client";
 import type {
   EvaluationCategory,
+  EvaluationTypeOption,
   FacilityEvaluation,
   SubmitFacilityEvaluationInput,
   SubmitTeacherEvaluationInput,
@@ -51,6 +52,18 @@ type FacilityAssignmentDto = {
   term: number;
   isCompleted: boolean;
   submittedAtUtc: string | null;
+};
+
+/** Mirrors `SemsApi.DTO.EvaluationType.GetEvaluationTypeRequest`. */
+type EvaluationTypeDto = {
+  evaluationTypeId: number;
+  evaluationTypeName: string | null;
+};
+
+/** Mirrors `SemsApi.DTO.Common.PagedResult<T>`. */
+type PagedResult<T> = {
+  data: T[];
+  meta: { total: number; page: number; pageSize: number; totalPages: number };
 };
 
 /** Mirrors `SemsApi.DTO.Evaluation.EvaluationCategoryDto`. */
@@ -135,6 +148,22 @@ export const evaluationService = {
       submittedAtUtc: dto.submittedAtUtc,
       status: dto.isCompleted ? "completed" : "pending",
     }));
+  },
+
+  /** `GET /api/evaluation-types` — names used by the evaluation type filter. */
+  async getEvaluationTypes(): Promise<EvaluationTypeOption[]> {
+    const { data } = await api.get<PagedResult<EvaluationTypeDto>>(
+      "/api/evaluation-types",
+      { params: { page: 1, pageSize: 100 } },
+    );
+    return (data.data ?? [])
+      .filter((dto) => dto.evaluationTypeId > 0)
+      .map((dto) => ({
+        evaluationTypeId: dto.evaluationTypeId,
+        evaluationTypeName:
+          dto.evaluationTypeName?.trim() ||
+          `Evaluation type ${dto.evaluationTypeId}`,
+      }));
   },
 
   // ---- form content ------------------------------------------------------

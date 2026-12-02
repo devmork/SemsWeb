@@ -419,7 +419,8 @@ function SubmissionsPanel({ sessionId }: { sessionId: number }) {
 }
 
 export function FacilityResults() {
-  const { data: sessions } = useSessions();
+  const { data: pagedSessions } = useSessions();
+  const sessions = pagedSessions?.data;
   const [sessionFilter, setSessionFilter] = useState("all");
   const [selectedFacilityId, setSelectedFacilityId] = useState(0);
 
@@ -480,7 +481,9 @@ export function FacilityResults() {
               <SelectItem value="all">All sessions</SelectItem>
               {(sessions ?? []).map((session) => (
                 <SelectItem key={session.id} value={String(session.id)}>
-                  {`${session.formTitle} · ${session.schoolYear} T${session.term}`}
+                  {`${session.formTitle ?? "Untitled form"} · ${
+                    session.schoolYear ?? "—"
+                  } T${session.semester}`}
                 </SelectItem>
               ))}
             </SelectContent>

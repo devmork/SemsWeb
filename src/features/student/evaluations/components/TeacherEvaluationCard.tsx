@@ -14,18 +14,22 @@ import { semesterLabel } from "@/shared/lib/semester";
 
 interface TeacherEvaluationCardProps {
   evaluation: TeacherEvaluation;
+  /** Evaluation type name from the backend; falls back to the target kind. */
+  typeLabel?: string | undefined;
 }
 
 export function TeacherEvaluationCard({
   evaluation,
+  typeLabel,
 }: TeacherEvaluationCardProps) {
   const isCompleted = evaluation.isCompleted;
 
   return (
     <Card className="gap-4 shadow-sm flex min-w-0 flex-col justify-between">
       <CardHeader className="flex flex-wrap items-start justify-between gap-2 pb-2">
-        <Badge className="border-none bg-brand-accent/10 text-brand-accent hover:bg-brand-accent/20">
-          <GraduationCap className="mr-1 size-3" aria-hidden="true" /> Teacher
+        <Badge className="max-w-full break-words border-none bg-brand-accent/10 text-brand-accent hover:bg-brand-accent/20">
+          <GraduationCap className="mr-1 size-3" aria-hidden="true" />
+          {typeLabel ?? "Teacher"}
         </Badge>
         <Badge
           variant="outline"

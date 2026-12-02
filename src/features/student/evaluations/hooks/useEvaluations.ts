@@ -11,6 +11,7 @@ export const evaluationKeys = {
   all: ["student", "evaluations"] as const,
   teachers: () => [...evaluationKeys.all, "teachers"] as const,
   facilities: () => [...evaluationKeys.all, "facilities"] as const,
+  types: () => [...evaluationKeys.all, "types"] as const,
   teacherForm: (
     subjectOfferingId: number,
     formId: number | null,
@@ -44,6 +45,15 @@ export function useFacilityEvaluations(enabled = true) {
     queryKey: evaluationKeys.facilities(),
     queryFn: evaluationService.getFacilityEvaluations,
     enabled,
+  });
+}
+
+/** Evaluation type names for the unified list's type filter. */
+export function useEvaluationTypes() {
+  return useQuery({
+    queryKey: evaluationKeys.types(),
+    queryFn: evaluationService.getEvaluationTypes,
+    staleTime: 5 * 60 * 1000,
   });
 }
 

@@ -14,18 +14,22 @@ import { semesterLabel } from "@/shared/lib/semester";
 
 interface FacilityEvaluationCardProps {
   evaluation: FacilityEvaluation;
+  /** Evaluation type name from the backend; falls back to the target kind. */
+  typeLabel?: string | undefined;
 }
 
 export function FacilityEvaluationCard({
   evaluation,
+  typeLabel,
 }: FacilityEvaluationCardProps) {
   const isCompleted = evaluation.isCompleted;
 
   return (
     <Card className="gap-4 shadow-sm flex min-w-0 flex-col justify-between">
       <CardHeader className="flex flex-wrap items-start justify-between gap-2 pb-2">
-        <Badge className="border-none bg-success/10 text-success hover:bg-success/20">
-          <Building2 className="mr-1 size-3" aria-hidden="true" /> Facility
+        <Badge className="max-w-full break-words border-none bg-success/10 text-success hover:bg-success/20">
+          <Building2 className="mr-1 size-3" aria-hidden="true" />
+          {typeLabel ?? "Facility"}
         </Badge>
         <Badge
           variant="outline"
