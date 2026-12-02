@@ -1,206 +1,102 @@
 import { api } from "@/shared/api/client";
 import type {
   CreateSessionInput,
-  FacilityOption,
+  PagedSessions,
   Session,
-  SessionDetail,
-  SessionStatus,
-  SessionSubmission,
+  SessionPhase,
   UpdateSessionInput,
 } from "../types";
 
-/** Mirrors `SemsApi.DTO.EvaluationSessions.EvaluationSessionDto` (camelCase on the wire). */
+/** Mirrors `SemsApi.DTO.Session.GetSessionRequest` (camelCase on the wire). */
 type SessionDto = {
-  evaluationSessionId: number;
+  sessionId: number;
   formId: number;
-  formTitle: string;
+  formTitle: string | null;
   evaluationTypeId: number;
-  evaluationTypeName: string;
-  facilityId: number | null;
-  facilityName: string | null;
-  schoolYear: string;
-  term: number;
-  gradeLevelFrom: number | null;
-  gradeLevelTo: number | null;
+  evaluationTypeName: string | null;
+  schoolYear: string | null;
+  semester: number;
+  yearLevels: number[];
   opensAtUtc: string | null;
   closesAtUtc: string | null;
-  status: string;
-  notes: string | null;
-  createdBy: number;
-  createdAtUtc: string;
-  updatedAtUtc: string;
-  submissionCount: number;
+  phase: SessionPhase;
   isAvailableNow: boolean;
+  createdBy: string | null;
+  createdOn: string | null;
+  lastModifiedBy: string | null;
+  lastModifiedOn: string | null;
 };
 
-/** Mirrors `EvaluationSessionDetailDto` — a session plus its form tree. */
-type SessionDetailDto = SessionDto & {
-  evaluationForm: FormDetailDto | null;
+/** Mirrors `SemsApi.DTO.Common.PagedResult<T>`: `{ data, meta }`. */
+type PagedDto<T> = {
+  data: T[];
+  meta: { total: number; page: number; pageSize: number; totalPages: number };
 };
-
-type FormDetailDto = {
-  formId: number;
-  evaluationTypeId: number;
-  evaluationTypeName: string;
-  title: string;
-  description: string | null;
-  createdBy: number;
-  isActive: number;
-  createdAt: string;
-  categories: {
-    categoryId: number;
-    categoryName: string | null;
-    categoryRate: number | null;
-    questions: { questionId: number; questionName: string | null }[];
-  }[];
-};
-
-/** Mirrors `SemsApi.DTO.EvaluationSessions.SessionSubmissionDto`. */
-type SubmissionDto = {
-  submissionId: number;
-  studentId: number;
-  studentName: string;
-  studentNumber: string;
-  subjectCode: string;
-  teacherName: string;
-  submittedAtUtc: string;
-};
-
-/** `POST`/`PUT /api/evaluation/sessions` wrap the payload in `{ message, data }`. */
-type SessionEnvelope = { message: string; data: SessionDto };
 
 function toSession(dto: SessionDto): Session {
   return {
-    id: dto.evaluationSessionId,
+    id: dto.sessionId,
     formId: dto.formId,
     formTitle: dto.formTitle,
     evaluationTypeId: dto.evaluationTypeId,
     evaluationTypeName: dto.evaluationTypeName,
-    facilityId: dto.facilityId ?? null,
-    facilityName: dto.facilityName ?? null,
     schoolYear: dto.schoolYear,
-    term: dto.term,
-    gradeLevelFrom: dto.gradeLevelFrom ?? null,
-    gradeLevelTo: dto.gradeLevelTo ?? null,
+    semester: dto.semester,
+    yearLevels: dto.yearLevels,
     opensAtUtc: dto.opensAtUtc,
     closesAtUtc: dto.closesAtUtc,
-    status: dto.status as SessionStatus,
-    notes: dto.notes,
-    createdBy: dto.createdBy,
-    createdAtUtc: dto.createdAtUtc,
-    updatedAtUtc: dto.updatedAtUtc,
-    submissionCount: dto.submissionCount,
+    phase: dto.phase,
     isAvailableNow: dto.isAvailableNow,
-  };
-}
-
-function toSessionDetail(dto: SessionDetailDto): SessionDetail {
-  return {
-    ...toSession(dto),
-    evaluationForm: dto.evaluationForm
-      ? {
-          formId: dto.evaluationForm.formId,
-          evaluationTypeId: dto.evaluationForm.evaluationTypeId,
-          evaluationTypeName: dto.evaluationForm.evaluationTypeName,
-          title: dto.evaluationForm.title,
-          description: dto.evaluationForm.description,
-          createdBy: dto.evaluationForm.createdBy,
-          isActive: dto.evaluationForm.isActive === 1 ? 1 : 0,
-          createdAt: dto.evaluationForm.createdAt,
-          categories: (dto.evaluationForm.categories ?? []).map((category) => ({
-            categoryId: category.categoryId,
-            categoryName: category.categoryName,
-            categoryRate: category.categoryRate,
-            questions: (category.questions ?? []).map((question) => ({
-              questionId: question.questionId,
-              questionName: question.questionName,
-            })),
-          })),
-        }
-      : null,
-  };
-}
-
-function toSubmission(dto: SubmissionDto): SessionSubmission {
-  return {
-    submissionId: dto.submissionId,
-    studentId: dto.studentId,
-    studentName: dto.studentName,
-    studentNumber: dto.studentNumber,
-    subjectCode: dto.subjectCode,
-    teacherName: dto.teacherName,
-    submittedAtUtc: dto.submittedAtUtc,
+    createdBy: dto.createdBy,
+    createdOn: dto.createdOn,
+    lastModifiedBy: dto.lastModifiedBy,
+    lastModifiedOn: dto.lastModifiedOn,
   };
 }
 
 export const sessionService = {
+  /**
+   * `GET /api/sessions` — paginated (`PagedResult`). Filters mirror the
+   * controller's query string: formId, schoolYear, semester, yearLevel, phase.
+   * `pageSize` is capped at 100 by `PaginationRequest.Normalize`.
+   */
   async getSessions(params?: {
     formId?: number;
     schoolYear?: string;
-    term?: number;
-    status?: SessionStatus;
-    onlyOpen?: boolean;
-  }): Promise<Session[]> {
-    const { data } = await api.get<SessionDto[]>("/api/evaluation/sessions", {
+    semester?: number;
+    yearLevel?: number;
+    phase?: SessionPhase;
+    page?: number;
+    pageSize?: number;
+  }): Promise<PagedSessions> {
+    const { data } = await api.get<PagedDto<SessionDto>>("/api/sessions", {
       params,
     });
-    return data.map(toSession);
+    return { data: data.data.map(toSession), meta: data.meta };
   },
 
-  /** Active facilities available as targets for a facility evaluation session. */
-  async getSessionFacilities(): Promise<FacilityOption[]> {
-    const { data } = await api.get<unknown>("/api/facilities", {
-      params: { isActive: true },
-    });
-    if (!Array.isArray(data)) return [];
-    return (data as { facilityId: number; facilityName: string }[]).map((f) => ({
-      facilityId: f.facilityId,
-      facilityName: f.facilityName,
-    }));
+  async getSession(id: number): Promise<Session> {
+    const { data } = await api.get<SessionDto>(`/api/sessions/${id}`);
+    return toSession(data);
   },
 
-  async getSession(id: number): Promise<SessionDetail> {
-    const { data } = await api.get<SessionDetailDto>(
-      `/api/evaluation/sessions/${id}`,
-    );
-    return toSessionDetail(data);
-  },
-
+  /** `POST /api/sessions` → 201 with the created session, no envelope. */
   async createSession(input: CreateSessionInput): Promise<Session> {
-    const { data } = await api.post<SessionEnvelope>(
-      "/api/evaluation/sessions",
-      input,
-    );
-    return toSession(data.data);
+    const { data } = await api.post<SessionDto>("/api/sessions", input);
+    return toSession(data);
   },
 
+  /** `PUT /api/sessions/{id}` → 200 with the updated session, no envelope. */
   async updateSession(
     id: number,
     input: UpdateSessionInput,
   ): Promise<Session> {
-    const { data } = await api.put<SessionEnvelope>(
-      `/api/evaluation/sessions/${id}`,
-      input,
-    );
-    return toSession(data.data);
+    const { data } = await api.put<SessionDto>(`/api/sessions/${id}`, input);
+    return toSession(data);
   },
 
+  /** `DELETE /api/sessions/{id}` → 204; 409 when submissions reference it. */
   async deleteSession(id: number): Promise<void> {
-    await api.delete(`/api/evaluation/sessions/${id}`);
-  },
-
-  async openSession(id: number): Promise<void> {
-    await api.post(`/api/evaluation/sessions/${id}/open`);
-  },
-
-  async closeSession(id: number): Promise<void> {
-    await api.post(`/api/evaluation/sessions/${id}/close`);
-  },
-
-  async getSubmissions(id: number): Promise<SessionSubmission[]> {
-    const { data } = await api.get<SubmissionDto[]>(
-      `/api/evaluation/sessions/${id}/submissions`,
-    );
-    return data.map(toSubmission);
+    await api.delete(`/api/sessions/${id}`);
   },
 };
