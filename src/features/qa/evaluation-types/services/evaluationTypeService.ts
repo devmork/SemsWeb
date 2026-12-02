@@ -5,14 +5,16 @@ import type {
   UpdateEvaluationTypeInput,
 } from "../types";
 
-/** Mirrors `SemsApi.DTO.EvaluationType.GetEvaluationTypeDto`. */
+/** Mirrors `SemsApi.DTO.EvaluationType.GetEvaluationTypeRequest`. */
 type EvaluationTypeDto = {
   evaluationTypeId: number;
   evaluationTypeName: string;
 };
 
-/** `POST`/`PUT /api/evaluation/types` wrap the payload in `{ message, data }`. */
-type Envelope = { message: string; data: EvaluationTypeDto };
+type PagedResult<T> = {
+  data: T[];
+  meta: { total: number; page: number; pageSize: number; totalPages: number };
+};
 
 function toEvaluationType(dto: EvaluationTypeDto): EvaluationType {
   return {
@@ -21,53 +23,56 @@ function toEvaluationType(dto: EvaluationTypeDto): EvaluationType {
   };
 }
 
-/** Normalizes a plain DTO or a `{ message, data }` envelope. */
-function unwrap(payload: EvaluationTypeDto | Envelope): EvaluationTypeDto {
-  return "data" in payload ? payload.data : payload;
-}
-
 export interface GetEvaluationTypesParams {
   search?: string | undefined;
 }
 
 export const evaluationTypeAdminService = {
-  /** `GET /api/evaluation/types` — optional `search`. */
+  /** `GET /api/evaluation-types` — optional `search`. Returns `PagedResult`. */
   async getEvaluationTypes(
     params?: GetEvaluationTypesParams,
   ): Promise<EvaluationType[]> {
-    const { data } = await api.get<unknown>("/api/evaluation/types", {
-      params: params?.search ? { search: params.search } : undefined,
-    });
-    if (!Array.isArray(data)) return [];
-    return (data as EvaluationTypeDto[]).map(toEvaluationType);
+    const { data } = await api.get<PagedResult<EvaluationTypeDto>>(
+      "/api/evaluation-types",
+      {
+        params: params?.search ? { search: params.search } : undefined,
+      },
+    );
+    return (data.data ?? []).map(toEvaluationType);
   },
 
+  /** `GET /api/evaluation-types/{id}` */
   async getEvaluationType(id: number): Promise<EvaluationType> {
     const { data } = await api.get<EvaluationTypeDto>(
-      `/api/evaluation/types/${id}`,
+      `/api/evaluation-types/${id}`,
     );
     return toEvaluationType(data);
   },
 
+  /** `POST /api/evaluation-types` — body is `{ evaluationTypeName }` only (id is server-assigned). */
   async createEvaluationType(
     input: CreateEvaluationTypeInput,
   ): Promise<EvaluationType> {
-    const { data } = await api.post<Envelope>("/api/evaluation/types", input);
-    return toEvaluationType(unwrap(data));
+    const { data } = await api.post<EvaluationTypeDto>(
+      "/api/evaluation-types",
+      { evaluationTypeName: input.evaluationTypeName },
+    );
+    return toEvaluationType(data);
   },
 
+  /** `PUT /api/evaluation-types/{id}` — body is `{ evaluationTypeName }` only (id is in the route). */
   async updateEvaluationType(
     input: UpdateEvaluationTypeInput,
   ): Promise<EvaluationType> {
-    const { evaluationTypeId, ...patch } = input;
-    const { data } = await api.put<Envelope>(
-      `/api/evaluation/types/${evaluationTypeId}`,
-      patch,
+    const { data } = await api.put<EvaluationTypeDto>(
+      `/api/evaluation-types/${input.evaluationTypeId}`,
+      { evaluationTypeName: input.evaluationTypeName },
     );
-    return toEvaluationType(unwrap(data));
+    return toEvaluationType(data);
   },
 
+  /** `DELETE /api/evaluation-types/{id}` */
   async deleteEvaluationType(id: number): Promise<void> {
-    await api.delete(`/api/evaluation/types/${id}`);
+    await api.delete(`/api/evaluation-types/${id}`);
   },
 };
