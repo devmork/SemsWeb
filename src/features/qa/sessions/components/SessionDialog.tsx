@@ -1,5 +1,5 @@
 import { useEffect, useMemo } from "react";
-import { Controller, useForm, useWatch } from "react-hook-form";
+import { Controller, useForm } from "react-hook-form";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -9,7 +9,12 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
+import {
+  Field,
+  FieldError,
+  FieldGroup,
+  FieldLabel,
+} from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import {
   Select,
@@ -19,24 +24,11 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { SEMESTERS } from "@/shared/lib/semester";
-import { useEvaluationTypes } from "@/features/qa/forms";
+import { useEvaluationTypes } from "@/features/qa/evaluation-types";
 import { useForms } from "@/features/qa/forms";
-import { useSessionFacilities } from "../hooks/useSessions";
-import {
-  GRADE_LEVEL_OPTIONS,
-  MAX_GRADE_LEVEL,
-  MIN_GRADE_LEVEL,
-} from "../types";
 import { localInputToUtcIso, utcIsoToLocalInput } from "../utils/datetime";
-import type {
-  CreateSessionInput,
-  Session,
-  SessionStatus,
-  UpdateSessionInput,
-} from "../types";
-
-const FACILITY_REQUIRED_MESSAGE =
-  "A facility is required for a facility evaluation";
+import { GRADE_LEVEL_OPTIONS } from "../types";
+import type { CreateSessionInput, Session, UpdateSessionInput } from "../types";
 
 interface SessionDialogProps {
   open: boolean;
@@ -49,15 +41,11 @@ interface SessionDialogProps {
 
 interface FormValues {
   formId: string;
-  facilityId: string;
   schoolYear: string;
-  term: string;
-  gradeLevelFrom: string;
-  gradeLevelTo: string;
+  semester: string;
+  yearLevels: number[];
   opensAt: string;
   closesAt: string;
-  notes: string;
-  status: string;
 }
 
 export function SessionDialog({
@@ -72,10 +60,28 @@ export function SessionDialog({
 
   const { data: forms = [] } = useForms();
   const { data: evaluationTypes = [] } = useEvaluationTypes();
-  const { data: facilities = [] } = useSessionFacilities();
+  const typeNames = useMemo(
+    () =>
+      new Map(
+        evaluationTypes.map((type) => [
+          type.evaluationTypeId,
+          type.evaluationTypeName,
+        ]),
+      ),
+    [evaluationTypes],
+  );
   const activeForms = useMemo(
-    () => forms.filter((f) => f.isActive === 1),
-    [forms],
+    () =>
+      forms
+        .filter((form) => form.status === 1)
+        .map((form) => ({
+          ...form,
+          evaluationTypeName:
+            typeNames.get(form.evaluationTypeId) ??
+            form.evaluationTypeName ??
+            "",
+        })),
+    [forms, typeNames],
   );
 
   const {
@@ -85,48 +91,17 @@ export function SessionDialog({
     reset,
     setError,
     clearErrors,
-    setValue,
     formState: { errors },
   } = useForm<FormValues>({
     defaultValues: {
       formId: "",
-      facilityId: "",
       schoolYear: "",
-      term: "1",
-      gradeLevelFrom: "",
-      gradeLevelTo: "",
+      semester: "",
+      yearLevels: [],
       opensAt: "",
       closesAt: "",
-      notes: "",
-      status: "Draft",
     },
   });
-
-  const selectedFormId = useWatch({ control, name: "formId" });
-  const selectedFacilityId = useWatch({ control, name: "facilityId" });
-  const selectedForm = useMemo(
-    () => activeForms.find((f) => String(f.formId) === String(selectedFormId)),
-    [activeForms, selectedFormId],
-  );
-  const isFacilityForm = useMemo(() => {
-    if (session) {
-      if (session.facilityId != null) return true;
-      if (session.evaluationTypeName?.toLowerCase() === "facility") return true;
-    }
-    return (
-      evaluationTypes.find(
-        (type) => type.evaluationTypeId === selectedForm?.evaluationTypeId,
-      )?.evaluationTypeName?.toLowerCase() === "facility"
-    );
-  }, [evaluationTypes, selectedForm, session]);
-
-  // A facility must be chosen only for facility forms. Clear any stale choice
-  // when the QA user switches to a teacher/subject form.
-  useEffect(() => {
-    if (!isFacilityForm && selectedFacilityId) {
-      setValue("facilityId", "");
-    }
-  }, [isFacilityForm, selectedFacilityId, setValue]);
 
   // Reset form fields whenever the dialog opens (create vs edit). This must run
   // in an effect: calling reset() during render updates form state on every
@@ -137,91 +112,66 @@ export function SessionDialog({
       session
         ? {
             formId: String(session.formId),
-            facilityId:
-              session.facilityId != null ? String(session.facilityId) : "",
-            schoolYear: session.schoolYear,
-            term: String(session.term),
-            gradeLevelFrom:
-              session.gradeLevelFrom != null ? String(session.gradeLevelFrom) : "",
-            gradeLevelTo:
-              session.gradeLevelTo != null ? String(session.gradeLevelTo) : "",
+            schoolYear: session.schoolYear ?? "",
+            semester: String(session.semester),
+            yearLevels: session.yearLevels ?? [],
             opensAt: utcIsoToLocalInput(session.opensAtUtc),
             closesAt: utcIsoToLocalInput(session.closesAtUtc),
-            notes: session.notes ?? "",
-            status: session.status,
           }
         : {
             formId: "",
-            facilityId: "",
             schoolYear: "",
-            term: "1",
-            gradeLevelFrom: "",
-            gradeLevelTo: "",
+            semester: "",
+            yearLevels: [],
             opensAt: "",
             closesAt: "",
-            notes: "",
-            status: "Draft",
           },
     );
   }, [open, session, reset]);
 
   const onFormSubmit = (values: FormValues) => {
-    const toGradeLevel = (value: string): number | null => {
-      const trimmed = value.trim();
-      if (trimmed === "") return null;
-      const n = Number(trimmed);
-      return Number.isInteger(n) &&
-        n >= MIN_GRADE_LEVEL &&
-        n <= MAX_GRADE_LEVEL
-        ? n
-        : null;
-    };
+    const opensAtUtc = localInputToUtcIso(values.opensAt);
+    const closesAtUtc = localInputToUtcIso(values.closesAt);
 
-    const gradeLevelFrom = toGradeLevel(values.gradeLevelFrom);
-    const gradeLevelTo = toGradeLevel(values.gradeLevelTo);
-
+    // Mirror the API rule: ClosesAtUtc must be later than OpensAtUtc.
     if (
-      gradeLevelFrom != null &&
-      gradeLevelTo != null &&
-      gradeLevelFrom > gradeLevelTo
+      opensAtUtc &&
+      closesAtUtc &&
+      new Date(closesAtUtc) <= new Date(opensAtUtc)
     ) {
-      // Mirror EvaluationSessionHelper.ValidateGradeRange.
-      setError("gradeLevelFrom", {
+      setError("closesAt", {
         type: "range",
-        message: "Must not be greater than the upper bound.",
+        message: "Must be later than Opens At.",
       });
       return;
     }
-    clearErrors("gradeLevelFrom");
+    clearErrors("closesAt");
 
-    if (isFacilityForm && !values.facilityId) {
-      setError("facilityId", {
+    // At least one year level must be targeted.
+    if (values.yearLevels.length === 0) {
+      setError("yearLevels", {
         type: "required",
-        message: FACILITY_REQUIRED_MESSAGE,
+        message: "Select at least one year level.",
       });
       return;
     }
-    clearErrors("facilityId");
+    clearErrors("yearLevels");
 
     const input: CreateSessionInput | UpdateSessionInput = isEdit
       ? {
-          status: values.status as SessionStatus,
-          gradeLevelFrom,
-          gradeLevelTo,
-          opensAtUtc: localInputToUtcIso(values.opensAt),
-          closesAtUtc: localInputToUtcIso(values.closesAt),
-          notes: values.notes.trim() || undefined,
+          schoolYear: values.schoolYear.trim(),
+          semester: Number(values.semester),
+          yearLevels: values.yearLevels,
+          opensAtUtc,
+          closesAtUtc,
         }
       : {
           formId: Number(values.formId),
-          facilityId: isFacilityForm ? Number(values.facilityId) : null,
           schoolYear: values.schoolYear.trim(),
-          term: Number(values.term),
-          gradeLevelFrom,
-          gradeLevelTo,
-          opensAtUtc: localInputToUtcIso(values.opensAt),
-          closesAtUtc: localInputToUtcIso(values.closesAt),
-          notes: values.notes.trim() || undefined,
+          semester: Number(values.semester),
+          yearLevels: values.yearLevels,
+          opensAtUtc,
+          closesAtUtc,
         };
     onSubmit(input);
     // Dialog stays open on failure — parent closes it via onOpenChange(false)
@@ -232,74 +182,72 @@ export function SessionDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
         <DialogHeader>
-          <DialogTitle>{isEdit ? "Edit Session" : "Create Session"}</DialogTitle>
+          <DialogTitle>
+            {isEdit ? "Edit Session" : "Create Session"}
+          </DialogTitle>
           <DialogDescription>
             {isEdit
-              ? "Update the session's window, status, and notes."
-              : "Bind a form to a school year and semester so students can take it."}
+              ? "Update the session's period and window — the phase follows the window."
+              : "Bind a form to a school year, semester, and year level so students can take it."}
           </DialogDescription>
         </DialogHeader>
         <form onSubmit={handleSubmit(onFormSubmit)} noValidate>
           <FieldGroup>
             {!isEdit ? (
-              <>
-                <Field data-invalid={!!errors.formId}>
-                  <FieldLabel htmlFor="session-form">Form</FieldLabel>
-                  <Controller
-                    control={control}
-                    name="formId"
-                    rules={{ required: "A form is required" }}
-                    render={({ field }) => (
-                      <Select
-                        value={field.value || null}
-                        onValueChange={(value) => field.onChange(value ?? "")}
-                        disabled={isPending}
-                      >
-                        <SelectTrigger id="session-form" className="w-full">
-                          <SelectValue placeholder="Select an active form">
-                            {(value) => {
-                              const selected = activeForms.find(
-                                (f) => String(f.formId) === String(value),
-                              );
-                              return selected
-                                ? selected.title
-                                : "Select an active form";
-                            }}
-                          </SelectValue>
-                        </SelectTrigger>
-                        <SelectContent>
-                          {activeForms.length === 0 ? (
-                            <div className="px-2 py-1.5 text-sm text-muted-foreground">
-                              No active forms available
-                            </div>
-                          ) : (
-                            activeForms.map((form) => (
-                              <SelectItem
-                                key={form.formId}
-                                value={String(form.formId)}
-                              >
-                                <span className="flex flex-col">
-                                  <span>{form.title}</span>
-                                  <span className="text-xs text-muted-foreground">
-                                    {form.evaluationTypeName}
-                                  </span>
+              <Field data-invalid={!!errors.formId}>
+                <FieldLabel htmlFor="session-form">Form</FieldLabel>
+                <Controller
+                  control={control}
+                  name="formId"
+                  rules={{ required: "A form is required" }}
+                  render={({ field }) => (
+                    <Select
+                      value={field.value || null}
+                      onValueChange={(value) => field.onChange(value ?? "")}
+                      disabled={isPending}>
+                      <SelectTrigger id="session-form" className="w-full">
+                        <SelectValue placeholder="Select an active form">
+                          {(value) => {
+                            const selected = activeForms.find(
+                              (f) => String(f.formId) === String(value),
+                            );
+                            return selected
+                              ? selected.title
+                              : "Select an active form";
+                          }}
+                        </SelectValue>
+                      </SelectTrigger>
+                      <SelectContent>
+                        {activeForms.length === 0 ? (
+                          <div className="px-2 py-1.5 text-sm text-muted-foreground">
+                            No active forms available
+                          </div>
+                        ) : (
+                          activeForms.map((form) => (
+                            <SelectItem
+                              key={form.formId}
+                              value={String(form.formId)}>
+                              <span className="flex flex-col">
+                                <span>{form.title}</span>
+                                <span className="text-xs text-muted-foreground">
+                                  {form.evaluationTypeName}
                                 </span>
-                              </SelectItem>
-                            ))
-                          )}
-                        </SelectContent>
-                      </Select>
-                    )}
-                  />
-                  <FieldError errors={[errors.formId]} />
-                </Field>
-              </>
+                              </span>
+                            </SelectItem>
+                          ))
+                        )}
+                      </SelectContent>
+                    </Select>
+                  )}
+                />
+                <FieldError errors={[errors.formId]} />
+              </Field>
             ) : (
               <Field>
                 <FieldLabel htmlFor="session-form-edit">Form</FieldLabel>
                 <Input
                   id="session-form-edit"
-                  defaultValue={(session as Session).formTitle}
+                  defaultValue={(session as Session).formTitle ?? ""}
                   readOnly
                   disabled={isPending}
                 />
@@ -309,142 +257,82 @@ export function SessionDialog({
               </Field>
             )}
 
-            {isFacilityForm && !isEdit ? (
-              <Field data-invalid={!!errors.facilityId}>
-                <FieldLabel htmlFor="session-facility">Facility</FieldLabel>
-                <Controller
-                  control={control}
-                  name="facilityId"
-                  rules={{
-                    required: isFacilityForm ? FACILITY_REQUIRED_MESSAGE : false,
-                  }}
-                  render={({ field }) => (
-                    <Select
-                      value={field.value || null}
-                      onValueChange={(value) => field.onChange(value ?? "")}
-                      disabled={isPending}
-                    >
-                      <SelectTrigger id="session-facility" className="w-full">
-                        <SelectValue placeholder="Select a facility">
-                          {(value) => {
-                            const selected = facilities.find(
-                              (f) => String(f.facilityId) === String(value),
-                            );
-                            return selected
-                              ? selected.facilityName
-                              : "Select a facility";
-                          }}
-                        </SelectValue>
-                      </SelectTrigger>
-                      <SelectContent>
-                        {facilities.length === 0 ? (
-                          <div className="px-2 py-1.5 text-sm text-muted-foreground">
-                            No active facilities available
-                          </div>
-                        ) : (
-                          facilities.map((facility) => (
-                            <SelectItem
-                              key={facility.facilityId}
-                              value={String(facility.facilityId)}
-                            >
-                              {facility.facilityName}
-                            </SelectItem>
-                          ))
-                        )}
-                      </SelectContent>
-                    </Select>
-                  )}
-                />
-                <p className="text-xs text-muted-foreground">
-                  This facility evaluation is shown only to students evaluating
-                  the selected facility.
-                </p>
-                <FieldError errors={[errors.facilityId]} />
-              </Field>
-            ) : null}
-
-            {isEdit && session?.facilityName ? (
-              <Field>
-                <FieldLabel htmlFor="session-facility-edit">Facility</FieldLabel>
-                <Input
-                  id="session-facility-edit"
-                  defaultValue={session.facilityName}
-                  readOnly
-                  disabled={isPending}
-                />
-                <p className="text-xs text-muted-foreground">
-                  The facility is fixed once a facility session is created.
-                </p>
-              </Field>
-            ) : null}
-
             <Field data-invalid={!!errors.schoolYear}>
               <FieldLabel htmlFor="session-school-year">School Year</FieldLabel>
               <Input
                 id="session-school-year"
-                placeholder="e.g. 2024-2025"
+                placeholder="e.g. 2026-2027"
                 disabled={isPending}
                 {...register("schoolYear", {
                   required: "School year is required",
                   maxLength: {
-                    value: 20,
-                    message: "School year must be at most 20 characters",
+                    value: 9,
+                    message: "School year must be at most 9 characters",
+                  },
+                  pattern: {
+                    value: /^\d{4}-\d{4}$/,
+                    message: "Use the format YYYY-YYYY, for example 2026-2027.",
                   },
                 })}
               />
               <FieldError errors={[errors.schoolYear]} />
             </Field>
 
-            <Field data-invalid={!!errors.term}>
-              <FieldLabel htmlFor="session-term">Semester</FieldLabel>
-              <Select
-                id="session-term"
-                disabled={isPending}
-                {...register("term", {
-                  required: "Semester is required",
-                })}
-              >
-                <SelectTrigger className="w-full">
-                  <SelectValue placeholder="Select semester" />
-                </SelectTrigger>
-                <SelectContent>
-                  {SEMESTERS.map((semester) => (
-                    <SelectItem
-                      key={semester.value}
-                      value={String(semester.value)}
-                    >
-                      {semester.label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-              <FieldError errors={[errors.term]} />
-            </Field>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Field data-invalid={!!errors.semester}>
+                <FieldLabel htmlFor="session-semester">Semester</FieldLabel>
+                <Controller
+                  control={control}
+                  name="semester"
+                  rules={{ required: "Semester is required" }}
+                  render={({ field }) => (
+                    <Select
+                      value={field.value || null}
+                      onValueChange={(value) => field.onChange(value ?? "")}
+                      disabled={isPending}>
+                      <SelectTrigger id="session-semester" className="w-full">
+                        <SelectValue placeholder="Select semester" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {SEMESTERS.map((semester) => (
+                          <SelectItem
+                            key={semester.value}
+                            value={String(semester.value)}>
+                            {semester.label}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  )}
+                />
+                <FieldError errors={[errors.semester]} />
+              </Field>
 
-            {!isFacilityForm && (
-              <div className="grid gap-4 sm:grid-cols-2">
-              <Field data-invalid={!!errors.gradeLevelFrom}>
-                <FieldLabel htmlFor="session-grade-from">
-                  Grade level from
+              <Field data-invalid={!!errors.yearLevels}>
+                <FieldLabel htmlFor="session-year-levels">
+                  Year Levels
                 </FieldLabel>
                 <Controller
                   control={control}
-                  name="gradeLevelFrom"
+                  name="yearLevels"
+                  rules={{
+                    required: {
+                      value: true,
+                      message: "Select at least one year level.",
+                    },
+                  }}
                   render={({ field }) => (
                     <Select
-                      value={field.value || null}
-                      onValueChange={(value) => field.onChange(value ?? "")}
-                      disabled={isPending}
-                    >
-                      <SelectTrigger id="session-grade-from" className="w-full">
-                        <SelectValue placeholder="No lower bound" />
+                      value={field.value ?? []}
+                      onValueChange={(value) => field.onChange(value ?? [])}
+                      multiple
+                      disabled={isPending}>
+                      <SelectTrigger id="session-year-levels" className="w-full">
+                        <SelectValue placeholder="Select year levels" />
                       </SelectTrigger>
                       <SelectContent>
                         {GRADE_LEVEL_OPTIONS.map((grade) => (
-                          <SelectItem
-                            key={grade.value}
-                            value={String(grade.value)}
-                          >
+                          <SelectItem key={grade.value} value={grade.value}>
                             {grade.label}
                           </SelectItem>
                         ))}
@@ -452,47 +340,11 @@ export function SessionDialog({
                     </Select>
                   )}
                 />
-                <FieldError errors={[errors.gradeLevelFrom]} />
+                <FieldError errors={[errors.yearLevels]} />
               </Field>
-
-              <Field data-invalid={!!errors.gradeLevelTo}>
-                <FieldLabel htmlFor="session-grade-to">Grade level to</FieldLabel>
-                <Controller
-                  control={control}
-                  name="gradeLevelTo"
-                  render={({ field }) => (
-                    <Select
-                      value={field.value || null}
-                      onValueChange={(value) => field.onChange(value ?? "")}
-                      disabled={isPending}
-                    >
-                      <SelectTrigger id="session-grade-to" className="w-full">
-                        <SelectValue placeholder="No upper bound" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {GRADE_LEVEL_OPTIONS.map((grade) => (
-                          <SelectItem
-                            key={grade.value}
-                            value={String(grade.value)}
-                          >
-                            {grade.label}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  )}
-                />
-                <FieldError errors={[errors.gradeLevelTo]} />
-              </Field>
-              <p className="text-xs text-muted-foreground sm:col-span-2">
-                Optional audience scope ({MIN_GRADE_LEVEL}–{MAX_GRADE_LEVEL},
-                where {MIN_GRADE_LEVEL} = Nursery and {MAX_GRADE_LEVEL} = Grade
-                12). Leave both blank for all grades.
-              </p>
             </div>
-            )}
 
-            <Field>
+            <Field data-invalid={!!errors.opensAt}>
               <FieldLabel htmlFor="session-opens-at">Opens At</FieldLabel>
               <Input
                 id="session-opens-at"
@@ -500,14 +352,10 @@ export function SessionDialog({
                 disabled={isPending}
                 {...register("opensAt")}
               />
-              <p className="text-xs text-muted-foreground">
-                Local date and time — stored as UTC. Leave empty to open
-                manually.
-              </p>
               <FieldError errors={[errors.opensAt]} />
             </Field>
 
-            <Field>
+            <Field data-invalid={!!errors.closesAt}>
               <FieldLabel htmlFor="session-closes-at">Closes At</FieldLabel>
               <Input
                 id="session-closes-at"
@@ -515,60 +363,8 @@ export function SessionDialog({
                 disabled={isPending}
                 {...register("closesAt")}
               />
-              <p className="text-xs text-muted-foreground">
-                Local date and time — stored as UTC. Leave empty to keep the
-                session open.
-              </p>
               <FieldError errors={[errors.closesAt]} />
             </Field>
-
-            <Field data-invalid={!!errors.notes}>
-              <FieldLabel htmlFor="session-notes">Notes</FieldLabel>
-              <textarea
-                id="session-notes"
-                rows={3}
-                className="flex w-full min-w-0 rounded-md border border-input bg-transparent px-2.5 py-2 text-base shadow-xs transition-[color,box-shadow] outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive md:text-sm dark:bg-input/30"
-                placeholder="Optional notes"
-                disabled={isPending}
-                {...register("notes", {
-                  maxLength: {
-                    value: 1000,
-                    message: "Notes must be at most 1000 characters",
-                  },
-                })}
-              />
-              <FieldError errors={[errors.notes]} />
-            </Field>
-
-            {isEdit ? (
-              <Field data-invalid={!!errors.status}>
-                <FieldLabel htmlFor="session-status">Status</FieldLabel>
-                <Select
-                  id="session-status"
-                  disabled={isPending}
-                  {...register("status", {
-                    required: "Status is required",
-                  })}
-                >
-                  <SelectTrigger className="w-full">
-                    <SelectValue placeholder="Select status" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {[
-                      { value: "Draft", label: "Draft" },
-                      { value: "Open", label: "Open" },
-                      { value: "Closed", label: "Closed" },
-                      { value: "Archived", label: "Archived" },
-                    ].map((s) => (
-                      <SelectItem key={s.value} value={s.value}>
-                        {s.label}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-                <FieldError errors={[errors.status]} />
-              </Field>
-            ) : null}
           </FieldGroup>
 
           {submitError ? (
@@ -581,8 +377,7 @@ export function SessionDialog({
               type="button"
               variant="outline"
               onClick={() => onOpenChange(false)}
-              disabled={isPending}
-            >
+              disabled={isPending}>
               Cancel
             </Button>
             <Button type="submit" disabled={isPending}>
