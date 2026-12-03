@@ -1,4 +1,9 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  useMutation,
+  useQueries,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 import { formQuestionService } from "../services/formQuestionService";
 import type {
   CreateFormQuestionInput,
@@ -16,6 +21,21 @@ export function useFormQuestions(formId: number, categoryId: number) {
     queryKey: formQuestionKeys.list(formId, categoryId),
     queryFn: () => formQuestionService.getQuestions(formId, categoryId),
     enabled: formId > 0 && categoryId > 0,
+  });
+}
+
+/** Fetch every category's questions in parallel instead of one per render. */
+export function useFormQuestionsForCategories(
+  formId: number,
+  categories: readonly { formCategoryId: number }[],
+) {
+  return useQueries({
+    queries: categories.map((category) => ({
+      queryKey: formQuestionKeys.list(formId, category.formCategoryId),
+      queryFn: () =>
+        formQuestionService.getQuestions(formId, category.formCategoryId),
+      enabled: formId > 0 && category.formCategoryId > 0,
+    })),
   });
 }
 
@@ -51,7 +71,8 @@ export function useUpdateFormQuestion() {
       categoryId: number;
       questionId: number;
       input: UpdateFormQuestionInput;
-    }) => formQuestionService.updateQuestion(formId, categoryId, questionId, input),
+    }) =>
+      formQuestionService.updateQuestion(formId, categoryId, questionId, input),
     onSettled: (_data, _err, vars) =>
       queryClient.invalidateQueries({
         queryKey: formQuestionKeys.list(vars.formId, vars.categoryId),

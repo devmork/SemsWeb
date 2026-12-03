@@ -1,8 +1,8 @@
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ResponsiveTable } from "@/shared/components/ResponsiveTable";
-import type { Form } from "../types";
 import { IconEdit, IconTrash } from "@tabler/icons-react";
+import type { Form } from "../types";
 
 interface FormTableProps {
   forms: Form[];
@@ -28,21 +28,15 @@ export function FormTable({ forms, onEdit, onDelete, onManageContent }: FormTabl
         },
         {
           header: "Evaluation type",
-          cell: (form) => form.evaluationTypeName,
+          cell: (form) => form.evaluationTypeName ?? "—",
         },
         {
           header: "Status",
           cell: (form) => (
-            <Badge variant={form.isActive === 1 ? "default" : "outline"}>
-              {form.isActive === 1 ? "Active" : "Draft"}
+            <Badge variant={form.status === 1 ? "default" : "outline"}>
+              {form.status === 1 ? "Active" : "Draft"}
             </Badge>
           ),
-        },
-        {
-          header: "Created",
-          mobileHidden: true,
-          className: "text-muted-foreground",
-          cell: (form) => new Date(form.createdAt).toLocaleDateString(),
         },
       ]}
       actions={(form) => (

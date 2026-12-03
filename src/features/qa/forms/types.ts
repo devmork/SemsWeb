@@ -1,94 +1,70 @@
+/** Mirrors `SemsApi.DTO.EvaluationForm.GetFormRequest` (camelCase on the wire). */
 export interface Form {
   formId: number;
   evaluationTypeId: number;
-  evaluationTypeName: string;
   title: string;
   description: string | null;
-  createdBy: number;
-  isActive: 0 | 1;
-  createdAt: string;
-}
-
-export interface FormDetail extends Form {
-  categories: {
-    categoryId: number;
-    categoryName: string | null;
-    categoryRate: number | null;
-    questions: { questionId: number; questionName: string | null }[];
-  }[];
+  /** `status` from the API; the UI treats any non-zero value as active. */
+  status: number;
+  /** Derived by the caller from the evaluation-type list; not returned by the form API. */
+  evaluationTypeName?: string;
+  /** Derived from `status` for callers that expect the old flag. */
+  isActive?: 0 | 1;
 }
 
 export interface CreateFormInput {
   evaluationTypeId: number;
   title: string;
   description?: string | undefined;
-  isActive?: 0 | 1 | undefined;
 }
 
 export interface UpdateFormInput {
-  evaluationTypeId?: number | undefined;
-  title?: string | undefined;
+  evaluationTypeId: number;
+  title: string;
   description?: string | undefined;
-  isActive?: 0 | 1 | undefined;
 }
 
 export interface EvaluationType {
   evaluationTypeId: number;
   evaluationTypeName: string;
-  isFacility?: boolean | undefined;
 }
 
-export interface CategoryOption {
-  categoryId: number;
-  evaluationTypeId: number;
-  categoryName: string | null;
-  categoryRate: number | null;
-}
-
-/** Mirrors `SemsApi.DTO.FormCategory.FormCategoryResponseDto`. */
+/** Mirrors `SemsApi.DTO.FormCategory.GetFormCategoryRequest`. */
 export interface FormCategory {
   formCategoryId: number;
   formId: number;
-  categoryId: number;
-  categoryName: string | null;
-  categoryRate: number | null;
-  isActive: boolean;
+  formCategoryName: string;
+  formCategoryRate: number;
   displayOrder: number;
 }
 
-/** Mirrors `SemsApi.DTO.FormQuestion.FormQuestionResponseDto`. */
+/** Mirrors `SemsApi.DTO.FormQuestion.FormQuestionResponse`. */
 export interface FormQuestion {
   formQuestionId: number;
   formCategoryId: number;
-  questionName: string | null;
-  displayOrder: number;
-  points: number | null;
+  formQuestionName: string;
+  position: number;
 }
 
 export interface CreateFormCategoryInput {
   formId: number;
-  categoryId: number;
-  isActive?: boolean | undefined;
-  displayOrder?: number | undefined;
+  formCategoryName: string;
+  formCategoryRate: number;
 }
 
 export interface UpdateFormCategoryInput {
   formCategoryId: number;
-  categoryId?: number | undefined;
-  isActive?: boolean | undefined;
-  displayOrder?: number | undefined;
+  formId: number;
+  formCategoryName: string;
+  formCategoryRate: number;
 }
 
 export interface CreateFormQuestionInput {
-  formCategoryId: number;
-  questionName: string;
-  displayOrder?: number | undefined;
-  points?: number | undefined;
+  formQuestionName: string;
+  position: number;
 }
 
 export interface UpdateFormQuestionInput {
-  formQuestionId: number;
-  questionName?: string | undefined;
-  displayOrder?: number | undefined;
-  points?: number | undefined;
+  formQuestionName: string;
+  position: number;
 }

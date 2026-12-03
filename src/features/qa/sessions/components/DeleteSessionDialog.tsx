@@ -15,6 +15,8 @@ interface DeleteSessionDialogProps {
   session?: Session | null;
   onConfirm: (id: number) => void;
   isPending?: boolean;
+  /** Mutation failure (e.g. the API's 409 for a session with submissions). */
+  error?: string | null;
 }
 
 export function DeleteSessionDialog({
@@ -23,63 +25,41 @@ export function DeleteSessionDialog({
   session = null,
   onConfirm,
   isPending = false,
+  error = null,
 }: DeleteSessionDialogProps) {
-  const submissionCount = session?.submissionCount ?? 0;
-  const blocked =
-    submissionCount > 0 || session?.status === "Open";
-
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
         <DialogHeader>
           <DialogTitle>Delete Session</DialogTitle>
-          {blocked ? (
-            <DialogDescription>
-              <span className="font-medium text-foreground">
-                {session?.formTitle ?? "This session"}
-              </span>{" "}
-              can't be deleted because{submissionCount > 0 ? (
-                <>
-                  it already has {submissionCount} submission{
-                    submissionCount === 1 ? "" : "s"
-                  }. Archive it instead.
-                </>
-              ) : (
-                <>
-                  it is currently <span className="font-medium">open</span>.
-                  Close it first.
-                </>
-              )}
-            </DialogDescription>
-          ) : (
-            <DialogDescription>
-              Are you sure you want to delete{" "}
-              <span className="font-medium text-foreground">
-                {session?.formTitle ?? "this session"}
-              </span>
-              ? This action can't be undone.
-            </DialogDescription>
-          )}
+          <DialogDescription>
+            Are you sure you want to delete{" "}
+            <span className="font-medium text-foreground">
+              {session?.formTitle ?? "this session"}
+            </span>
+            ? This action can&apos;t be undone.
+          </DialogDescription>
         </DialogHeader>
+        {error ? (
+          <p role="alert" className="text-sm text-destructive">
+            {error}
+          </p>
+        ) : null}
         <DialogFooter className="mt-6">
           <Button
             type="button"
             variant="outline"
             onClick={() => onOpenChange(false)}
-            disabled={isPending}
-          >
-            {blocked ? "Close" : "Cancel"}
+            disabled={isPending}>
+            Cancel
           </Button>
-          {!blocked ? (
-            <Button
-              type="button"
-              variant="destructive"
-              disabled={isPending || !session}
-              onClick={() => session && onConfirm(session.id)}
-            >
-              {isPending ? "Deleting..." : "Delete Session"}
-            </Button>
-          ) : null}
+          <Button
+            type="button"
+            variant="destructive"
+            disabled={isPending || !session}
+            onClick={() => session && onConfirm(session.id)}>
+            {isPending ? "Deleting..." : "Delete Session"}
+          </Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

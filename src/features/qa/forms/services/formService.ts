@@ -1,58 +1,63 @@
 import { api } from "@/shared/api/client";
 import type {
-  CategoryOption,
   CreateFormInput,
-  EvaluationType,
   Form,
-  FormDetail,
   UpdateFormInput,
 } from "../types";
 
-type Envelope<T> = { message: string; data: T };
+type FormDto = {
+  formId: number;
+  evaluationTypeId: number;
+  title: string | null;
+  description: string | null;
+  status: number;
+};
+
+type PagedResult<T> = {
+  data: T[];
+  meta: { total: number; page: number; pageSize: number; totalPages: number };
+};
+
+function toForm(dto: FormDto): Form {
+  return {
+    formId: dto.formId,
+    evaluationTypeId: dto.evaluationTypeId,
+    title: dto.title ?? "",
+    description: dto.description,
+    status: dto.status,
+    isActive: dto.status === 1 ? 1 : 0,
+  };
+}
 
 export const formService = {
-  async getForms(): Promise<Form[]> {
-    const { data } = await api.get<Form[]>("/api/evaluation/forms");
-    return data;
+  /** `GET /api/forms` — optional `search`. Returns `PagedResult`. */
+  async getForms(search?: string): Promise<Form[]> {
+    const { data } = await api.get<PagedResult<FormDto>>("/api/forms", {
+      params: search ? { search } : undefined,
+    });
+    return (data.data ?? []).map(toForm);
   },
 
-  async getForm(id: number): Promise<FormDetail> {
-    const { data } = await api.get<FormDetail>(`/api/evaluation/forms/${id}`);
-    return data;
+  /** `GET /api/forms/{id}` */
+  async getForm(id: number): Promise<Form> {
+    const { data } = await api.get<FormDto>(`/api/forms/${id}`);
+    return toForm(data);
   },
 
+  /** `POST /api/forms` */
   async createForm(input: CreateFormInput): Promise<Form> {
-    const { data } = await api.post<Envelope<Form>>(
-      "/api/evaluation/forms",
-      input,
-    );
-    return data.data;
+    const { data } = await api.post<FormDto>("/api/forms", input);
+    return toForm(data);
   },
 
+  /** `PUT /api/forms/{id}` */
   async updateForm(id: number, input: UpdateFormInput): Promise<Form> {
-    const { data } = await api.put<Envelope<Form>>(
-      `/api/evaluation/forms/${id}`,
-      input,
-    );
-    return data.data;
+    const { data } = await api.put<FormDto>(`/api/forms/${id}`, input);
+    return toForm(data);
   },
 
+  /** `DELETE /api/forms/{id}` */
   async deleteForm(id: number): Promise<void> {
-    await api.delete(`/api/evaluation/forms/${id}`);
-  },
-
-  async getEvaluationTypes(): Promise<EvaluationType[]> {
-    const { data } = await api.get<EvaluationType[]>("/api/evaluation/types");
-    return data;
-  },
-
-  async getCategoriesByType(
-    evaluationTypeId: number,
-  ): Promise<CategoryOption[]> {
-    const { data } = await api.get<CategoryOption[]>(
-      "/api/evaluation/categories",
-      { params: { evaluationTypeId } },
-    );
-    return data;
+    await api.delete(`/api/forms/${id}`);
   },
 };

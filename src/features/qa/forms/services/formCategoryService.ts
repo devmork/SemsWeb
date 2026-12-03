@@ -8,68 +8,61 @@ import type {
 type FormCategoryDto = {
   formCategoryId: number;
   formId: number;
-  categoryId: number;
-  categoryName: string | null;
-  categoryRate: number | null;
-  isActive: boolean;
+  formCategoryName: string | null;
+  formCategoryRate: number | null;
   displayOrder: number;
 };
 
-type Envelope<T> = { message: string; data: T };
+type PagedResult<T> = {
+  data: T[];
+  meta: { total: number; page: number; pageSize: number; totalPages: number };
+};
 
 function toFormCategory(dto: FormCategoryDto): FormCategory {
   return {
     formCategoryId: dto.formCategoryId,
     formId: dto.formId,
-    categoryId: dto.categoryId,
-    categoryName: dto.categoryName,
-    categoryRate: dto.categoryRate,
-    isActive: dto.isActive,
+    formCategoryName: dto.formCategoryName ?? "",
+    formCategoryRate: Number(dto.formCategoryRate ?? 0),
     displayOrder: dto.displayOrder,
   };
 }
 
 export const formCategoryService = {
-  async getFormCategories(
-    formId: number,
-    isActive?: boolean,
-  ): Promise<FormCategory[]> {
-    const { data } = await api.get<FormCategoryDto[]>(
-      `/api/evaluation/forms/${formId}/categories`,
-      { params: isActive !== undefined ? { isActive } : undefined },
+  /** `GET /api/forms/{formId}/categories`. Returns `PagedResult`. */
+  async getFormCategories(formId: number): Promise<FormCategory[]> {
+    const { data } = await api.get<PagedResult<FormCategoryDto>>(
+      `/api/forms/${formId}/categories`,
     );
-    if (!Array.isArray(data)) return [];
-    return data.map(toFormCategory);
+    return (data.data ?? []).map(toFormCategory);
   },
 
+  /** `POST /api/forms/{formId}/categories` — `formId` is in the route, not the body. */
   async addFormCategory(input: CreateFormCategoryInput): Promise<FormCategory> {
-    const { data } = await api.post<Envelope<FormCategoryDto>>(
-      `/api/evaluation/forms/${input.formId}/categories`,
+    const { data } = await api.post<FormCategoryDto>(
+      `/api/forms/${input.formId}/categories`,
       {
-        formId: input.formId,
-        categoryId: input.categoryId,
-        isActive: input.isActive,
-        displayOrder: input.displayOrder,
+        formCategoryName: input.formCategoryName,
+        formCategoryRate: input.formCategoryRate,
       },
     );
-    return toFormCategory(data.data);
+    return toFormCategory(data);
   },
 
+  /** `PUT /api/forms/{formId}/categories/{formCategoryId}` — ids are in the route. */
   async updateFormCategory(
-    formId: number,
     input: UpdateFormCategoryInput,
   ): Promise<FormCategory> {
-    const { formCategoryId, ...patch } = input;
-    const { data } = await api.put<Envelope<FormCategoryDto>>(
-      `/api/evaluation/forms/${formId}/categories/${formCategoryId}`,
+    const { formId, formCategoryId, ...patch } = input;
+    const { data } = await api.put<FormCategoryDto>(
+      `/api/forms/${formId}/categories/${formCategoryId}`,
       patch,
     );
-    return toFormCategory(data.data);
+    return toFormCategory(data);
   },
 
+  /** `DELETE /api/forms/{formId}/categories/{formCategoryId}` — ids are in the route. */
   async removeFormCategory(formId: number, formCategoryId: number): Promise<void> {
-    await api.delete(
-      `/api/evaluation/forms/${formId}/categories/${formCategoryId}`,
-    );
+    await api.delete(`/api/forms/${formId}/categories/${formCategoryId}`);
   },
 };

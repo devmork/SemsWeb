@@ -2,8 +2,8 @@ import type { UserRole } from "@/shared/types/user";
 
 export type HomePath =
   | "/admin/users"
-  | "/qa/forms"
-  | "/student/teachers"
+  | "/qa/evaluation-types"
+  | "/student/evaluations"
   | "/forbidden";
 
 export function homePathFor(role: UserRole | null): HomePath {
@@ -11,9 +11,9 @@ export function homePathFor(role: UserRole | null): HomePath {
     case "admin":
       return "/admin/users";
     case "qa":
-      return "/qa/forms";
+      return "/qa/evaluation-types";
     case "student":
-      return "/student/teachers";
+      return "/student/evaluations";
     default:
       return "/forbidden";
   }

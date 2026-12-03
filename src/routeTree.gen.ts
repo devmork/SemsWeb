@@ -13,21 +13,19 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as AuthForbiddenRouteImport } from './routes/_auth/forbidden'
 import { Route as AuthLoginRouteImport } from './routes/_auth/login'
+import { Route as AuthSignupRouteImport } from './routes/_auth/signup'
 import { Route as AuthenticatedAdminRouteRouteImport } from './routes/_authenticated/admin/route'
 import { Route as AuthenticatedQaRouteRouteImport } from './routes/_authenticated/qa/route'
 import { Route as AuthenticatedStudentRouteRouteImport } from './routes/_authenticated/student/route'
 import { Route as AuthenticatedAdminIndexRouteImport } from './routes/_authenticated/admin/index'
-import { Route as AuthenticatedAdminCategoriesRouteImport } from './routes/_authenticated/admin/categories'
-import { Route as AuthenticatedAdminEvaluationTypesRouteImport } from './routes/_authenticated/admin/evaluation-types'
-import { Route as AuthenticatedAdminFacilitiesRouteImport } from './routes/_authenticated/admin/facilities'
 import { Route as AuthenticatedAdminUsersRouteImport } from './routes/_authenticated/admin/users'
 import { Route as AuthenticatedQaIndexRouteImport } from './routes/_authenticated/qa/index'
+import { Route as AuthenticatedQaEvaluationTypesRouteImport } from './routes/_authenticated/qa/evaluation-types'
 import { Route as AuthenticatedQaFormsRouteImport } from './routes/_authenticated/qa/forms'
 import { Route as AuthenticatedQaReportsRouteImport } from './routes/_authenticated/qa/reports'
 import { Route as AuthenticatedQaSessionsRouteImport } from './routes/_authenticated/qa/sessions'
 import { Route as AuthenticatedStudentIndexRouteImport } from './routes/_authenticated/student/index'
-import { Route as AuthenticatedStudentFacilitiesRouteImport } from './routes/_authenticated/student/facilities'
-import { Route as AuthenticatedStudentTeachersRouteImport } from './routes/_authenticated/student/teachers'
+import { Route as AuthenticatedStudentEvaluationsRouteImport } from './routes/_authenticated/student/evaluations'
 import { Route as AuthenticatedQaFormsIndexRouteImport } from './routes/_authenticated/qa/forms.index'
 import { Route as AuthenticatedQaFormsFormIdRouteImport } from './routes/_authenticated/qa/forms.$formId'
 import { Route as AuthenticatedQaFormsCreateRouteImport } from './routes/_authenticated/qa/forms.create'
@@ -54,6 +52,11 @@ const AuthLoginRoute = AuthLoginRouteImport.update({
   path: '/login',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AuthSignupRoute = AuthSignupRouteImport.update({
+  id: '/_auth/signup',
+  path: '/signup',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AuthenticatedAdminRouteRoute = AuthenticatedAdminRouteRouteImport.update({
   id: '/admin',
   path: '/admin',
@@ -75,24 +78,6 @@ const AuthenticatedAdminIndexRoute = AuthenticatedAdminIndexRouteImport.update({
   path: '/',
   getParentRoute: () => AuthenticatedAdminRouteRoute,
 } as any)
-const AuthenticatedAdminCategoriesRoute =
-  AuthenticatedAdminCategoriesRouteImport.update({
-    id: '/categories',
-    path: '/categories',
-    getParentRoute: () => AuthenticatedAdminRouteRoute,
-  } as any)
-const AuthenticatedAdminEvaluationTypesRoute =
-  AuthenticatedAdminEvaluationTypesRouteImport.update({
-    id: '/evaluation-types',
-    path: '/evaluation-types',
-    getParentRoute: () => AuthenticatedAdminRouteRoute,
-  } as any)
-const AuthenticatedAdminFacilitiesRoute =
-  AuthenticatedAdminFacilitiesRouteImport.update({
-    id: '/facilities',
-    path: '/facilities',
-    getParentRoute: () => AuthenticatedAdminRouteRoute,
-  } as any)
 const AuthenticatedAdminUsersRoute = AuthenticatedAdminUsersRouteImport.update({
   id: '/users',
   path: '/users',
@@ -103,6 +88,12 @@ const AuthenticatedQaIndexRoute = AuthenticatedQaIndexRouteImport.update({
   path: '/',
   getParentRoute: () => AuthenticatedQaRouteRoute,
 } as any)
+const AuthenticatedQaEvaluationTypesRoute =
+  AuthenticatedQaEvaluationTypesRouteImport.update({
+    id: '/evaluation-types',
+    path: '/evaluation-types',
+    getParentRoute: () => AuthenticatedQaRouteRoute,
+  } as any)
 const AuthenticatedQaFormsRoute = AuthenticatedQaFormsRouteImport.update({
   id: '/forms',
   path: '/forms',
@@ -124,16 +115,10 @@ const AuthenticatedStudentIndexRoute =
     path: '/',
     getParentRoute: () => AuthenticatedStudentRouteRoute,
   } as any)
-const AuthenticatedStudentFacilitiesRoute =
-  AuthenticatedStudentFacilitiesRouteImport.update({
-    id: '/facilities',
-    path: '/facilities',
-    getParentRoute: () => AuthenticatedStudentRouteRoute,
-  } as any)
-const AuthenticatedStudentTeachersRoute =
-  AuthenticatedStudentTeachersRouteImport.update({
-    id: '/teachers',
-    path: '/teachers',
+const AuthenticatedStudentEvaluationsRoute =
+  AuthenticatedStudentEvaluationsRouteImport.update({
+    id: '/evaluations',
+    path: '/evaluations',
     getParentRoute: () => AuthenticatedStudentRouteRoute,
   } as any)
 const AuthenticatedQaFormsIndexRoute =
@@ -180,15 +165,13 @@ export interface FileRoutesByFullPath {
   '/student': typeof AuthenticatedStudentRouteRouteWithChildren
   '/forbidden': typeof AuthForbiddenRoute
   '/login': typeof AuthLoginRoute
-  '/admin/categories': typeof AuthenticatedAdminCategoriesRoute
-  '/admin/evaluation-types': typeof AuthenticatedAdminEvaluationTypesRoute
-  '/admin/facilities': typeof AuthenticatedAdminFacilitiesRoute
+  '/signup': typeof AuthSignupRoute
   '/admin/users': typeof AuthenticatedAdminUsersRoute
+  '/qa/evaluation-types': typeof AuthenticatedQaEvaluationTypesRoute
   '/qa/forms': typeof AuthenticatedQaFormsRouteWithChildren
   '/qa/reports': typeof AuthenticatedQaReportsRouteWithChildren
   '/qa/sessions': typeof AuthenticatedQaSessionsRoute
-  '/student/facilities': typeof AuthenticatedStudentFacilitiesRoute
-  '/student/teachers': typeof AuthenticatedStudentTeachersRoute
+  '/student/evaluations': typeof AuthenticatedStudentEvaluationsRoute
   '/admin/': typeof AuthenticatedAdminIndexRoute
   '/qa/': typeof AuthenticatedQaIndexRoute
   '/student/': typeof AuthenticatedStudentIndexRoute
@@ -203,13 +186,11 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/forbidden': typeof AuthForbiddenRoute
   '/login': typeof AuthLoginRoute
-  '/admin/categories': typeof AuthenticatedAdminCategoriesRoute
-  '/admin/evaluation-types': typeof AuthenticatedAdminEvaluationTypesRoute
-  '/admin/facilities': typeof AuthenticatedAdminFacilitiesRoute
+  '/signup': typeof AuthSignupRoute
   '/admin/users': typeof AuthenticatedAdminUsersRoute
+  '/qa/evaluation-types': typeof AuthenticatedQaEvaluationTypesRoute
   '/qa/sessions': typeof AuthenticatedQaSessionsRoute
-  '/student/facilities': typeof AuthenticatedStudentFacilitiesRoute
-  '/student/teachers': typeof AuthenticatedStudentTeachersRoute
+  '/student/evaluations': typeof AuthenticatedStudentEvaluationsRoute
   '/admin': typeof AuthenticatedAdminIndexRoute
   '/qa': typeof AuthenticatedQaIndexRoute
   '/student': typeof AuthenticatedStudentIndexRoute
@@ -229,15 +210,13 @@ export interface FileRoutesById {
   '/_authenticated/student': typeof AuthenticatedStudentRouteRouteWithChildren
   '/_auth/forbidden': typeof AuthForbiddenRoute
   '/_auth/login': typeof AuthLoginRoute
-  '/_authenticated/admin/categories': typeof AuthenticatedAdminCategoriesRoute
-  '/_authenticated/admin/evaluation-types': typeof AuthenticatedAdminEvaluationTypesRoute
-  '/_authenticated/admin/facilities': typeof AuthenticatedAdminFacilitiesRoute
+  '/_auth/signup': typeof AuthSignupRoute
   '/_authenticated/admin/users': typeof AuthenticatedAdminUsersRoute
+  '/_authenticated/qa/evaluation-types': typeof AuthenticatedQaEvaluationTypesRoute
   '/_authenticated/qa/forms': typeof AuthenticatedQaFormsRouteWithChildren
   '/_authenticated/qa/reports': typeof AuthenticatedQaReportsRouteWithChildren
   '/_authenticated/qa/sessions': typeof AuthenticatedQaSessionsRoute
-  '/_authenticated/student/facilities': typeof AuthenticatedStudentFacilitiesRoute
-  '/_authenticated/student/teachers': typeof AuthenticatedStudentTeachersRoute
+  '/_authenticated/student/evaluations': typeof AuthenticatedStudentEvaluationsRoute
   '/_authenticated/admin/': typeof AuthenticatedAdminIndexRoute
   '/_authenticated/qa/': typeof AuthenticatedQaIndexRoute
   '/_authenticated/student/': typeof AuthenticatedStudentIndexRoute
@@ -257,15 +236,13 @@ export interface FileRouteTypes {
     | '/student'
     | '/forbidden'
     | '/login'
-    | '/admin/categories'
-    | '/admin/evaluation-types'
-    | '/admin/facilities'
+    | '/signup'
     | '/admin/users'
+    | '/qa/evaluation-types'
     | '/qa/forms'
     | '/qa/reports'
     | '/qa/sessions'
-    | '/student/facilities'
-    | '/student/teachers'
+    | '/student/evaluations'
     | '/admin/'
     | '/qa/'
     | '/student/'
@@ -280,13 +257,11 @@ export interface FileRouteTypes {
     | '/'
     | '/forbidden'
     | '/login'
-    | '/admin/categories'
-    | '/admin/evaluation-types'
-    | '/admin/facilities'
+    | '/signup'
     | '/admin/users'
+    | '/qa/evaluation-types'
     | '/qa/sessions'
-    | '/student/facilities'
-    | '/student/teachers'
+    | '/student/evaluations'
     | '/admin'
     | '/qa'
     | '/student'
@@ -305,15 +280,13 @@ export interface FileRouteTypes {
     | '/_authenticated/student'
     | '/_auth/forbidden'
     | '/_auth/login'
-    | '/_authenticated/admin/categories'
-    | '/_authenticated/admin/evaluation-types'
-    | '/_authenticated/admin/facilities'
+    | '/_auth/signup'
     | '/_authenticated/admin/users'
+    | '/_authenticated/qa/evaluation-types'
     | '/_authenticated/qa/forms'
     | '/_authenticated/qa/reports'
     | '/_authenticated/qa/sessions'
-    | '/_authenticated/student/facilities'
-    | '/_authenticated/student/teachers'
+    | '/_authenticated/student/evaluations'
     | '/_authenticated/admin/'
     | '/_authenticated/qa/'
     | '/_authenticated/student/'
@@ -330,6 +303,7 @@ export interface RootRouteChildren {
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
   AuthForbiddenRoute: typeof AuthForbiddenRoute
   AuthLoginRoute: typeof AuthLoginRoute
+  AuthSignupRoute: typeof AuthSignupRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -362,6 +336,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthLoginRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_auth/signup': {
+      id: '/_auth/signup'
+      path: '/signup'
+      fullPath: '/signup'
+      preLoaderRoute: typeof AuthSignupRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/_authenticated/admin': {
       id: '/_authenticated/admin'
       path: '/admin'
@@ -390,27 +371,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminIndexRouteImport
       parentRoute: typeof AuthenticatedAdminRouteRoute
     }
-    '/_authenticated/admin/categories': {
-      id: '/_authenticated/admin/categories'
-      path: '/categories'
-      fullPath: '/admin/categories'
-      preLoaderRoute: typeof AuthenticatedAdminCategoriesRouteImport
-      parentRoute: typeof AuthenticatedAdminRouteRoute
-    }
-    '/_authenticated/admin/evaluation-types': {
-      id: '/_authenticated/admin/evaluation-types'
-      path: '/evaluation-types'
-      fullPath: '/admin/evaluation-types'
-      preLoaderRoute: typeof AuthenticatedAdminEvaluationTypesRouteImport
-      parentRoute: typeof AuthenticatedAdminRouteRoute
-    }
-    '/_authenticated/admin/facilities': {
-      id: '/_authenticated/admin/facilities'
-      path: '/facilities'
-      fullPath: '/admin/facilities'
-      preLoaderRoute: typeof AuthenticatedAdminFacilitiesRouteImport
-      parentRoute: typeof AuthenticatedAdminRouteRoute
-    }
     '/_authenticated/admin/users': {
       id: '/_authenticated/admin/users'
       path: '/users'
@@ -423,6 +383,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/qa/'
       preLoaderRoute: typeof AuthenticatedQaIndexRouteImport
+      parentRoute: typeof AuthenticatedQaRouteRoute
+    }
+    '/_authenticated/qa/evaluation-types': {
+      id: '/_authenticated/qa/evaluation-types'
+      path: '/evaluation-types'
+      fullPath: '/qa/evaluation-types'
+      preLoaderRoute: typeof AuthenticatedQaEvaluationTypesRouteImport
       parentRoute: typeof AuthenticatedQaRouteRoute
     }
     '/_authenticated/qa/forms': {
@@ -453,18 +420,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedStudentIndexRouteImport
       parentRoute: typeof AuthenticatedStudentRouteRoute
     }
-    '/_authenticated/student/facilities': {
-      id: '/_authenticated/student/facilities'
-      path: '/facilities'
-      fullPath: '/student/facilities'
-      preLoaderRoute: typeof AuthenticatedStudentFacilitiesRouteImport
-      parentRoute: typeof AuthenticatedStudentRouteRoute
-    }
-    '/_authenticated/student/teachers': {
-      id: '/_authenticated/student/teachers'
-      path: '/teachers'
-      fullPath: '/student/teachers'
-      preLoaderRoute: typeof AuthenticatedStudentTeachersRouteImport
+    '/_authenticated/student/evaluations': {
+      id: '/_authenticated/student/evaluations'
+      path: '/evaluations'
+      fullPath: '/student/evaluations'
+      preLoaderRoute: typeof AuthenticatedStudentEvaluationsRouteImport
       parentRoute: typeof AuthenticatedStudentRouteRoute
     }
     '/_authenticated/qa/forms/': {
@@ -513,19 +473,12 @@ declare module '@tanstack/react-router' {
 }
 
 interface AuthenticatedAdminRouteRouteChildren {
-  AuthenticatedAdminCategoriesRoute: typeof AuthenticatedAdminCategoriesRoute
-  AuthenticatedAdminEvaluationTypesRoute: typeof AuthenticatedAdminEvaluationTypesRoute
-  AuthenticatedAdminFacilitiesRoute: typeof AuthenticatedAdminFacilitiesRoute
   AuthenticatedAdminUsersRoute: typeof AuthenticatedAdminUsersRoute
   AuthenticatedAdminIndexRoute: typeof AuthenticatedAdminIndexRoute
 }
 
 const AuthenticatedAdminRouteRouteChildren: AuthenticatedAdminRouteRouteChildren =
   {
-    AuthenticatedAdminCategoriesRoute: AuthenticatedAdminCategoriesRoute,
-    AuthenticatedAdminEvaluationTypesRoute:
-      AuthenticatedAdminEvaluationTypesRoute,
-    AuthenticatedAdminFacilitiesRoute: AuthenticatedAdminFacilitiesRoute,
     AuthenticatedAdminUsersRoute: AuthenticatedAdminUsersRoute,
     AuthenticatedAdminIndexRoute: AuthenticatedAdminIndexRoute,
   }
@@ -567,6 +520,7 @@ const AuthenticatedQaReportsRouteWithChildren =
   )
 
 interface AuthenticatedQaRouteRouteChildren {
+  AuthenticatedQaEvaluationTypesRoute: typeof AuthenticatedQaEvaluationTypesRoute
   AuthenticatedQaFormsRoute: typeof AuthenticatedQaFormsRouteWithChildren
   AuthenticatedQaReportsRoute: typeof AuthenticatedQaReportsRouteWithChildren
   AuthenticatedQaSessionsRoute: typeof AuthenticatedQaSessionsRoute
@@ -574,6 +528,7 @@ interface AuthenticatedQaRouteRouteChildren {
 }
 
 const AuthenticatedQaRouteRouteChildren: AuthenticatedQaRouteRouteChildren = {
+  AuthenticatedQaEvaluationTypesRoute: AuthenticatedQaEvaluationTypesRoute,
   AuthenticatedQaFormsRoute: AuthenticatedQaFormsRouteWithChildren,
   AuthenticatedQaReportsRoute: AuthenticatedQaReportsRouteWithChildren,
   AuthenticatedQaSessionsRoute: AuthenticatedQaSessionsRoute,
@@ -584,16 +539,14 @@ const AuthenticatedQaRouteRouteWithChildren =
   AuthenticatedQaRouteRoute._addFileChildren(AuthenticatedQaRouteRouteChildren)
 
 interface AuthenticatedStudentRouteRouteChildren {
-  AuthenticatedStudentFacilitiesRoute: typeof AuthenticatedStudentFacilitiesRoute
-  AuthenticatedStudentTeachersRoute: typeof AuthenticatedStudentTeachersRoute
+  AuthenticatedStudentEvaluationsRoute: typeof AuthenticatedStudentEvaluationsRoute
   AuthenticatedStudentIndexRoute: typeof AuthenticatedStudentIndexRoute
   AuthenticatedStudentEvaluateEvaluateIdRoute: typeof AuthenticatedStudentEvaluateEvaluateIdRoute
 }
 
 const AuthenticatedStudentRouteRouteChildren: AuthenticatedStudentRouteRouteChildren =
   {
-    AuthenticatedStudentFacilitiesRoute: AuthenticatedStudentFacilitiesRoute,
-    AuthenticatedStudentTeachersRoute: AuthenticatedStudentTeachersRoute,
+    AuthenticatedStudentEvaluationsRoute: AuthenticatedStudentEvaluationsRoute,
     AuthenticatedStudentIndexRoute: AuthenticatedStudentIndexRoute,
     AuthenticatedStudentEvaluateEvaluateIdRoute:
       AuthenticatedStudentEvaluateEvaluateIdRoute,
@@ -624,6 +577,7 @@ const rootRouteChildren: RootRouteChildren = {
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   AuthForbiddenRoute: AuthForbiddenRoute,
   AuthLoginRoute: AuthLoginRoute,
+  AuthSignupRoute: AuthSignupRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

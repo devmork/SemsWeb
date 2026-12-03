@@ -2,6 +2,12 @@ export type EvaluationKind = "teacher" | "facility";
 
 export type EvaluationStatus = "pending" | "completed";
 
+/** Mirrors `SemsApi.DTO.EvaluationType.GetEvaluationTypeRequest`. */
+export interface EvaluationTypeOption {
+  evaluationTypeId: number;
+  evaluationTypeName: string;
+}
+
 /**
  * Mirrors `SemsApi.DTO.EvaluationAssignments.EvaluationAssignmentDto`
  * (`GET /api/evaluation/assignments/me`).

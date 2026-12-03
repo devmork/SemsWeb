@@ -1,12 +1,11 @@
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
+import { IconCalendarEvent } from "@tabler/icons-react";
 import {
-  useCloseSession,
   useCreateSession,
   useDeleteSession,
-  useOpenSession,
   useSessions,
   useUpdateSession,
 } from "../hooks/useSessions";
@@ -18,28 +17,71 @@ import { DeleteSessionDialog } from "./DeleteSessionDialog";
 function mutationErrorMessage(error: unknown): string | null {
   if (!error) return null;
   if (typeof error === "object" && "response" in error) {
-    const response = (
-      error as { response?: { data?: { message?: string } } }
-    ).response;
-    if (response?.data?.message) return response.data.message;
+    // The API's GlobalExceptionHandler returns ProblemDetails: the human
+    // message lives in `title` (FluentValidation messages are joined there).
+    const data = (
+      error as { response?: { data?: { title?: string; message?: string } } }
+    ).response?.data;
+    if (data?.title) return data.title;
+    if (data?.message) return data.message;
   }
   return "Something went wrong. Please try again.";
 }
 
-function SessionCardSkeleton() {
+function TableSkeleton() {
   return (
-    <div className="overflow-hidden rounded-xl border border-hairline">
-      <div className="space-y-3 p-4">
-        <Skeleton className="h-5 w-full" />
-        <Skeleton className="h-5 w-full" />
-        <Skeleton className="h-5 w-3/4" />
+    <div className="overflow-hidden rounded-xl border border-border bg-card shadow-sm">
+      <div className="border-b border-border bg-muted/50 px-5 py-3">
+        <Skeleton className="h-3 w-24" />
       </div>
+      {Array.from({ length: 5 }).map((_, i) => (
+        <div
+          key={i}
+          className="flex items-center gap-4 border-b border-border px-5 py-4 last:border-0">
+          <Skeleton className="h-4 flex-1" />
+          <Skeleton className="h-4 w-24" />
+          <Skeleton className="h-9 w-20" />
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function StateCard({
+  icon,
+  title,
+  description,
+  tone = "muted",
+  action,
+}: {
+  icon: ReactNode;
+  title: string;
+  description: string;
+  tone?: "muted" | "error";
+  action?: ReactNode;
+}) {
+  return (
+    <div className="flex flex-col items-center justify-center gap-3 rounded-xl border border-border bg-card px-6 py-16 text-center shadow-sm">
+      <div
+        className={`flex size-12 items-center justify-center rounded-full ${
+          tone === "error"
+            ? "bg-destructive/10 text-destructive"
+            : "bg-muted text-muted-foreground"
+        }`}>
+        {icon}
+      </div>
+      <div className="space-y-1">
+        <p className="text-base font-semibold text-foreground">{title}</p>
+        <p className="text-sm text-muted-foreground">{description}</p>
+      </div>
+      {action}
     </div>
   );
 }
 
 export function SessionManagement() {
-  const { data: sessions = [], isLoading, error } = useSessions();
+  const { data, isPending, isError, error } = useSessions();
+  const sessions = useMemo(() => data?.data ?? [], [data]);
   const {
     mutate: createSession,
     isPending: isCreating,
@@ -55,9 +97,9 @@ export function SessionManagement() {
   const {
     mutate: deleteSession,
     isPending: isDeleting,
+    error: deleteError,
+    reset: resetDeleteError,
   } = useDeleteSession();
-  const { mutate: openSession } = useOpenSession();
-  const { mutate: closeSession } = useCloseSession();
 
   const [sessionDialogOpen, setSessionDialogOpen] = useState(false);
   const [editingSession, setEditingSession] = useState<Session | null>(null);
@@ -71,8 +113,8 @@ export function SessionManagement() {
       trimmedQuery
         ? sessions.filter(
             (s) =>
-              s.formTitle.toLowerCase().includes(trimmedQuery) ||
-              s.schoolYear.toLowerCase().includes(trimmedQuery),
+              (s.formTitle ?? "").toLowerCase().includes(trimmedQuery) ||
+              (s.schoolYear ?? "").toLowerCase().includes(trimmedQuery),
           )
         : sessions,
     [sessions, trimmedQuery],
@@ -80,8 +122,11 @@ export function SessionManagement() {
 
   const submitError =
     mutationErrorMessage(createError) ?? mutationErrorMessage(updateError);
+  const deleteSubmitError = mutationErrorMessage(deleteError);
 
-  const handleSessionSubmit = (input: CreateSessionInput | Parameters<typeof updateSession>[0]["input"]) => {
+  const handleSessionSubmit = (
+    input: CreateSessionInput | Parameters<typeof updateSession>[0]["input"],
+  ) => {
     const onSuccess = () => {
       setSessionDialogOpen(false);
       setEditingSession(null);
@@ -102,68 +147,71 @@ export function SessionManagement() {
     });
   };
 
-  const handleOpenConfirm = (session: Session) => {
-    openSession(session.id, {
-      onSuccess: () => {
-        setEditingSession(null);
-      },
-    });
-  };
-
-  const handleCloseConfirm = (session: Session) => {
-    closeSession(session.id, {
-      onSuccess: () => {
-        setEditingSession(null);
-      },
-    });
+  const openCreate = () => {
+    setEditingSession(null);
+    resetCreateError();
+    resetUpdateError();
+    setSessionDialogOpen(true);
   };
 
   return (
-    <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-lg font-semibold">Evaluation Sessions</h1>
-        <Button
-          onClick={() => {
-            setEditingSession(null);
-            resetCreateError();
-            resetUpdateError();
-            setSessionDialogOpen(true);
-          }}
-        >
-          Add Session
-        </Button>
-      </div>
-
-      <div className="flex flex-wrap items-center gap-3">
-        <Input
-          type="search"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder="Search sessions..."
-          aria-label="Search sessions"
-          className="max-w-xs"
-        />
-      </div>
-
-      {isLoading ? (
-        <SessionCardSkeleton />
-      ) : error ? (
-        <div className="flex flex-col items-center justify-center gap-2 rounded-xl border border-hairline py-16 text-center">
-          <p className="text-sm font-medium">Couldn't load sessions</p>
+    <div className="flex flex-col gap-6">
+      <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <div className="space-y-1">
+          <h1 className="text-2xl font-semibold tracking-tight text-foreground">
+            Evaluation Sessions
+          </h1>
           <p className="text-sm text-muted-foreground">
-            Check your connection and try again.
+            Bind a form to a school year, semester, and year level, then set
+            the window it opens and closes.
           </p>
-          <Button variant="outline" size="sm" onClick={() => window.location.reload()}>
-            Retry
-          </Button>
         </div>
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+          <div className="relative w-full sm:w-64">
+            <Input
+              type="search"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Search sessions…"
+              aria-label="Search sessions"
+              className="pl-3"
+            />
+          </div>
+          <Button onClick={openCreate}>Add Session</Button>
+        </div>
+      </header>
+
+      {isPending ? (
+        <TableSkeleton />
+      ) : isError ? (
+        <StateCard
+          tone="error"
+          icon={<IconCalendarEvent className="size-5" />}
+          title="Couldn't load sessions"
+          description={
+            error instanceof Error
+              ? error.message
+              : "Check your connection and try again."
+          }
+          action={
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => window.location.reload()}>
+              Retry
+            </Button>
+          }
+        />
       ) : filteredSessions.length === 0 ? (
-        <div className="flex flex-col items-center justify-center py-16 text-center">
-          <p className="text-sm font-medium">No evaluation sessions yet</p>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Create a session to pair a form with a school year and semester.
-          </p>
-        </div>
+        <StateCard
+          icon={<IconCalendarEvent className="size-5" />}
+          title={trimmedQuery ? "No sessions found" : "No evaluation sessions yet"}
+          description={
+            trimmedQuery
+              ? "Try a different form title or school year."
+              : "Create a session to pair a form with a school year and year level."
+          }
+        />
       ) : (
         <SessionTable
           sessions={filteredSessions}
@@ -174,11 +222,10 @@ export function SessionManagement() {
             setSessionDialogOpen(true);
           }}
           onDelete={(session) => {
+            resetDeleteError();
             setDeletingSession(session);
             setDeleteDialogOpen(true);
           }}
-          onOpen={(session) => handleOpenConfirm(session)}
-          onClose={(session) => handleCloseConfirm(session)}
         />
       )}
 
@@ -202,6 +249,7 @@ export function SessionManagement() {
         session={deletingSession}
         onConfirm={handleDeleteConfirm}
         isPending={isDeleting}
+        error={deleteSubmitError}
       />
     </div>
   );
