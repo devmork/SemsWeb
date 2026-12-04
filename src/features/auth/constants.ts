@@ -1,4 +1,9 @@
+import type { PasswordLoginErrorCode } from "./services/authService";
+
 export const SCHOOL_EMAIL_DOMAIN = "dmc.edu.ph";
+
+const ACCOUNT_INACTIVE_MESSAGE =
+  "Your account is inactive. Contact the administrator.";
 
 // Keys match the ?error= values the backend redirects with
 export const LOGIN_ERROR_MESSAGES: Record<string, string> = {
@@ -6,9 +11,21 @@ export const LOGIN_ERROR_MESSAGES: Record<string, string> = {
   email_not_verified: "Your Google email address is not verified.",
   account_conflict:
     "This email is already linked to another Google account. Contact the administrator.",
-  account_inactive: "Your account is inactive. Contact the administrator.",
+  account_inactive: ACCOUNT_INACTIVE_MESSAGE,
   google_auth_failed:
     "Google sign-in was cancelled or failed. Please try again.",
   signin_expired:
     "Your sign-in link expired or was already used. Please sign in again.",
+};
+
+/** Messages for password sign-in rejections from `POST /api/auth/login`. */
+export const PASSWORD_SIGNIN_ERROR_MESSAGES: Record<
+  PasswordLoginErrorCode,
+  string
+> = {
+  student_account_not_found:
+    "No student account was found for that ID number. Ask an administrator to create your account.",
+  account_inactive: ACCOUNT_INACTIVE_MESSAGE,
+  invalid_credentials: "Incorrect ID number or password. Please try again.",
+  unknown_error: "We couldn't sign you in. Please try again.",
 };

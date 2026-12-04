@@ -1,3 +1,4 @@
+import { isAxiosError } from "axios";
 import { api, API_BASE_URL, tokenStore } from "@/shared/api/client";
 import { useAuthStore } from "../stores/auth.store";
 import type {
@@ -131,6 +132,70 @@ type TokenPayload = {
   accessExpiresAtUtc: string;
   refreshExpiresAtUtc: string;
 };
+
+// ---- Password (school ID) sign-in -----------------------------------------
+
+/** Rejection codes emitted by `POST /api/auth/login` (see SemsApi's SignInRejectedException). */
+const PASSWORD_LOGIN_ERROR_CODES = [
+  "student_account_not_found",
+  "account_inactive",
+  "invalid_credentials",
+] as const;
+
+export type PasswordLoginErrorCode =
+  | (typeof PASSWORD_LOGIN_ERROR_CODES)[number]
+  | "unknown_error";
+
+export type PasswordLoginResult =
+  | { ok: true; user: UserResponse }
+  | { ok: false; code: PasswordLoginErrorCode };
+
+function passwordLoginErrorCode(error: unknown): PasswordLoginErrorCode {
+  if (isAxiosError(error)) {
+    const data: unknown = error.response?.data;
+    const code =
+      typeof data === "object" && data !== null && "code" in data
+        ? (data as { code?: unknown }).code
+        : undefined;
+    if (
+      typeof code === "string" &&
+      (PASSWORD_LOGIN_ERROR_CODES as readonly string[]).includes(code)
+    ) {
+      return code as PasswordLoginErrorCode;
+    }
+  }
+  return "unknown_error";
+}
+
+/**
+ * Signs in a provisioned student with their school ID and password. The token
+ * pair is stored exactly like the Google flow, then the user profile is loaded
+ * so the session restores without another round-trip.
+ */
+export async function loginWithPassword(
+  idNumber: string,
+  password: string,
+): Promise<PasswordLoginResult> {
+  try {
+    const { data } = await api.post<TokenPayload>(
+      "/api/auth/login",
+      { studentNumber: idNumber, password },
+      { skipAuthRedirect: true },
+    );
+    tokenStore.set({ accessToken: data.accessToken, refreshToken: data.refreshToken });
+
+    const user = await fetchCurrentUser();
+    if (!user) {
+      tokenStore.clear();
+      return { ok: false, code: "unknown_error" };
+    }
+
+    useAuthStore.getState().setUser(user);
+    return { ok: true, user };
+  } catch (error) {
+    return { ok: false, code: passwordLoginErrorCode(error) };
+  }
+}
 
 /** Redeems the one-time code the callback appended to the URL for a token pair. */
 export async function exchangeSignInCode(code: string): Promise<boolean> {
