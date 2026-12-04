@@ -1,0 +1,93 @@
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { ResponsiveTable } from "@/shared/components/ResponsiveTable";
+import type { StudentRow } from "../types";
+
+function StatusPill({ status }: { status: string }) {
+  const isActive = status.toLowerCase() === "active" || status.toLowerCase() === "enrolled";
+  return (
+    <span
+      className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium ${
+        isActive ? "bg-success/10 text-success" : "bg-muted text-muted-foreground"
+      }`}>
+      <span
+        className={`size-1.5 rounded-full ${isActive ? "bg-success" : "bg-muted-foreground"}`}
+        aria-hidden
+      />
+      {status || "Unknown"}
+    </span>
+  );
+}
+
+function AccountCell({ row }: { row: StudentRow }) {
+  return (
+    <Badge
+      variant={row.hasAccount ? "secondary" : "outline"}
+      className="text-xs">
+      {row.hasAccount ? "Registered" : "Not registered"}
+    </Badge>
+  );
+}
+
+export function StudentTable({ students }: { students: StudentRow[] }) {
+  const columns = [
+    {
+      header: "Student",
+      primary: true,
+      cell: (row: StudentRow) => (
+        <span className="flex min-w-0 items-center gap-3">
+          <span className="min-w-0 break-words font-medium text-foreground">
+            {row.fullName || row.idNumber}
+          </span>
+        </span>
+      ),
+    },
+    {
+      header: "ID number",
+      cell: (row: StudentRow) => (
+        <span className="break-all text-muted-foreground">{row.idNumber}</span>
+      ),
+    },
+    {
+      header: "Program",
+      cell: (row: StudentRow) => (
+        <span className="min-w-0 break-all text-muted-foreground">
+          {row.course ?? "—"}{row.strand ? ` / ${row.strand}` : ""}
+        </span>
+      ),
+    },
+    {
+      header: "Year level",
+      cell: (row: StudentRow) => <span className="text-muted-foreground">{row.yearLevel}</span>,
+    },
+    {
+      header: "Status",
+      cell: (row: StudentRow) => <StatusPill status={row.status} />,
+    },
+    {
+      header: "Account",
+      cell: (row: StudentRow) => <AccountCell row={row} />,
+    },
+  ];
+
+  return (
+    <ResponsiveTable
+      ariaLabel="Student roster"
+      items={students}
+      rowKey={(row) => row.studentId}
+      columns={columns}
+      minWidth="900px"
+      actions={(row) => (
+        <Button
+          size="sm"
+          disabled={row.hasAccount}
+          onClick={(e) => {
+            e.stopPropagation();
+            // Wired in ticket #29 (Create account row action).
+          }}>
+          {row.hasAccount ? "Registered" : "Create account"}
+        </Button>
+      )}
+    />
+  );
+}
