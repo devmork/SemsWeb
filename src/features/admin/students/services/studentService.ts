@@ -47,4 +47,13 @@ export const studentService = {
     );
     return data;
   },
+
+  /** `POST /api/auth/students/{id}/reset-password` — restores the Default password (admin only). */
+  async resetPassword(studentId: number): Promise<{ defaultPassword: string }> {
+    const { data } = await api.post<{ defaultPassword: string }>(
+      `/api/auth/students/${studentId}/reset-password`,
+      {},
+    );
+    return data;
+  },
 };

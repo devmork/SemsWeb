@@ -106,6 +106,35 @@ export function StudentTable({ students }: { students: StudentRow[] }) {
     }
   };
 
+  const handleResetPassword = async (row: StudentRow) => {
+    const confirmed = window.confirm(
+      `Reset the password for ${row.fullName || row.idNumber} back to the Default password?`,
+    );
+    if (!confirmed) return;
+
+    setSubmitting((prev) => new Set([...prev, row.studentId]));
+    try {
+      await studentService.resetPassword(row.studentId);
+      toast.success(`Password reset for ${row.fullName || row.idNumber}`);
+      // Refresh so the row state stays consistent (still Registered).
+      await queryClient.invalidateQueries({ queryKey: studentsQueryKey });
+    } catch (error) {
+      const err = error as { response?: { data?: { title?: string; message?: string } }; message?: string } | undefined;
+      const message =
+        err?.response?.data?.title ??
+        err?.response?.data?.message ??
+        err?.message ??
+        "Could not reset the password.";
+      toast.error(message);
+    } finally {
+      setSubmitting((prev) => {
+        const next = new Set(prev);
+        next.delete(row.studentId);
+        return next;
+      });
+    }
+  };
+
   return (
     <ResponsiveTable
       ariaLabel="Student roster"
@@ -114,15 +143,29 @@ export function StudentTable({ students }: { students: StudentRow[] }) {
       columns={columns}
       minWidth="900px"
       actions={(row) => (
-        <Button
-          size="sm"
-          disabled={row.hasAccount || isSubmitting(row.studentId)}
-          onClick={(e) => {
-            e.stopPropagation();
-            void handleCreateAccount(row);
-          }}>
-          {row.hasAccount ? "Registered" : "Create account"}
-        </Button>
+        <div className="flex items-center gap-1">
+          <Button
+            size="sm"
+            disabled={row.hasAccount || isSubmitting(row.studentId)}
+            onClick={(e) => {
+              e.stopPropagation();
+              void handleCreateAccount(row);
+            }}>
+            {row.hasAccount ? "Registered" : "Create account"}
+          </Button>
+          {row.hasAccount && (
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={isSubmitting(row.studentId)}
+              onClick={(e) => {
+                e.stopPropagation();
+                void handleResetPassword(row);
+              }}>
+              Reset password
+            </Button>
+          )}
+        </div>
       )}
     />
   );
