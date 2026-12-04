@@ -1,6 +1,10 @@
+import { useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ResponsiveTable } from "@/shared/components/ResponsiveTable";
+import { studentService, studentsQueryKey } from "../index";
 import type { StudentRow } from "../types";
 
 function StatusPill({ status }: { status: string }) {
@@ -30,6 +34,10 @@ function AccountCell({ row }: { row: StudentRow }) {
 }
 
 export function StudentTable({ students }: { students: StudentRow[] }) {
+  const queryClient = useQueryClient();
+  const [submitting, setSubmitting] = useState<Set<number>>(new Set());
+  const isSubmitting = (id: number) => submitting.has(id);
+
   const columns = [
     {
       header: "Student",
@@ -70,6 +78,34 @@ export function StudentTable({ students }: { students: StudentRow[] }) {
     },
   ];
 
+  const handleCreateAccount = async (row: StudentRow) => {
+    setSubmitting((prev) => new Set([...prev, row.studentId]));
+    try {
+      await studentService.createStudent(row.studentId, {
+        email: row.email ?? "",
+        firstName: row.firstName ?? "",
+        lastName: row.lastName ?? "",
+      });
+      toast.success(`Account created for ${row.fullName || row.idNumber}`);
+      // Refresh so the row flips to Registered and the button disables.
+      await queryClient.invalidateQueries({ queryKey: studentsQueryKey });
+    } catch (error) {
+      const err = error as { response?: { data?: { title?: string; message?: string } }; message?: string } | undefined;
+      const message =
+        err?.response?.data?.title ??
+        err?.response?.data?.message ??
+        err?.message ??
+        "Could not create the account.";
+      toast.error(message);
+    } finally {
+      setSubmitting((prev) => {
+        const next = new Set(prev);
+        next.delete(row.studentId);
+        return next;
+      });
+    }
+  };
+
   return (
     <ResponsiveTable
       ariaLabel="Student roster"
@@ -80,10 +116,10 @@ export function StudentTable({ students }: { students: StudentRow[] }) {
       actions={(row) => (
         <Button
           size="sm"
-          disabled={row.hasAccount}
+          disabled={row.hasAccount || isSubmitting(row.studentId)}
           onClick={(e) => {
             e.stopPropagation();
-            // Wired in ticket #29 (Create account row action).
+            void handleCreateAccount(row);
           }}>
           {row.hasAccount ? "Registered" : "Create account"}
         </Button>

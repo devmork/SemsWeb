@@ -35,4 +35,16 @@ export const studentService = {
       meta: meta ?? { total: rows.length, page: 1, pageSize: rows.length, totalPages: 1 },
     };
   },
+
+  /** `POST /api/auth/students/{id}/register` — provisions an account (admin only). */
+  async createStudent(
+    studentId: number,
+    payload: { email: string; firstName: string; lastName: string },
+  ): Promise<{ defaultPassword: string }> {
+    const { data } = await api.post<{ defaultPassword: string }>(
+      `/api/auth/students/${studentId}/register`,
+      payload,
+    );
+    return data;
+  },
 };
