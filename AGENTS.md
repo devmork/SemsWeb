@@ -1,51 +1,55 @@
-# AGENTS.md
+# SemsWeb — agent notes
 
-# SemsWeb — School Evaluation System
+School evaluation system frontend (React 19 + TypeScript + Vite, TanStack Router/Query, Zustand, Tailwind 4, shadcn-style UI). No backend in this repo: `../SemsApi` runs locally at `https://localhost:7278`. SemsWeb and SemsApi are separate git repos under `Sems/` — commit in each separately. Roles: `student` (takes evaluations), `qa` (forms/questions/sessions/reports), `admin` (users/students).
 
-School evaluation management system (teachers + facilities feedback). Roles: **student** (takes evaluations), **qa** (manages forms/questions/sessions), **admin** (manages categories, evaluation types, facilities and user roles). Frontend: React 19 + TypeScript + Vite, TanStack Router/Query, Zustand, Tailwind 4, shadcn-style UI (`components.json`, style `base-vega`). No backend in this repo; API base URL is configured client-side. Sibling layout: lives at `Mark Projects/Sems/SemsWeb` next to `SemsApi` (../SemsApi) — two independent git repos under one parent folder, no root repo; local API runs at `https://localhost:7278`.
+## Session start and end
 
-## Session start — read docs first
+- Re-list `docs/` and read what's relevant before coding. It holds `DESIGN.md` (design source) and `ARCHITECTURE.md`; both are gitignored and local-only, so contents change between machines/sessions. UI work: `DESIGN.md` plus tokens in `src/index.css`.
+- At session end, save anything durable (decisions, root causes, gotchas, verification results, open items) to the Obsidian vault at `OBSIDIAN_VAULT_PATH`: `Projects/semsweb.md`, `Logs/YYYY-MM-DD - semsweb.md`, `Daily/YYYY-MM-DD.md`, `log.md`. If the env var is unset, say so in the handoff instead of guessing a path.
 
-Before proceeding with any task (after reading this file), check the `docs/` folder first. List its contents and read the files relevant to the current task — e.g. `DESIGN_SYSTEM.md` for any UI/styling work — before writing code, modifying files, or making architectural decisions. Do not assume `docs/` contents from a previous session; re-list and re-read them each time, since they are gitignored and local-only.
-
-## Session end — save notes to the vault
-
-When a session produces anything worth remembering — a decision, a fix, a module built, a bug root-caused, state changes (branch, commits, open questions) — write it to the Obsidian vault **before ending the session**. The vault (`OBSIDIAN_VAULT_PATH`, real root `Sems/` one level down) is the cross-session memory; don't rely on chat history surviving.
-
-- **Where things go:** `Projects/semsweb.md` (Recent Activity + Last overview), `Logs/YYYY-MM-DD - semsweb.md` (per-session narrative), `Daily/YYYY-MM-DD.md` (cross-project day summary), `Projects/semsweb/Architecture/` (durable architecture + ADRs), `log.md` (one-line entry). Read the relevant note first, then append via targeted patch; keep frontmatter (`ai-first: true`) and wikilinks intact.
-- **What counts as "important":** decisions made, root causes, architectural constraints learned, workflow gotchas, verification results (e.g. build gate), and open/pending items. Skip trivia.
-- **Then summarize** what was saved so the user sees the trail.
-
-## Dev environment
+## Commands
 
 ```bash
 npm install
-npm run dev      # Vite dev server; HTTPS via @vitejs/plugin-basic-ssl, MSW mocking enabled
-npm run build    # tsc -b && vite build  (type-checks first)
-npm run lint     # eslint . (flat config: typescript-eslint + react-hooks + react-refresh)
-npm run preview  # serve production bundle
+npm run dev      # Vite, HTTPS via basic-ssl (accept the self-signed cert); @/ -> src/
+npm run lint     # eslint . (flat config)
+npm run build    # tsc -b && vite build
+npm run preview
 ```
 
-No test runner, test directory, or `npm test` script — verify changes with `npm run lint` + `npm run build`.
+- No test runner or `npm test` script. Verify changes with `npm run lint` + `npm run build`.
+- After adding, deleting, or moving route files, run `npx vite build` first so the TanStack plugin regenerates `src/routeTree.gen.ts`, then `npm run build`. `tsc -b` alone fails on a stale tree. Never hand-edit `routeTree.gen.ts`.
+- Required env vars in `.env` (gitignored): `VITE_API_URL`, `VITE_GOOGLE_CLIENT_ID`, `VITE_GOOGLE_REDIRECT_URI`.
 
-Required env vars (in `.env`, gitignored): `VITE_API_URL` (API base URL), `VITE_GOOGLE_CLIENT_ID`, `VITE_GOOGLE_REDIRECT_URI`.
+## Architecture (ESLint-enforced)
 
-Path alias `@/` → `src/` (tsconfig + vite resolve alias). New routes are picked up by the TanStack Router Vite plugin; `src/routeTree.gen.ts` is generated — never hand-edit it.
+Dependency direction is a DAG: `routes → features → shared → components/ui`, enforced via `no-restricted-imports` in `eslint.config.js`.
 
-## Architecture & conventions
+- `src/routes/` — thin file routes only (search validation, guards, composition). Entrypoint wiring lives in `src/main.tsx` (QueryClient, router, `setUnauthorizedHandler`, Toaster); there is no `src/app/` layer.
+- `src/features/` — domain logic by audience: `qa/{evaluation-types,forms,reports,sessions}`, `student/evaluations`, `admin/{students,users}`, plus top-level `auth/` (all roles use it). Feature shape: `components/`, `hooks/`, `services/*Service.ts`, `types.ts`, `index.ts` barrel, plus `stores/`, `constants.ts`, `guards.ts` when needed.
+- Import features only through barrels (`@/features/auth`, `@/features/qa/sessions`). Deep imports (`@/features/**/components/**`, etc.) are banned everywhere, including routes. Role folders are isolated from each other: if two roles need the same logic, move it to `src/shared/`. Declared exceptions: `student/evaluations → auth`, `qa/reports → qa/sessions`, and the two shell files named in the ESLint override (`shared/layout/AuthenticatedLayout.tsx`, `AppSidebarFooter.tsx`) may import `auth`.
+- `src/shared/` — reusable infra: `api/client.ts` (axios + tokens), `lib/` (`home.ts`, `utils.ts` cn), `config/navigation/` (role nav arrays), `layout/` (app shell), `types/user.ts`.
+- `src/components/ui/` — shadcn primitives (`@base-ui/react` + `cva` + `cn` from `@/shared/lib/utils`). `src/components/animate-ui/` — animate-ui components; note they import `cn` from the `cn` npm package, not from shared utils. `components.json` aliases (`@/lib/utils`, `@/lib`, `@/hooks`) do not match the actual tree — verify paths before running `shadcn add`.
 
-- **Layer separation (enforced):** `src/routes/` holds file-based routes only (thin composition + guards); domain logic lives in `src/features/`, grouped by role: `qa/`, `student/`, `admin/` for role-scoped domains plus top-level `auth/` for cross-role. Every feature has the same shape — `components/`, `hooks/`, `services/*Service.ts`, `types.ts`, `index.ts` barrel (+ `stores/`, `constants.ts`, `guards.ts` when needed); reusable infrastructure in `src/shared/` (`api/`, `lib/`, `hooks/`, `layout/`, `config/`, `types/`, `components/`); shadcn primitives in `src/components/ui/`. There is no `src/app/` layer (removed Nov 2026): bootstrap (`QueryClient`, `setUnauthorizedHandler`) lives in `src/main.tsx`. Dependency direction is a DAG: `routes → features → shared → components/ui`. Shared code must not import features/routes; features must not import routes. Import features through their barrel (`@/features/qa/categories`, never an internal path); role folders are isolated from each other. ESLint's `no-restricted-imports` overrides enforce the boundaries, with one documented exception: `src/shared/layout/AuthenticatedLayout.tsx` (and `SidebarAccountMenu.tsx`) compose auth.
-- **Role folders group features by audience; features inside them name domains.** Current tree: `qa/{categories,evaluation-types,facility,forms,sessions,reports}`, `student/evaluations`, `admin/users`; `auth` stays top-level because all three roles use it. Same-role dependencies are allowed (`qa/reports → qa/sessions`); cross-role imports are blocked by ESLint — if two roles need the same logic, move it to `shared/`. Declared cross-feature dependencies: `student/evaluations → auth` (current user), `shared/layout/AuthenticatedLayout → auth`, `shared/layout/SidebarAccountMenu → auth`.
-- **Data fetching:** server state via TanStack Query; client state via Zustand colocated with its feature (`src/features/auth/stores/auth.store.ts`). Axios only inside feature service files — hooks call services, never Axios directly. Mutations invalidate via the `queryKeys` factory pattern (see `features/student/evaluations/hooks/useEvaluations.ts`). Service API prefix is inconsistent (`/admin/users` vs `/api/evaluation/...` vs `/api/auth/...`) — check the backend contract before adding endpoints.
-- **Auth:** Bearer tokens. `src/shared/api/client.ts` exposes `tokenStore` (localStorage keys `sems.accessToken` / `sems.refreshToken`), attaches `Authorization: Bearer` on every request, refreshes via `POST /api/auth/refresh` with `{ refreshToken }` in the body, and calls an injected `setUnauthorizedHandler()` registered in `src/main.tsx`. The Google callback redirects to `/?code=…`; `acceptAuthRedirect()` (exported from `@/features/auth`) exchanges it at `POST /api/auth/exchange` and strips the code from the URL. `useAuthStore` holds only the user profile. Server-side tokens in `localStorage` is a documented XSS deviation (see the revised Option 3 plan); do not add cookie handling back. Guards live in `src/features/auth/guards.ts` (`requireAuth`, `requireRole(...roles)`, `redirectIfAuthenticated`); home paths in `src/shared/lib/home.ts` (admin→`/admin`, qa→`/qa`, student→`/student`). `toUserRole()` in `authService.ts` normalizes role casing — always go through it. Shared user types (`UserRole`, `UserResponse`, `StudentProfile`) live in `src/shared/types/user.ts`.
-- **UI:** primitives in `src/components/ui/` use `@base-ui/react` + `class-variance-authority` (`cva`) + `cn` from `src/shared/lib/utils.ts`. Icons: `lucide-react`, `@tabler/icons-react`. Check `.claude/skills/` before implementing: `/api-doc` for APIs/routes, `/new-component` for UI components (CVA/cn/forwardRef), plus `senior-frontend`/`senior-architect` workflows and `speckit-*` for spec-driven work.
-- **Nav:** role nav arrays in `src/shared/config/navigation/` (`admin.nav.ts`, `qa.nav.ts`, `student.nav.ts`, `NavItem`/`NavigationItem` types); `src/features/auth/hooks/useRoleNavigation.ts` picks by role from the auth store. `AppLayout`/`AppSidebar` are presentational and receive nav items + footer as props; `src/shared/layout/AuthenticatedLayout.tsx` composes them, and `SidebarAccountMenu` lives in `shared/layout/`.
-- Commits use conventional-style messages (`feat(qa):`, `fix(auth):`, `style(css):`).
+## Data and auth
+
+- Server state via TanStack Query; client state via Zustand colocated with its feature. Axios only inside feature service files — hooks call services. Mutations invalidate via the query-keys factory pattern (e.g. `evaluationKeys` in `student/evaluations/hooks/useEvaluations.ts`).
+- API prefixes are inconsistent (`/api/evaluation/...`, `/api/auth/...`, `/admin/users`). Check the backend contract in `../SemsApi` before adding endpoints. ASP.NET serializes camelCase and binds bodies case-insensitively.
+- Bearer tokens in localStorage (`sems.accessToken` / `sems.refreshToken` via `tokenStore` in `shared/api/client.ts`), attached on every request. Refresh is `POST /api/auth/refresh` with `{ refreshToken }` in the body, deduped through a shared promise. This is a documented XSS deviation mitigated by the CSP in `vercel.json` — do not reintroduce cookie handling.
+- `restoreSession()` resolves `null` immediately when no token exists (no doomed request) and caches the check per token. The dev mock user in `guards.ts` is commented out — dev uses real auth. Guards: `requireAuth`, `requireRole(...)`, `redirectIfAuthenticated` in `features/auth/guards.ts`; home paths via `homePathFor` in `shared/lib/home.ts` (admin→`/admin/users`, qa→`/qa/evaluation-types`, student→`/student/evaluations`). Always normalize roles through `toUserRole()` in `authService.ts`. Feature-local code imports the auth store relatively (`./stores/auth.store`) to avoid barrel cycles; other layers use `@/features/auth`.
+- Google callback redirects to `/?code=…`; `acceptAuthRedirect()` exchanges it at `POST /api/auth/exchange` and strips the code from the URL.
+- Sign-in only: there is no `/signup` route or `SignupCard` (removed). Admin registers student accounts. Do not re-add self-service sign-up UI without a product decision.
+
+## UI notes
+
+- Design tokens live in `src/index.css` (`:root` / `.dark` OKLCH, exposed via `@theme inline`). Use semantic tokens; no raw hex in components.
+- Sign-in screen: `AuthLayout` left panel shows `/backgrounds/dmc-building.webp` under a dark gradient, with the school seal over a `.seal-glow` pulsing halo (keyframes in `index.css`, reduced-motion aware). The panel is clipped by the SVG `#auth-panel-curve` semi-S divider — keep the id and clip definition in sync, and keep the root `bg-background` so the revealed strip blends into the form panel. The seal image needs `w-full` on its column or `justify-center` measures against the text block, not the panel.
+- Icons: `lucide-react` (Tabler icons are also installed).
+- Commits use conventional style: `feat(qa):`, `fix(auth):`, `style(css):`.
 
 ## Pitfalls
 
-- In dev (`import.meta.env.DEV`), `restoreSession()` returns a hardcoded mock user — real auth is bypassed locally. `MOCK_DEV_USER.role` in `src/features/auth/guards.ts` controls the active role (currently `qa`).
-- `src/features/auth/stores/auth.store.ts` imports `UserResponse` from `@/shared/types/user` — keep feature-local code importing the store relatively (`./stores/auth.store`) to avoid barrel cycles; other layers import `useAuthStore` from `@/features/auth`.
-- QA module is partially built: `qa` has `route.tsx`, `categories.tsx`, `evaluation-types.tsx`, `facilities.tsx`, `forms.tsx`, `forms.index/create/$formId`, `sessions.tsx`, and `reports.tsx` + `reports.facility.tsx`; the feature code lives in `features/qa/{categories,evaluation-types,facility,forms,sessions,reports}/` (components/hooks/services). Questions live inside the form editor (form categories + form questions). QA work builds on `specs/001-school-evaluation-system/` (spec, plan, tasks - gitignored, local only).
-- `.env`, `docs/`, `specs/`, `.specify/`, `.claude/` are gitignored — local-only content; don't assume it's committed or available on other machines.
-- `npm run dev` serves HTTPS (basic-ssl) — accept the self-signed cert on first visit; the MSW worker lives in `public/` (`workerDirectory` in package.json `msw` field).
+- Session Year Levels uses shadcn `Select multiple` with `number[]` values (the backend accepts a list). The custom `YearLevelCombobox` was removed — do not revive it.
+- Production CSP in `vercel.json` allows `connect-src` only to `https://semsapi.runasp.net`. The local API works under `npm run dev` but not under a production preview.
+- `.env`, `docs/`, `specs/`, `.specify/`, `.claude/`, `CLAUDE.md` are gitignored and local-only. Re-read them each session; do not assume contents from memory or another machine.
+- `public/backgrounds/dmc-building.webp` is ~1.6 MB. Optimize it if login LCP becomes a concern.
