@@ -1,4 +1,10 @@
 import { api } from "@/shared/api/client";
+import { USE_FIXTURES } from "@/shared/config/devFixtures";
+import {
+  FIXTURE_DETAILS,
+  FIXTURE_SUBMISSIONS,
+  FIXTURE_SUMMARY,
+} from "./reportFixtures";
 import type {
   FacilityDetailResult,
   FacilityResultQuery,
@@ -111,6 +117,8 @@ export const reportService = {
   async getFacilitySummary(
     query: FacilityResultQuery = {},
   ): Promise<FacilitySummary[]> {
+    // Fixtures ignore the filters: every session reports the same facilities.
+    if (USE_FIXTURES) return FIXTURE_SUMMARY;
     const { data } = await api.get<unknown>(
       "/api/evaluation/facility-results/summary",
       { params: toParams(query) },
@@ -124,6 +132,13 @@ export const reportService = {
     facilityId: number,
     query: FacilityResultQuery = {},
   ): Promise<FacilityDetailResult> {
+    if (USE_FIXTURES) {
+      const fixture = FIXTURE_DETAILS[facilityId];
+      if (!fixture) {
+        throw new Error(`No fixture for facility ${facilityId}`);
+      }
+      return fixture;
+    }
     const { data } = await api.get<FacilityDetailResultDto>(
       `/api/evaluation/facility-results/facility/${facilityId}`,
       { params: toParams(query) },
@@ -133,6 +148,9 @@ export const reportService = {
 
   /** `GET /api/evaluation/facility-results/session/{sessionId}/submissions`. */
   async getSessionSubmissions(sessionId: number): Promise<FacilitySubmission[]> {
+    // The fixture list is shared across sessions; submissions are removed
+    // from it in place so a "Reset" is visible after the refetch.
+    if (USE_FIXTURES) return FIXTURE_SUBMISSIONS;
     const { data } = await api.get<unknown>(
       `/api/evaluation/facility-results/session/${sessionId}/submissions`,
     );
@@ -142,6 +160,13 @@ export const reportService = {
 
   /** `DELETE /api/evaluation/facility-assignments/{submissionId}` (QA + Admin). */
   async deleteSubmission(submissionId: number): Promise<void> {
+    if (USE_FIXTURES) {
+      const index = FIXTURE_SUBMISSIONS.findIndex(
+        (submission) => submission.submissionId === submissionId,
+      );
+      if (index >= 0) FIXTURE_SUBMISSIONS.splice(index, 1);
+      return;
+    }
     await api.delete(`/api/evaluation/facility-assignments/${submissionId}`);
   },
 };

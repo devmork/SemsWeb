@@ -20,6 +20,7 @@ import {
 import {
   IconChartBar,
   IconBuilding,
+  IconDownload,
   IconInbox,
   IconTrash,
 } from "@tabler/icons-react";
@@ -35,6 +36,7 @@ import type {
   FacilitySubmission,
   FacilitySummary,
 } from "../types";
+import { downloadCsv, toCsv } from "../utils/exportCsv";
 
 function formatRating(value: number | null): string {
   return value === null ? "—" : value.toFixed(2);
@@ -441,6 +443,25 @@ export function FacilityResults() {
     setSelectedFacilityId(0);
   };
 
+  /** Exports the facility summary currently on screen. */
+  const handleExport = () => {
+    if (!summary || summary.length === 0) return;
+    const csv = toCsv(
+      ["Facility", "Responses", "Average rating"],
+      summary.map((facility) => [
+        facility.facilityName,
+        facility.responseCount,
+        facility.averageRating,
+      ]),
+    );
+    downloadCsv(
+      selectedSession
+        ? `evaluation-reports-session-${selectedSession.id}.csv`
+        : "evaluation-reports.csv",
+      csv,
+    );
+  };
+
   const {
     data: summary,
     isPending,
@@ -453,21 +474,18 @@ export function FacilityResults() {
       <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div className="space-y-1">
           <h1 className="text-2xl font-semibold tracking-tight text-foreground">
-            Facility Results
+            Evaluation Reports
           </h1>
           <p className="text-sm text-muted-foreground">
             Response counts and average ratings per facility, with per-category
             and per-question breakdowns.
           </p>
         </div>
-        <div className="flex w-full flex-col gap-1.5 sm:w-72">
-          <span className="text-xs font-medium text-muted-foreground">
-            Session
-          </span>
+        <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
           <Select
             value={sessionFilter}
             onValueChange={handleSessionChange}>
-            <SelectTrigger className="w-full">
+            <SelectTrigger className="w-full sm:w-72">
               <SelectValue placeholder="All sessions">
                 {(value) =>
                   value === "all"
@@ -488,6 +506,12 @@ export function FacilityResults() {
               ))}
             </SelectContent>
           </Select>
+          <Button
+            variant="outline"
+            onClick={handleExport}
+            disabled={!summary || summary.length === 0}>
+            <IconDownload /> Export Report
+          </Button>
         </div>
       </header>
 

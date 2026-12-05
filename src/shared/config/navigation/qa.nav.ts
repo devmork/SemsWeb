@@ -1,4 +1,4 @@
-import { Calendar, LayoutTemplate, Tags } from "lucide-react";
+import { Calendar, FileText, LayoutTemplate, TableProperties, Tags } from "lucide-react";
 import type { NavSection } from "./types";
 
 export const qaNav: NavSection[] = [
@@ -12,6 +12,21 @@ export const qaNav: NavSection[] = [
       },
       { label: "Forms", href: "/qa/forms", icon: LayoutTemplate },
       { label: "Sessions", href: "/qa/sessions", icon: Calendar },
+    ],
+  },
+  {
+    label: "Reports",
+    items: [
+      {
+        label: "Evaluations Results",
+        href: "/qa/results",
+        icon: TableProperties,
+      },
+      {
+        label: "Evaluation Reports",
+        href: "/qa/reports",
+        icon: FileText,
+      },
     ],
   },
 ];

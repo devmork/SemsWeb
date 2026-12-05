@@ -1,4 +1,6 @@
 import { api } from "@/shared/api/client";
+import { USE_FIXTURES } from "@/shared/config/devFixtures";
+import { FIXTURE_SESSIONS } from "./sessionFixtures";
 import type {
   CreateSessionInput,
   PagedSessions,
@@ -69,6 +71,17 @@ export const sessionService = {
     page?: number;
     pageSize?: number;
   }): Promise<PagedSessions> {
+    if (USE_FIXTURES) {
+      return {
+        data: FIXTURE_SESSIONS,
+        meta: {
+          total: FIXTURE_SESSIONS.length,
+          page: 1,
+          pageSize: FIXTURE_SESSIONS.length,
+          totalPages: 1,
+        },
+      };
+    }
     const { data } = await api.get<PagedDto<SessionDto>>("/api/sessions", {
       params,
     });
