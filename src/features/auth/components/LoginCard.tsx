@@ -73,8 +73,12 @@ export function LoginCard({ errorCode }: LoginCardProps) {
           </Field>
         </FieldGroup>
 
-        <Button type="submit" size="lg" className="w-full">
-          Log in
+        <Button
+          type="submit"
+          size="lg"
+          className="w-full"
+          disabled={form.isSubmitting}>
+          {form.isSubmitting ? "Signing in…" : "Log in"}
           <ArrowRight data-icon="inline-end" aria-hidden="true" />
         </Button>
       </form>
@@ -82,7 +86,11 @@ export function LoginCard({ errorCode }: LoginCardProps) {
       {form.notice ? (
         <p
           role="status"
-          className="rounded-md border border-border bg-muted/50 p-3 text-sm text-muted-foreground">
+          className={`rounded-md border p-3 text-sm ${
+            form.noticeTone === "error"
+              ? "border-destructive bg-destructive/10 text-destructive"
+              : "border-border bg-muted/50 text-muted-foreground"
+          }`}>
           {form.notice}
         </p>
       ) : null}

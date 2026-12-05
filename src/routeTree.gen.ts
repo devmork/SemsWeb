@@ -18,6 +18,7 @@ import { Route as AuthenticatedAdminRouteRouteImport } from './routes/_authentic
 import { Route as AuthenticatedQaRouteRouteImport } from './routes/_authenticated/qa/route'
 import { Route as AuthenticatedStudentRouteRouteImport } from './routes/_authenticated/student/route'
 import { Route as AuthenticatedAdminIndexRouteImport } from './routes/_authenticated/admin/index'
+import { Route as AuthenticatedAdminStudentsRouteImport } from './routes/_authenticated/admin/students'
 import { Route as AuthenticatedAdminUsersRouteImport } from './routes/_authenticated/admin/users'
 import { Route as AuthenticatedQaIndexRouteImport } from './routes/_authenticated/qa/index'
 import { Route as AuthenticatedQaEvaluationTypesRouteImport } from './routes/_authenticated/qa/evaluation-types'
@@ -78,6 +79,12 @@ const AuthenticatedAdminIndexRoute = AuthenticatedAdminIndexRouteImport.update({
   path: '/',
   getParentRoute: () => AuthenticatedAdminRouteRoute,
 } as any)
+const AuthenticatedAdminStudentsRoute =
+  AuthenticatedAdminStudentsRouteImport.update({
+    id: '/students',
+    path: '/students',
+    getParentRoute: () => AuthenticatedAdminRouteRoute,
+  } as any)
 const AuthenticatedAdminUsersRoute = AuthenticatedAdminUsersRouteImport.update({
   id: '/users',
   path: '/users',
@@ -166,6 +173,7 @@ export interface FileRoutesByFullPath {
   '/forbidden': typeof AuthForbiddenRoute
   '/login': typeof AuthLoginRoute
   '/signup': typeof AuthSignupRoute
+  '/admin/students': typeof AuthenticatedAdminStudentsRoute
   '/admin/users': typeof AuthenticatedAdminUsersRoute
   '/qa/evaluation-types': typeof AuthenticatedQaEvaluationTypesRoute
   '/qa/forms': typeof AuthenticatedQaFormsRouteWithChildren
@@ -187,6 +195,7 @@ export interface FileRoutesByTo {
   '/forbidden': typeof AuthForbiddenRoute
   '/login': typeof AuthLoginRoute
   '/signup': typeof AuthSignupRoute
+  '/admin/students': typeof AuthenticatedAdminStudentsRoute
   '/admin/users': typeof AuthenticatedAdminUsersRoute
   '/qa/evaluation-types': typeof AuthenticatedQaEvaluationTypesRoute
   '/qa/sessions': typeof AuthenticatedQaSessionsRoute
@@ -211,6 +220,7 @@ export interface FileRoutesById {
   '/_auth/forbidden': typeof AuthForbiddenRoute
   '/_auth/login': typeof AuthLoginRoute
   '/_auth/signup': typeof AuthSignupRoute
+  '/_authenticated/admin/students': typeof AuthenticatedAdminStudentsRoute
   '/_authenticated/admin/users': typeof AuthenticatedAdminUsersRoute
   '/_authenticated/qa/evaluation-types': typeof AuthenticatedQaEvaluationTypesRoute
   '/_authenticated/qa/forms': typeof AuthenticatedQaFormsRouteWithChildren
@@ -237,6 +247,7 @@ export interface FileRouteTypes {
     | '/forbidden'
     | '/login'
     | '/signup'
+    | '/admin/students'
     | '/admin/users'
     | '/qa/evaluation-types'
     | '/qa/forms'
@@ -258,6 +269,7 @@ export interface FileRouteTypes {
     | '/forbidden'
     | '/login'
     | '/signup'
+    | '/admin/students'
     | '/admin/users'
     | '/qa/evaluation-types'
     | '/qa/sessions'
@@ -281,6 +293,7 @@ export interface FileRouteTypes {
     | '/_auth/forbidden'
     | '/_auth/login'
     | '/_auth/signup'
+    | '/_authenticated/admin/students'
     | '/_authenticated/admin/users'
     | '/_authenticated/qa/evaluation-types'
     | '/_authenticated/qa/forms'
@@ -369,6 +382,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/admin/'
       preLoaderRoute: typeof AuthenticatedAdminIndexRouteImport
+      parentRoute: typeof AuthenticatedAdminRouteRoute
+    }
+    '/_authenticated/admin/students': {
+      id: '/_authenticated/admin/students'
+      path: '/students'
+      fullPath: '/admin/students'
+      preLoaderRoute: typeof AuthenticatedAdminStudentsRouteImport
       parentRoute: typeof AuthenticatedAdminRouteRoute
     }
     '/_authenticated/admin/users': {
@@ -473,12 +493,14 @@ declare module '@tanstack/react-router' {
 }
 
 interface AuthenticatedAdminRouteRouteChildren {
+  AuthenticatedAdminStudentsRoute: typeof AuthenticatedAdminStudentsRoute
   AuthenticatedAdminUsersRoute: typeof AuthenticatedAdminUsersRoute
   AuthenticatedAdminIndexRoute: typeof AuthenticatedAdminIndexRoute
 }
 
 const AuthenticatedAdminRouteRouteChildren: AuthenticatedAdminRouteRouteChildren =
   {
+    AuthenticatedAdminStudentsRoute: AuthenticatedAdminStudentsRoute,
     AuthenticatedAdminUsersRoute: AuthenticatedAdminUsersRoute,
     AuthenticatedAdminIndexRoute: AuthenticatedAdminIndexRoute,
   }

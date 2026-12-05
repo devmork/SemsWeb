@@ -1,4 +1,7 @@
 import { useCallback, useState, type ChangeEvent, type FormEvent } from "react";
+import { homePathFor } from "@/shared/lib/home";
+import { PASSWORD_SIGNIN_ERROR_MESSAGES } from "../constants";
+import { loginWithPassword } from "../services/authService";
 
 export type CredentialMode = "login" | "signup";
 
@@ -29,13 +32,16 @@ export function formatSchoolId(raw: string): string {
 
 /**
  * Client-side state and validation for the school-ID credential card.
- * The API does not expose password sign-in/sign-up yet, so a successful local
- * validation surfaces a clear notice instead of pretending to authenticate.
+ * "login" submits to the local sign-in endpoint, stores the session, and sends
+ * the user to their role's home. "signup" still only validates locally, because
+ * accounts are provisioned by an administrator.
  */
 export function useCredentialForm(mode: CredentialMode) {
   const [values, setValues] = useState<CredentialValues>(EMPTY);
   const [errors, setErrors] = useState<CredentialErrors>({});
   const [notice, setNotice] = useState<string | null>(null);
+  const [noticeTone, setNoticeTone] = useState<"info" | "error">("info");
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   const setValue = useCallback((field: CredentialField, value: string) => {
     const nextValue = field === "idNumber" ? formatSchoolId(value) : value;
@@ -97,7 +103,7 @@ export function useCredentialForm(mode: CredentialMode) {
   );
 
   const submit = useCallback(
-    (event: FormEvent<HTMLFormElement>) => {
+    async (event: FormEvent<HTMLFormElement>) => {
       event.preventDefault();
       const next: CredentialErrors = {};
       if (!/^\d{4}-\d{4}$/.test(values.idNumber.trim())) {
@@ -117,14 +123,45 @@ export function useCredentialForm(mode: CredentialMode) {
       }
       setErrors(next);
       if (Object.values(next).some(Boolean)) return;
-      setNotice(
-        mode === "signup"
-          ? "Account creation is not connected to the API yet. Continue with Google for now."
-          : "Password sign-in is not connected to the API yet. Continue with Google for now.",
-      );
+
+      if (mode === "signup") {
+        setNotice(
+          "Account creation is not connected to the API yet. Continue with Google for now.",
+        );
+        return;
+      }
+
+      // mode === "login": call the real local-sign-in endpoint.
+      setIsSubmitting(true);
+      setNotice(null);
+      try {
+        const result = await loginWithPassword(values.idNumber, values.password);
+        if (result.ok) {
+          // Session restored via fetchCurrentUser inside loginWithPassword;
+          // the router will pick up the authenticated store on next render.
+          window.location.assign(homePathFor(result.user.role ?? "student"));
+          return;
+        }
+        setNotice(PASSWORD_SIGNIN_ERROR_MESSAGES[result.code]);
+        setNoticeTone("error");
+      } catch {
+        setNotice(PASSWORD_SIGNIN_ERROR_MESSAGES.unknown_error);
+        setNoticeTone("error");
+      } finally {
+        setIsSubmitting(false);
+      }
     },
     [mode, values],
   );
 
-  return { values, errors, fieldProps, errorProps, submit, notice };
+  return {
+    values,
+    errors,
+    fieldProps,
+    errorProps,
+    submit,
+    notice,
+    noticeTone,
+    isSubmitting,
+  };
 }
