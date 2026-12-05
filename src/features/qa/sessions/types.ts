@@ -14,7 +14,7 @@ export interface Session {
   evaluationTypeName: string | null;
   schoolYear: string | null;
   semester: number;
-  /** One or more year levels this session targets (0 = Nursery … 14 = Grade 12). */
+  /** One or more year levels this session targets (plain grade scale: 0 = Nursery, −1 = Kinder 1, −2 = Kinder 2, 1–12 = Grade N). */
   yearLevels: number[];
   opensAtUtc: string | null;
   closesAtUtc: string | null;
@@ -51,19 +51,20 @@ export interface PagedSessions {
   meta: { total: number; page: number; pageSize: number; totalPages: number };
 }
 
-export const MIN_GRADE_LEVEL = 0;
-export const MAX_GRADE_LEVEL = 14;
+export const MIN_GRADE_LEVEL = -2;
+export const MAX_GRADE_LEVEL = 12;
 
 /**
- * Mirrors `SemsApi/Utilities/GradeLevelHelper`: 0 = Nursery, 1 = Kinder 1,
- * 2 = Kinder 2, 3 = Grade 1 … 14 = Grade 12. The API stores this internal
- * number, so QA must enter (and read) the same scale.
+ * Sessions store the same plain grade scale as the student roster
+ * (`Students.YearLevel`) and subject offerings (`ProgramSubjects.StudentLevel`):
+ * 1–12 = Grade N, 0 = Nursery, −1 = Kinder 1, −2 = Kinder 2. The negatives
+ * never render — users only ever see the labels below.
  */
 export function formatGradeLevel(value: number): string {
   if (value === 0) return "Nursery";
-  if (value === 1) return "Kinder 1";
-  if (value === 2) return "Kinder 2";
-  if (value >= 3 && value <= 14) return `Grade ${value - 2}`;
+  if (value === -1) return "Kinder 1";
+  if (value === -2) return "Kinder 2";
+  if (value >= 1 && value <= 12) return `Grade ${value}`;
   return `Level ${value}`;
 }
 
