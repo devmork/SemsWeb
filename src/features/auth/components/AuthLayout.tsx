@@ -96,7 +96,7 @@ export function AuthLayout({
           {children}
 
           <p className="text-center text-xs text-muted-foreground">
-            Powered by CSS - Developers
+            Powered by CCS - Developers
           </p>
         </div>
       </div>
