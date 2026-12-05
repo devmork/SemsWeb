@@ -1,5 +1,4 @@
 import { ArrowRight } from "lucide-react";
-import { Link } from "@tanstack/react-router";
 import { Button } from "@/components/ui/button";
 import {
   Field,
@@ -11,7 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Separator } from "@/components/ui/separator";
 import { AuthLayout } from "./AuthLayout";
 import { GoogleIcon } from "./GoogleIcon";
-import { LOGIN_ERROR_MESSAGES } from "../constants";
+import { LOGIN_ERROR_MESSAGES, SYSTEM_NAME } from "../constants";
 import { useCredentialForm } from "../hooks/useCredentialForm";
 import { startGoogleSignIn } from "../services/authService";
 
@@ -28,20 +27,10 @@ export function LoginCard({ errorCode }: LoginCardProps) {
   return (
     <AuthLayout
       title="Welcome back"
-      description="Sign in with your school ID and password."
-      error={errorMessage}
-      footer={
-        <>
-          Don&apos;t have an account?{" "}
-          <Link
-            to="/signup"
-            className="font-medium text-foreground underline underline-offset-4">
-            Sign up
-          </Link>
-        </>
-      }>
-      <form onSubmit={form.submit} noValidate className="flex flex-col gap-5">
-        <FieldGroup className="gap-4 [&_input]:min-w-0">
+      description={SYSTEM_NAME}
+      error={errorMessage}>
+      <form onSubmit={form.submit} noValidate className="flex flex-col gap-6">
+        <FieldGroup className="gap-5 [&_input]:min-w-0">
           <Field data-invalid={!!form.errors.idNumber}>
             <FieldLabel htmlFor={form.fieldProps("idNumber").id}>
               ID number
@@ -78,7 +67,7 @@ export function LoginCard({ errorCode }: LoginCardProps) {
           size="lg"
           className="w-full"
           disabled={form.isSubmitting}>
-          {form.isSubmitting ? "Signing in…" : "Log in"}
+          {form.isSubmitting ? "Signing in…" : "Sign in"}
           <ArrowRight data-icon="inline-end" aria-hidden="true" />
         </Button>
       </form>

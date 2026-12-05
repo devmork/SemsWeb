@@ -1,6 +1,7 @@
 import type { PasswordLoginErrorCode } from "./services/authService";
 
 export const SCHOOL_EMAIL_DOMAIN = "dmc.edu.ph";
+export const SYSTEM_NAME = "School Evaluation Management System";
 
 const ACCOUNT_INACTIVE_MESSAGE =
   "Your account is inactive. Contact the administrator.";
