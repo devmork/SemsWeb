@@ -87,8 +87,8 @@ export function FormBuilder({ formId }: { formId?: number | undefined }) {
     editingId,
     serverCategories,
   );
-  const evaluationTypesQuery = useEvaluationTypes();
-  const evaluationTypes = evaluationTypesQuery.data ?? [];
+  const evaluationTypesQuery = useEvaluationTypes({ page: 1, pageSize: 100 });
+  const evaluationTypes = evaluationTypesQuery.data?.data ?? [];
 
   const [draft, setDraft] = useState<DraftForm>(EMPTY_DRAFT);
   const [selectedId, setSelectedId] = useState<number | null>(null);

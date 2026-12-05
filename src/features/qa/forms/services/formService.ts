@@ -1,4 +1,5 @@
-import { api } from "@/shared/api/client";
+﻿import { api } from "@/shared/api/client";
+import type { PageMeta, PagedResult } from "@/shared/types/pagination";
 import type {
   CreateFormInput,
   Form,
@@ -13,11 +14,6 @@ type FormDto = {
   status: number;
 };
 
-type PagedResult<T> = {
-  data: T[];
-  meta: { total: number; page: number; pageSize: number; totalPages: number };
-};
-
 function toForm(dto: FormDto): Form {
   return {
     formId: dto.formId,
@@ -29,13 +25,31 @@ function toForm(dto: FormDto): Form {
   };
 }
 
+export interface GetFormsParams {
+  search?: string | undefined;
+  page?: number;
+  pageSize?: number;
+}
+
+export interface PagedForms {
+  data: Form[];
+  meta: PageMeta;
+}
+
 export const formService = {
-  /** `GET /api/forms` — optional `search`. Returns `PagedResult`. */
-  async getForms(search?: string): Promise<Form[]> {
+  /** `GET /api/forms` - paginated. */
+  async getForms(params?: GetFormsParams): Promise<PagedForms> {
     const { data } = await api.get<PagedResult<FormDto>>("/api/forms", {
-      params: search ? { search } : undefined,
+      params: {
+        ...(params?.search ? { search: params.search } : {}),
+        ...(params?.page !== undefined ? { page: params.page } : {}),
+        ...(params?.pageSize !== undefined ? { pageSize: params.pageSize } : {}),
+      },
     });
-    return (data.data ?? []).map(toForm);
+    return {
+      data: (data.data ?? []).map(toForm),
+      meta: data.meta,
+    };
   },
 
   /** `GET /api/forms/{id}` */

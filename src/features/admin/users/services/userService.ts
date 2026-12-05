@@ -1,6 +1,7 @@
 import { api } from "@/shared/api/client";
 import type { UserRole } from "@/shared/types/user";
-import type { ManagedUser } from "../types";
+import type { PageMeta, PagedResult } from "@/shared/types/pagination";
+import type { ManagedUser, PagedUsers } from "../types";
 
 /** Mirrors `SemsApi.DTO.Users.UserDto`. */
 type UserDto = {
@@ -37,12 +38,6 @@ function toManagedUser(dto: UserDto): ManagedUser {
   };
 }
 
-/**
- * Normalize a list response. The backend returns a plain array, but a wrong
- * base URL makes the dev server reply with `index.html` (a string), and some
- * endpoints wrap payloads in `{ message, data }`. Never feed a non-array to
- * `.map` — that produced the "data.map is not a function" crash.
- */
 function toDtoArray<T>(payload: unknown): T[] {
   if (Array.isArray(payload)) return payload as T[];
   if (
@@ -59,18 +54,37 @@ function toDtoArray<T>(payload: unknown): T[] {
 export interface GetUsersParams {
   search?: string | undefined;
   role?: string | undefined;
+  page?: number;
+  pageSize?: number;
 }
 
 export const userService = {
-  /** `GET /api/users` — query params `search` / `role` (admin only). */
-  async getUsers(params?: GetUsersParams): Promise<ManagedUser[]> {
+  /** `GET /api/users` - paginated (admin only). */
+  async getUsers(params?: GetUsersParams): Promise<PagedUsers> {
     const { data } = await api.get<unknown>("/api/users", {
       params: {
         ...(params?.search ? { search: params.search } : {}),
         ...(params?.role ? { role: params.role } : {}),
+        ...(params?.page !== undefined ? { page: params.page } : {}),
+        ...(params?.pageSize !== undefined ? { pageSize: params.pageSize } : {}),
       },
     });
-    return toDtoArray<UserDto>(data).map(toManagedUser);
+
+    // Backend returns PagedResult<UserDto> { data, meta }.
+    if (data && typeof data === "object" && "meta" in data && "data" in data) {
+      const payload = data as PagedResult<UserDto>;
+      return {
+        data: toDtoArray<UserDto>(payload.data).map(toManagedUser),
+        meta: payload.meta as PageMeta,
+      };
+    }
+
+    // Defensive fallback: plain array.
+    const rows = toDtoArray<UserDto>(data);
+    return {
+      data: rows.map(toManagedUser),
+      meta: { total: rows.length, page: 1, pageSize: rows.length || 20, totalPages: 1 },
+    };
   },
 
   async getUser(id: number): Promise<ManagedUser> {
@@ -78,11 +92,8 @@ export const userService = {
     return toManagedUser(data);
   },
 
-  /** `PUT /api/users/{id}/roles` — replaces the full role set. */
-  async updateUserRoles(
-    id: number,
-    roles: UserRole[],
-  ): Promise<ManagedUser> {
+  /** `PUT /api/users/{id}/roles` - replaces the full role set. */
+  async updateUserRoles(id: number, roles: UserRole[]): Promise<ManagedUser> {
     const { data } = await api.put<UserDto>(`/api/users/${id}/roles`, {
       roles,
     });

@@ -58,8 +58,13 @@ export function SessionDialog({
 }: SessionDialogProps) {
   const isEdit = !!session;
 
-  const { data: forms = [] } = useForms();
-  const { data: evaluationTypes = [] } = useEvaluationTypes();
+  const { data: formsPage } = useForms({ page: 1, pageSize: 100 });
+  const forms = useMemo(() => formsPage?.data ?? [], [formsPage]);
+  const { data: evaluationTypesPage } = useEvaluationTypes({ page: 1, pageSize: 100 });
+  const evaluationTypes = useMemo(
+    () => evaluationTypesPage?.data ?? [],
+    [evaluationTypesPage],
+  );
   const typeNames = useMemo(
     () =>
       new Map(

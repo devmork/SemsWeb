@@ -1,8 +1,9 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { Search } from "lucide-react";
 import { Input } from "@/components/ui/input";
-import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { TablePagination } from "@/shared/components/TablePagination";
+import { DEFAULT_PAGE_SIZE } from "@/shared/types/pagination";
 import { StudentTable } from "./StudentTable";
 import { useStudents } from "../hooks/useStudents";
 
@@ -60,7 +61,7 @@ export function StudentManagement() {
   const [query, setQuery] = useState("");
   const [debouncedQuery, setDebouncedQuery] = useState("");
   const [page, setPage] = useState(1);
-  const pageSize = 20;
+  const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE);
 
   useEffect(() => {
     const timer = setTimeout(() => setDebouncedQuery(query.trim()), 300);
@@ -74,8 +75,6 @@ export function StudentManagement() {
   });
 
   const meta = data?.meta;
-  const hasPrev = page > 1;
-  const hasNext = meta ? page < meta.totalPages : false;
 
   return (
     <div className="flex flex-col gap-6">
@@ -85,9 +84,7 @@ export function StudentManagement() {
             Students
           </h1>
           <p className="text-sm text-muted-foreground">
-            {meta?.total ?? 0} enrolled student{
-              (meta?.total ?? 0) !== 1 ? "s" : ""
-            }.
+            {meta?.total ?? 0} enrolled student{(meta?.total ?? 0) !== 1 ? "s" : ""}.
           </p>
         </div>
         <div className="relative w-full sm:max-w-xs">
@@ -98,8 +95,11 @@ export function StudentManagement() {
           <Input
             type="search"
             value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search by name or id number…"
+            onChange={(e) => {
+              setQuery(e.target.value);
+              setPage(1);
+            }}
+            placeholder="Search by name or id number..."
             aria-label="Search students"
             className="pl-9 max-[320px]:pl-3"
           />
@@ -118,26 +118,21 @@ export function StudentManagement() {
           tone="error"
         />
       ) : data?.students && data.students.length > 0 ? (
-        <>
-          <StudentTable students={data.students} />
-          <div className="flex items-center justify-between gap-2">
-            <Button
-              onClick={() => setPage((p) => p - 1)}
-              disabled={!hasPrev}
-              size="sm">
-              Prev
-            </Button>
-            <span className="text-sm text-muted-foreground">
-              Page {page} of {meta?.totalPages ?? 1}
-            </span>
-            <Button
-              onClick={() => setPage((p) => p + 1)}
-              disabled={!hasNext}
-              size="sm">
-              Next
-            </Button>
-          </div>
-        </>
+        <StudentTable
+          students={data.students}
+          pagination={
+            meta ? (
+              <TablePagination
+                meta={meta}
+                onPageChange={setPage}
+                onPageSizeChange={(size) => {
+                  setPageSize(size);
+                  setPage(1);
+                }}
+              />
+            ) : undefined
+          }
+        />
       ) : (
         <StateCard
           icon={<Search className="size-5" />}

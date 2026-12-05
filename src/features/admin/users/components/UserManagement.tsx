@@ -2,6 +2,8 @@ import { useState, useEffect, type ReactNode } from "react";
 import { Search, Users as UsersIcon } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
+import { TablePagination } from "@/shared/components/TablePagination";
+import { DEFAULT_PAGE_SIZE } from "@/shared/types/pagination";
 import { useUsers } from "../hooks/useUsers";
 import { UserRoleTable } from "./UserRoleTable";
 
@@ -58,15 +60,22 @@ function StateCard({
 export function UserManagement() {
   const [query, setQuery] = useState("");
   const [debouncedQuery, setDebouncedQuery] = useState("");
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE);
 
   useEffect(() => {
     const timer = setTimeout(() => setDebouncedQuery(query.trim()), 300);
     return () => clearTimeout(timer);
   }, [query]);
 
-  const { data: users, isPending, isError, error } = useUsers({
+  const { data, isPending, isError, error } = useUsers({
     search: debouncedQuery || undefined,
+    page,
+    pageSize,
   });
+
+  const users = data?.data ?? [];
+  const meta = data?.meta;
 
   return (
     <div className="flex flex-col gap-6">
@@ -88,8 +97,11 @@ export function UserManagement() {
           <Input
             type="search"
             value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search by name or email…"
+            onChange={(e) => {
+              setQuery(e.target.value);
+              setPage(1);
+            }}
+            placeholder="Search by name or email..."
             aria-label="Search users"
             className="pl-9 max-[320px]:pl-3"
           />
@@ -109,8 +121,22 @@ export function UserManagement() {
           }
           tone="error"
         />
-      ) : users && users.length > 0 ? (
-        <UserRoleTable users={users} />
+      ) : users.length > 0 ? (
+        <UserRoleTable
+          users={users}
+          pagination={
+            meta ? (
+              <TablePagination
+                meta={meta}
+                onPageChange={setPage}
+                onPageSizeChange={(size) => {
+                  setPageSize(size);
+                  setPage(1);
+                }}
+              />
+            ) : undefined
+          }
+        />
       ) : (
         <StateCard
           icon={<UsersIcon className="size-5" />}

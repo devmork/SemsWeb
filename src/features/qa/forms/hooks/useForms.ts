@@ -1,17 +1,18 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { formService } from "../services/formService";
+﻿import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { formService, type GetFormsParams } from "../services/formService";
 import type { CreateFormInput, UpdateFormInput } from "../types";
 
 export const formKeys = {
   all: ["forms"] as const,
-  list: (search?: string) => [...formKeys.all, "list", search] as const,
+  lists: () => [...formKeys.all, "list"] as const,
+  list: (params?: GetFormsParams) => [...formKeys.lists(), params] as const,
   detail: (id: number) => [...formKeys.all, "detail", id] as const,
 };
 
-export function useForms(search?: string) {
+export function useForms(params?: GetFormsParams) {
   return useQuery({
-    queryKey: formKeys.list(search),
-    queryFn: () => formService.getForms(search),
+    queryKey: formKeys.list(params),
+    queryFn: () => formService.getForms(params),
   });
 }
 

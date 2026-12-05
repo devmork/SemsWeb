@@ -1,4 +1,5 @@
-import type { UserRole } from "@/shared/types/user";
+﻿import type { UserRole } from "@/shared/types/user";
+import type { PageMeta } from "@/shared/types/pagination";
 
 /** Mirrors `SemsApi.DTO.Users.UserDto` (camelCase on the wire). */
 export interface ManagedUser {
@@ -12,6 +13,11 @@ export interface ManagedUser {
   lastLoginAt: string | null;
   createdAt: string;
   roles: UserRole[];
+}
+
+export interface PagedUsers {
+  data: ManagedUser[];
+  meta: PageMeta;
 }
 
 export function fullNameOf(user: ManagedUser): string {

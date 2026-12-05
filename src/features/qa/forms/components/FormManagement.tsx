@@ -1,8 +1,10 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
+import { TablePagination } from "@/shared/components/TablePagination";
+import { DEFAULT_PAGE_SIZE } from "@/shared/types/pagination";
 import { useEvaluationTypes } from "@/features/qa/evaluation-types";
 import { useDeleteForm, useForms } from "../hooks/useForms";
 import type { Form } from "../types";
@@ -11,16 +13,30 @@ import { FormTable } from "./FormTable";
 /** Forms list page: server-backed table with search, create entry, and inline delete confirmation. */
 export function FormManagement() {
   const navigate = useNavigate();
-  const formsQuery = useForms();
-  const typesQuery = useEvaluationTypes();
-  const deleteForm = useDeleteForm();
   const [query, setQuery] = useState("");
+  const [debouncedQuery, setDebouncedQuery] = useState("");
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE);
+
+  useEffect(() => {
+    const timer = setTimeout(() => setDebouncedQuery(query.trim()), 300);
+    return () => clearTimeout(timer);
+  }, [query]);
+
+  const formsQuery = useForms({
+    search: debouncedQuery || undefined,
+    page,
+    pageSize,
+  });
+  // Fetch enough evaluation types to resolve names for the visible forms.
+  const typesQuery = useEvaluationTypes({ page: 1, pageSize: 100 });
+  const deleteForm = useDeleteForm();
   const [pendingDelete, setPendingDelete] = useState<Form | null>(null);
 
   const typeNames = useMemo(
     () =>
       new Map(
-        (typesQuery.data ?? []).map((type) => [
+        (typesQuery.data?.data ?? []).map((type) => [
           type.evaluationTypeId,
           type.evaluationTypeName,
         ]),
@@ -28,17 +44,14 @@ export function FormManagement() {
     [typesQuery.data],
   );
 
-  const trimmedQuery = query.trim().toLowerCase();
-  const filteredForms = useMemo(() => {
-    const forms = formsQuery.data ?? [];
-    const matching = trimmedQuery
-      ? forms.filter((form) => form.title.toLowerCase().includes(trimmedQuery))
-      : forms;
-    return matching.map((form) => ({
+  const rows = useMemo(() => {
+    const forms = formsQuery.data?.data ?? [];
+    return forms.map((form) => ({
       ...form,
       evaluationTypeName: typeNames.get(form.evaluationTypeId) ?? "—",
     }));
-  }, [formsQuery.data, trimmedQuery, typeNames]);
+  }, [formsQuery.data, typeNames]);
+  const meta = formsQuery.data?.meta;
 
   const openForm = (form: Form) =>
     navigate({ to: "/qa/forms/$formId", params: { formId: String(form.formId) } });
@@ -60,8 +73,11 @@ export function FormManagement() {
             <Input
               type="search"
               value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search forms…"
+              onChange={(e) => {
+                setQuery(e.target.value);
+                setPage(1);
+              }}
+              placeholder="Search forms..."
               aria-label="Search forms"
               className="pl-3"
             />
@@ -82,23 +98,35 @@ export function FormManagement() {
         <p role="alert" className="rounded-xl border border-destructive/30 bg-destructive/5 p-4 text-sm text-destructive">
           Couldn&apos;t load forms. Check your connection and try again.
         </p>
-      ) : filteredForms.length === 0 ? (
+      ) : rows.length === 0 ? (
         <div className="flex flex-col items-center justify-center gap-2 rounded-xl border border-border bg-card py-16 text-center shadow-sm">
           <p className="text-sm font-medium">
-            {trimmedQuery ? "No matching forms" : "No form templates yet"}
+            {debouncedQuery ? "No matching forms" : "No form templates yet"}
           </p>
           <p className="mt-1 text-sm text-muted-foreground">
-            {trimmedQuery
+            {debouncedQuery
               ? "Try a different search term."
               : "Create one to add categories and questions inside it."}
           </p>
         </div>
       ) : (
         <FormTable
-          forms={filteredForms}
+          forms={rows}
           onManageContent={openForm}
           onEdit={openForm}
           onDelete={setPendingDelete}
+          pagination={
+            meta ? (
+              <TablePagination
+                meta={meta}
+                onPageChange={setPage}
+                onPageSizeChange={(size) => {
+                  setPageSize(size);
+                  setPage(1);
+                }}
+              />
+            ) : undefined
+          }
         />
       )}
 
@@ -119,7 +147,7 @@ export function FormManagement() {
                   onSuccess: () => setPendingDelete(null),
                 });
               }}>
-              {deleteForm.isPending ? "Deleting…" : "Delete form"}
+              {deleteForm.isPending ? "Deleting..." : "Delete form"}
             </Button>
           </div>
         </div>

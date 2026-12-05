@@ -419,7 +419,7 @@ function SubmissionsPanel({ sessionId }: { sessionId: number }) {
 }
 
 export function FacilityResults() {
-  const { data: pagedSessions } = useSessions();
+  const { data: pagedSessions } = useSessions({ page: 1, pageSize: 100 });
   const sessions = pagedSessions?.data;
   const [sessionFilter, setSessionFilter] = useState("all");
   const [selectedFacilityId, setSelectedFacilityId] = useState(0);

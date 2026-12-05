@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
@@ -33,7 +33,12 @@ function AccountCell({ row }: { row: StudentRow }) {
   );
 }
 
-export function StudentTable({ students }: { students: StudentRow[] }) {
+interface StudentTableProps {
+  students: StudentRow[];
+  pagination?: ReactNode;
+}
+
+export function StudentTable({ students, pagination }: StudentTableProps) {
   const queryClient = useQueryClient();
   const [submitting, setSubmitting] = useState<Set<number>>(new Set());
   const isSubmitting = (id: number) => submitting.has(id);
@@ -142,6 +147,7 @@ export function StudentTable({ students }: { students: StudentRow[] }) {
       rowKey={(row) => row.studentId}
       columns={columns}
       minWidth="900px"
+      pagination={pagination}
       actions={(row) => (
         <div className="flex items-center gap-1">
           <Button

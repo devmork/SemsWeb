@@ -1,8 +1,10 @@
-import { useMemo, useState, type ReactNode } from "react";
+﻿import { useMemo, useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { IconCalendarEvent } from "@tabler/icons-react";
+import { TablePagination } from "@/shared/components/TablePagination";
+import { DEFAULT_PAGE_SIZE } from "@/shared/types/pagination";
 import {
   useCreateSession,
   useDeleteSession,
@@ -80,8 +82,14 @@ function StateCard({
 }
 
 export function SessionManagement() {
-  const { data, isPending, isError, error } = useSessions();
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE);
+  const [query, setQuery] = useState("");
+
+  const { data, isPending, isError, error } = useSessions({ page, pageSize });
   const sessions = useMemo(() => data?.data ?? [], [data]);
+  const meta = data?.meta;
+
   const {
     mutate: createSession,
     isPending: isCreating,
@@ -105,7 +113,6 @@ export function SessionManagement() {
   const [editingSession, setEditingSession] = useState<Session | null>(null);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [deletingSession, setDeletingSession] = useState<Session | null>(null);
-  const [query, setQuery] = useState("");
 
   const trimmedQuery = query.trim().toLowerCase();
   const filteredSessions = useMemo(
@@ -171,7 +178,10 @@ export function SessionManagement() {
             <Input
               type="search"
               value={query}
-              onChange={(e) => setQuery(e.target.value)}
+              onChange={(e) => {
+                setQuery(e.target.value);
+                setPage(1);
+              }}
               placeholder="Search sessions…"
               aria-label="Search sessions"
               className="pl-3"
@@ -226,6 +236,18 @@ export function SessionManagement() {
             setDeletingSession(session);
             setDeleteDialogOpen(true);
           }}
+          pagination={
+            meta ? (
+              <TablePagination
+                meta={meta}
+                onPageChange={setPage}
+                onPageSizeChange={(size) => {
+                  setPageSize(size);
+                  setPage(1);
+                }}
+              />
+            ) : undefined
+          }
         />
       )}
 

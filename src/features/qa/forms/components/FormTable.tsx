@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ResponsiveTable } from "@/shared/components/ResponsiveTable";
@@ -9,15 +10,17 @@ interface FormTableProps {
   onEdit?: (form: Form) => void;
   onDelete?: (form: Form) => void;
   onManageContent?: (form: Form) => void;
+  pagination?: ReactNode;
 }
 
-export function FormTable({ forms, onEdit, onDelete, onManageContent }: FormTableProps) {
+export function FormTable({ forms, onEdit, onDelete, onManageContent, pagination }: FormTableProps) {
   return (
     <ResponsiveTable
       ariaLabel="Evaluation forms"
       minWidth="640px"
       items={forms}
       rowKey={(form) => form.formId}
+      pagination={pagination}
       columns={[
         {
           header: "Title",

@@ -1,4 +1,5 @@
-import { api } from "@/shared/api/client";
+﻿import { api } from "@/shared/api/client";
+import type { PageMeta, PagedResult } from "@/shared/types/pagination";
 import type {
   EvaluationType,
   CreateEvaluationTypeInput,
@@ -11,11 +12,6 @@ type EvaluationTypeDto = {
   evaluationTypeName: string;
 };
 
-type PagedResult<T> = {
-  data: T[];
-  meta: { total: number; page: number; pageSize: number; totalPages: number };
-};
-
 function toEvaluationType(dto: EvaluationTypeDto): EvaluationType {
   return {
     evaluationTypeId: dto.evaluationTypeId,
@@ -25,27 +21,31 @@ function toEvaluationType(dto: EvaluationTypeDto): EvaluationType {
 
 export interface GetEvaluationTypesParams {
   search?: string | undefined;
+  page?: number;
+  pageSize?: number;
+}
+
+export interface PagedEvaluationTypes {
+  data: EvaluationType[];
+  meta: PageMeta;
 }
 
 export const evaluationTypeAdminService = {
-  /**
-   * `GET /api/evaluation-types` — optional `search`. Returns `PagedResult`.
-   * The management UI has no pager, so fetch the full page cap (backend max is 100).
-   */
+  /** `GET /api/evaluation-types` - paginated. */
   async getEvaluationTypes(
     params?: GetEvaluationTypesParams,
-  ): Promise<EvaluationType[]> {
+  ): Promise<PagedEvaluationTypes> {
     const { data } = await api.get<PagedResult<EvaluationTypeDto>>(
       "/api/evaluation-types",
       {
         params: {
-          page: 1,
-          pageSize: 100,
+          ...(params?.page !== undefined ? { page: params.page } : {}),
+          ...(params?.pageSize !== undefined ? { pageSize: params.pageSize } : {}),
           ...(params?.search ? { search: params.search } : {}),
         },
       },
     );
-    return (data.data ?? []).map(toEvaluationType);
+    return { data: (data.data ?? []).map(toEvaluationType), meta: data.meta };
   },
 
   /** `GET /api/evaluation-types/{id}` */
@@ -56,7 +56,7 @@ export const evaluationTypeAdminService = {
     return toEvaluationType(data);
   },
 
-  /** `POST /api/evaluation-types` — body is `{ evaluationTypeName }` only (id is server-assigned). */
+  /** `POST /api/evaluation-types` - body is `{ evaluationTypeName }` only (id is server-assigned). */
   async createEvaluationType(
     input: CreateEvaluationTypeInput,
   ): Promise<EvaluationType> {
@@ -67,7 +67,7 @@ export const evaluationTypeAdminService = {
     return toEvaluationType(data);
   },
 
-  /** `PUT /api/evaluation-types/{id}` — body is `{ evaluationTypeName }` only (id is in the route). */
+  /** `PUT /api/evaluation-types/{id}` - body is `{ evaluationTypeName }` only (id is in the route). */
   async updateEvaluationType(
     input: UpdateEvaluationTypeInput,
   ): Promise<EvaluationType> {

@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ResponsiveTable } from "@/shared/components/ResponsiveTable";
@@ -10,6 +11,7 @@ interface SessionTableProps {
   sessions: Session[];
   onEdit?: (session: Session) => void;
   onDelete?: (session: Session) => void;
+  pagination?: ReactNode;
 }
 
 function formatDate(value: string | null): string {
@@ -22,6 +24,7 @@ export function SessionTable({
   sessions,
   onEdit,
   onDelete,
+  pagination,
 }: SessionTableProps) {
   return (
     <ResponsiveTable
@@ -29,6 +32,7 @@ export function SessionTable({
       minWidth="960px"
       items={sessions}
       rowKey={(session) => session.id}
+      pagination={pagination}
       columns={[
         {
           header: "Form",

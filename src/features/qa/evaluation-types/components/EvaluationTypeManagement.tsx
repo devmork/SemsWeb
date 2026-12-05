@@ -3,6 +3,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ResponsiveTable } from "@/shared/components/ResponsiveTable";
+import { TablePagination } from "@/shared/components/TablePagination";
+import { DEFAULT_PAGE_SIZE } from "@/shared/types/pagination";
 import { IconEdit, IconTrash, IconPlus, IconTags } from "@tabler/icons-react";
 import {
   useCreateEvaluationType,
@@ -75,6 +77,8 @@ function StateCard({
 export function EvaluationTypeManagement() {
   const [query, setQuery] = useState("");
   const [debouncedQuery, setDebouncedQuery] = useState("");
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE);
 
   useEffect(() => {
     const timer = setTimeout(() => setDebouncedQuery(query.trim()), 300);
@@ -82,13 +86,18 @@ export function EvaluationTypeManagement() {
   }, [query]);
 
   const {
-    data: types,
+    data,
     isPending,
     isError,
     error,
   } = useEvaluationTypes({
     search: debouncedQuery || undefined,
+    page,
+    pageSize,
   });
+  const types = data?.data ?? [];
+  const meta = data?.meta;
+
   const {
     mutate: createType,
     isPending: isCreating,
@@ -169,8 +178,11 @@ export function EvaluationTypeManagement() {
             <Input
               type="search"
               value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search types…"
+              onChange={(e) => {
+                setQuery(e.target.value);
+                setPage(1);
+              }}
+              placeholder="Search types..."
               aria-label="Search evaluation types"
               className="pl-9 max-[320px]:pl-3"
             />
@@ -194,12 +206,24 @@ export function EvaluationTypeManagement() {
           }
           tone="error"
         />
-      ) : types && types.length > 0 ? (
+      ) : types.length > 0 ? (
         <ResponsiveTable
           ariaLabel="Evaluation types"
           minWidth="560px"
           items={types}
           rowKey={(type) => type.evaluationTypeId}
+          pagination={
+            meta ? (
+              <TablePagination
+                meta={meta}
+                onPageChange={setPage}
+                onPageSizeChange={(size) => {
+                  setPageSize(size);
+                  setPage(1);
+                }}
+              />
+            ) : undefined
+          }
           columns={[
             {
               header: "ID",

@@ -1,7 +1,8 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+﻿import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   evaluationTypeAdminService,
   type GetEvaluationTypesParams,
+  type PagedEvaluationTypes,
 } from "../services/evaluationTypeService";
 import type {
   EvaluationType,
@@ -13,7 +14,7 @@ export const evaluationTypeKeys = {
   all: ["evaluation-types"] as const,
   lists: () => [...evaluationTypeKeys.all, "list"] as const,
   list: (params?: GetEvaluationTypesParams) =>
-    [...evaluationTypeKeys.lists(), params?.search] as const,
+    [...evaluationTypeKeys.lists(), params] as const,
   detail: (id: number) => [...evaluationTypeKeys.all, "detail", id] as const,
 };
 
@@ -25,7 +26,7 @@ export function useEvaluationTypes(params?: GetEvaluationTypesParams) {
 }
 
 type Context = {
-  previous: [readonly unknown[], EvaluationType[] | undefined][];
+  previous: [readonly unknown[], PagedEvaluationTypes | undefined][];
 };
 
 export function useCreateEvaluationType() {
@@ -35,16 +36,19 @@ export function useCreateEvaluationType() {
       evaluationTypeAdminService.createEvaluationType(input),
     onMutate: async (input) => {
       await queryClient.cancelQueries({ queryKey: evaluationTypeKeys.all });
-      const previous = queryClient.getQueriesData<EvaluationType[]>({
+      const previous = queryClient.getQueriesData<PagedEvaluationTypes>({
         queryKey: evaluationTypeKeys.lists(),
       });
       const optimistic: EvaluationType = {
         evaluationTypeId: -Date.now(),
         evaluationTypeName: input.evaluationTypeName,
       };
-      queryClient.setQueriesData<EvaluationType[]>(
+      queryClient.setQueriesData<PagedEvaluationTypes>(
         { queryKey: evaluationTypeKeys.lists() },
-        (old = []) => [...old, optimistic],
+        (old) =>
+          old
+            ? { ...old, data: [...old.data, optimistic], meta: { ...old.meta, total: old.meta.total + 1 } }
+            : old,
       );
       return { previous } satisfies Context;
     },
@@ -62,20 +66,22 @@ export function useUpdateEvaluationType() {
       evaluationTypeAdminService.updateEvaluationType(input),
     onMutate: async (input) => {
       await queryClient.cancelQueries({ queryKey: evaluationTypeKeys.all });
-      const previous = queryClient.getQueriesData<EvaluationType[]>({
+      const previous = queryClient.getQueriesData<PagedEvaluationTypes>({
         queryKey: evaluationTypeKeys.lists(),
       });
-      queryClient.setQueriesData<EvaluationType[]>(
+      queryClient.setQueriesData<PagedEvaluationTypes>(
         { queryKey: evaluationTypeKeys.lists() },
-        (old = []) =>
-          old.map((t) =>
-            t.evaluationTypeId === input.evaluationTypeId
-              ? {
-                  ...t,
-                  evaluationTypeName: input.evaluationTypeName,
-                }
-              : t,
-          ),
+        (old) =>
+          old
+            ? {
+                ...old,
+                data: old.data.map((t) =>
+                  t.evaluationTypeId === input.evaluationTypeId
+                    ? { ...t, evaluationTypeName: input.evaluationTypeName }
+                    : t,
+                ),
+              }
+            : old,
       );
       return { previous } satisfies Context;
     },
@@ -93,12 +99,19 @@ export function useDeleteEvaluationType() {
       evaluationTypeAdminService.deleteEvaluationType(id),
     onMutate: async (id) => {
       await queryClient.cancelQueries({ queryKey: evaluationTypeKeys.all });
-      const previous = queryClient.getQueriesData<EvaluationType[]>({
+      const previous = queryClient.getQueriesData<PagedEvaluationTypes>({
         queryKey: evaluationTypeKeys.lists(),
       });
-      queryClient.setQueriesData<EvaluationType[]>(
+      queryClient.setQueriesData<PagedEvaluationTypes>(
         { queryKey: evaluationTypeKeys.lists() },
-        (old = []) => old.filter((t) => t.evaluationTypeId !== id),
+        (old) =>
+          old
+            ? {
+                ...old,
+                data: old.data.filter((t) => t.evaluationTypeId !== id),
+                meta: { ...old.meta, total: Math.max(0, old.meta.total - 1) },
+              }
+            : old,
       );
       return { previous } satisfies Context;
     },

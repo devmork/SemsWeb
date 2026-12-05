@@ -5,7 +5,7 @@ export const usersQueryKey = ["users"] as const;
 
 export function useUsers(params?: GetUsersParams) {
   return useQuery({
-    queryKey: [...usersQueryKey, params?.search, params?.role],
+    queryKey: [...usersQueryKey, params?.search, params?.role, params?.page, params?.pageSize],
     queryFn: () => userService.getUsers(params),
   });
 }

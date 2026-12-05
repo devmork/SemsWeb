@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import {
   Select,
   SelectContent,
@@ -38,7 +39,12 @@ function StatusPill({ status }: { status: string }) {
   );
 }
 
-export function UserRoleTable({ users }: { users: ManagedUser[] }) {
+interface UserRoleTableProps {
+  users: ManagedUser[];
+  pagination?: ReactNode;
+}
+
+export function UserRoleTable({ users, pagination }: UserRoleTableProps) {
   const { mutate: updateRoles, isPending } = useUpdateUserRoles();
 
   return (
@@ -47,6 +53,7 @@ export function UserRoleTable({ users }: { users: ManagedUser[] }) {
       minWidth="820px"
       items={users}
       rowKey={(user) => user.id}
+      pagination={pagination}
       columns={[
         {
           header: "User",
