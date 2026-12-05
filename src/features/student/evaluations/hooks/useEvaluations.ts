@@ -60,10 +60,15 @@ export function useEvaluationDetail(id: number, type: EvaluationKind, sessionId?
     return evaluations.data.find((e) => e.id === id && e.type === type);
   }, [evaluations.data, id, type]);
 
+  // The list DTO carries the session id; the search param is only a fallback.
+  // Depending on the param alone left the form disabled whenever a card
+  // forgot to pass it.
+  const effectiveSessionId = evaluation?.sessionId ?? sessionId ?? null;
+
   const form = useQuery({
-    queryKey: evaluationKeys.session(sessionId ?? 0),
-    queryFn: () => evaluationService.getEvaluationForm(sessionId!),
-    enabled: !!sessionId && evaluation != null,
+    queryKey: evaluationKeys.session(effectiveSessionId ?? 0),
+    queryFn: () => evaluationService.getEvaluationForm(effectiveSessionId!),
+    enabled: effectiveSessionId != null && evaluation != null,
   });
 
   const data = useMemo<EvaluationDetail | null>(() => {
@@ -87,7 +92,7 @@ export function useEvaluationDetail(id: number, type: EvaluationKind, sessionId?
 
   const isPending =
     evaluations.isPending ||
-    (evaluation != null && !!sessionId && form.isPending);
+    (evaluation != null && effectiveSessionId != null && form.isPending);
 
   const isError = evaluations.isError || form.isError;
 
