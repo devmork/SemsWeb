@@ -28,14 +28,21 @@ export interface GetEvaluationTypesParams {
 }
 
 export const evaluationTypeAdminService = {
-  /** `GET /api/evaluation-types` — optional `search`. Returns `PagedResult`. */
+  /**
+   * `GET /api/evaluation-types` — optional `search`. Returns `PagedResult`.
+   * The management UI has no pager, so fetch the full page cap (backend max is 100).
+   */
   async getEvaluationTypes(
     params?: GetEvaluationTypesParams,
   ): Promise<EvaluationType[]> {
     const { data } = await api.get<PagedResult<EvaluationTypeDto>>(
       "/api/evaluation-types",
       {
-        params: params?.search ? { search: params.search } : undefined,
+        params: {
+          page: 1,
+          pageSize: 100,
+          ...(params?.search ? { search: params.search } : {}),
+        },
       },
     );
     return (data.data ?? []).map(toEvaluationType);
