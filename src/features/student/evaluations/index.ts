@@ -7,8 +7,7 @@ export { FacilityEvaluationCard } from "./components/FacilityEvaluationCard";
 export { Rating } from "./components/Rating";
 
 export {
-  useTeacherEvaluations,
-  useFacilityEvaluations,
+  useStudentEvaluations,
   useEvaluationTypes,
   useEvaluationDetail,
   useSubmitEvaluation,
@@ -20,15 +19,12 @@ export { evaluationService } from "./services/evaluationService";
 export type {
   EvaluationKind,
   EvaluationStatus,
-  EvaluationTypeOption,
   StudentEvaluation,
-  TeacherEvaluation,
-  FacilityEvaluation,
+  StudentEvaluations,
   EvaluationQuestion,
   EvaluationCategory,
+  GetStudentEvaluationFormResponse,
   EvaluationDetail,
   EvaluationAnswer,
-  SubmitTeacherEvaluationInput,
-  SubmitFacilityEvaluationInput,
   SubmitEvaluationInput,
 } from "./types";

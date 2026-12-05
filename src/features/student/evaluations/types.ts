@@ -2,59 +2,42 @@ export type EvaluationKind = "teacher" | "facility";
 
 export type EvaluationStatus = "pending" | "completed";
 
-/** Mirrors `SemsApi.DTO.EvaluationType.GetEvaluationTypeRequest`. */
-export interface EvaluationTypeOption {
-  evaluationTypeId: number;
-  evaluationTypeName: string;
-}
-
 /**
- * Mirrors `SemsApi.DTO.EvaluationAssignments.EvaluationAssignmentDto`
- * (`GET /api/evaluation/assignments/me`).
+ * Mirrors `SemsApi.DTO.StudentEvaluation.GetStudentEvaluationsResponse`
+ * (`GET /api/student-evaluations`).
  */
-export interface TeacherEvaluation {
-  type: "teacher";
-  /** Alias of `subjectOfferingId`, used by the route param. */
+export interface StudentEvaluation {
   id: number;
-  subjectOfferingId: number;
-  subjectId: number;
-  subjectCode: string;
-  subjectDescription: string;
-  teacherId: number;
-  teacherName: string;
-  teacherEmployeeNumber: string;
-  gradeLevel: number;
-  section: string;
+  type: EvaluationKind;
+  title: string;
+  targetName?: string;
+  targetSubtitle?: string;
   schoolYear: string;
   term: number;
   evaluationTypeId: number | null;
   formId: number | null;
+  sessionId: number | null;
   isCompleted: boolean;
   submittedAtUtc: string | null;
   status: EvaluationStatus;
+
+  // Teacher-specific fields
+  subjectOfferingId: number | null;
+  subjectId: number | null;
+  subjectCode?: string;
+  subjectDescription?: string;
+  teacherId: number | null;
+  teacherName?: string;
+  teacherEmployeeNumber?: string;
+  gradeLevel: number | null;
+  section?: string;
+
+  // Facility-specific fields
+  facilityId: number | null;
+  facilityName?: string;
 }
 
-/**
- * Mirrors `SemsApi.DTO.Facility.FacilityEvaluationAssignmentDto`
- * (`GET /api/evaluation/facility-assignments/me`).
- */
-export interface FacilityEvaluation {
-  type: "facility";
-  /** Alias of `facilityId`, used by the route param. */
-  id: number;
-  facilityId: number;
-  facilityName: string;
-  evaluationTypeId: number;
-  formId: number;
-  evaluationSessionId: number;
-  schoolYear: string;
-  term: number;
-  isCompleted: boolean;
-  submittedAtUtc: string | null;
-  status: EvaluationStatus;
-}
-
-export type StudentEvaluation = TeacherEvaluation | FacilityEvaluation;
+export type StudentEvaluations = StudentEvaluation[];
 
 export interface EvaluationQuestion {
   questionId: number;
@@ -66,6 +49,13 @@ export interface EvaluationCategory {
   title: string;
   weightPercentage: number | null;
   questions: EvaluationQuestion[];
+}
+
+/** Mirrors `SemsApi.DTO.StudentEvaluation.GetStudentEvaluationFormResponse`. */
+export interface GetStudentEvaluationFormResponse {
+  sessionId: number;
+  closesAtUtc: string | null;
+  categories: EvaluationCategory[];
 }
 
 /** Composed view model for the taking screen (assignment + form content). */
@@ -81,36 +71,18 @@ export interface EvaluationDetail {
   evaluationTypeId: number | null;
   formId: number | null;
   evaluationSessionId: number | null;
+  teacherId: number | null;
   categories: EvaluationCategory[];
 }
 
-/** Mirrors `SemsApi.DTO.EvaluationAssignments.EvaluationAnswerDto`. */
+/** Mirrors `SemsApi.DTO.StudentEvaluation.EvaluationAnswerRequest`. */
 export interface EvaluationAnswer {
-  categoryId: number;
   questionId: number;
   rateVal: number;
 }
 
-/** Mirrors `SemsApi.DTO.EvaluationAssignments.SubmitSubjectEvaluationRequest`. */
-export interface SubmitTeacherEvaluationInput {
-  subjectOfferingId: number;
-  evaluationTypeId: number;
-  formId?: number | undefined;
-  schoolYear: string;
-  term: number;
-  evaluationSessionId?: number | undefined;
+/** Mirrors `SemsApi.DTO.StudentEvaluation.SubmitStudentEvaluationRequest`. */
+export interface SubmitEvaluationInput {
   answers: EvaluationAnswer[];
+  teacherId: number | null;
 }
-
-/** Mirrors `SemsApi.DTO.Facility.SubmitFacilityEvaluationRequest`. */
-export interface SubmitFacilityEvaluationInput {
-  facilityId: number;
-  evaluationSessionId: number;
-  evaluationTypeId: number;
-  formId?: number | undefined;
-  answers: EvaluationAnswer[];
-}
-
-export type SubmitEvaluationInput =
-  | ({ type: "teacher" } & SubmitTeacherEvaluationInput)
-  | ({ type: "facility" } & SubmitFacilityEvaluationInput);

@@ -7,9 +7,8 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import {
+  useStudentEvaluations,
   useEvaluationTypes,
-  useFacilityEvaluations,
-  useTeacherEvaluations,
 } from "../hooks/useEvaluations";
 import type { StudentEvaluation } from "../types";
 import { EvaluationPageLayout } from "./EvaluationPageLayout";
@@ -25,21 +24,20 @@ function typeFilterValue(id: number | null): string {
 }
 
 export function EvaluationList() {
-  const teacherQuery = useTeacherEvaluations();
-  const facilityQuery = useFacilityEvaluations();
+  const evaluationsQuery = useStudentEvaluations();
   const typesQuery = useEvaluationTypes();
 
   const [typeFilter, setTypeFilter] = useState(ALL);
   const [statusFilter, setStatusFilter] = useState(ALL);
 
-  // One list: teacher and facility assignments live side by side.
+  // One list: teacher and facility evaluations live side by side.
   const evaluations = useMemo<StudentEvaluation[]>(
-    () => [...(teacherQuery.data ?? []), ...(facilityQuery.data ?? [])],
-    [teacherQuery.data, facilityQuery.data],
+    () => evaluationsQuery.data ?? [],
+    [evaluationsQuery.data],
   );
 
   const typeNames = useMemo(() => {
-    const names = new Map<number, string>();
+    const names = new Map<number | null, string>();
     for (const option of typesQuery.data ?? []) {
       names.set(option.evaluationTypeId, option.evaluationTypeName);
     }
@@ -71,7 +69,7 @@ export function EvaluationList() {
       evaluations.filter((evaluation) => {
         if (
           typeFilter !== ALL &&
-          typeFilterValue(evaluation.evaluationTypeId) !== typeFilter
+          typeFilterValue(evaluation.evaluationTypeId ?? null) !== typeFilter
         ) {
           return false;
         }
@@ -92,9 +90,9 @@ export function EvaluationList() {
   return (
     <EvaluationPageLayout
       title="Evaluations"
-      isLoading={teacherQuery.isPending || facilityQuery.isPending}
-      isError={teacherQuery.isError || facilityQuery.isError}
-      error={teacherQuery.error ?? facilityQuery.error}
+      isLoading={evaluationsQuery.isPending}
+      isError={evaluationsQuery.isError}
+      error={evaluationsQuery.error}
       count={filtered.length}
       total={evaluations.length}
       filters={
@@ -159,7 +157,7 @@ export function EvaluationList() {
       {filtered.map((evaluation) =>
         evaluation.type === "facility" ? (
           <FacilityEvaluationCard
-            key={`${evaluation.evaluationSessionId}-${evaluation.facilityId}`}
+            key={`${evaluation.sessionId}-${evaluation.facilityId}`}
             evaluation={evaluation}
             typeLabel={typeLabel(evaluation)}
           />

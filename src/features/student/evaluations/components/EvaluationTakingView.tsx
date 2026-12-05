@@ -175,30 +175,14 @@ export function EvaluationTakingView() {
       return;
     }
 
-    const input: SubmitEvaluationInput =
-      evaluation.type === "facility"
-        ? {
-            type: "facility",
-            facilityId: evaluation.id,
-            evaluationSessionId: evaluation.evaluationSessionId!,
-            evaluationTypeId: evaluation.evaluationTypeId,
-            ...(evaluation.formId != null ? { formId: evaluation.formId } : {}),
-            answers: payloadAnswers,
-          }
-        : {
-            type: "teacher",
-            subjectOfferingId: evaluation.id,
-            evaluationTypeId: evaluation.evaluationTypeId,
-            ...(evaluation.formId != null ? { formId: evaluation.formId } : {}),
-            schoolYear: evaluation.schoolYear,
-            term: evaluation.term,
-            ...(evaluation.evaluationSessionId != null
-              ? { evaluationSessionId: evaluation.evaluationSessionId }
-              : {}),
-            answers: payloadAnswers,
-          };
+    const input: SubmitEvaluationInput = {
+      answers: payloadAnswers,
+      teacherId: evaluation.type === "teacher" ? evaluation.teacherId : null,
+    };
 
-    submitEvaluation(input, {
+    submitEvaluation(
+      { sessionId: evaluation.evaluationSessionId!, input },
+      {
       onSuccess: () => {
         setSubmitSuccess(true);
         window.setTimeout(() => navigate({ to: listPath }), 1200);

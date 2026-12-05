@@ -8,12 +8,12 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import type { TeacherEvaluation } from "../types";
+import type { StudentEvaluation } from "../types";
 import { Link } from "@tanstack/react-router";
 import { semesterLabel } from "@/shared/lib/semester";
 
 interface TeacherEvaluationCardProps {
-  evaluation: TeacherEvaluation;
+  evaluation: StudentEvaluation;
   /** Evaluation type name from the backend; falls back to the target kind. */
   typeLabel?: string | undefined;
 }
@@ -76,7 +76,7 @@ export function TeacherEvaluationCard({
         ) : (
           <Link
             to="/student/evaluate/$evaluateId"
-            params={{ evaluateId: evaluation.subjectOfferingId.toString() }}
+            params={{ evaluateId: evaluation.subjectOfferingId!.toString() }}
             search={{ type: "teacher" }}
             className={buttonVariants({ className: "w-full sm:w-auto" })}>
             Start Evaluation
