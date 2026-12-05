@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { Search } from "lucide-react";
 import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { StudentTable } from "./StudentTable";
 import { useStudents } from "../hooks/useStudents";
@@ -58,6 +59,8 @@ function StateCard({
 export function StudentManagement() {
   const [query, setQuery] = useState("");
   const [debouncedQuery, setDebouncedQuery] = useState("");
+  const [page, setPage] = useState(1);
+  const pageSize = 20;
 
   useEffect(() => {
     const timer = setTimeout(() => setDebouncedQuery(query.trim()), 300);
@@ -66,9 +69,13 @@ export function StudentManagement() {
 
   const { data, isPending, isError, error } = useStudents({
     search: debouncedQuery || undefined,
-    page: 1,
-    pageSize: 100,
+    page,
+    pageSize,
   });
+
+  const meta = data?.meta;
+  const hasPrev = page > 1;
+  const hasNext = meta ? page < meta.totalPages : false;
 
   return (
     <div className="flex flex-col gap-6">
@@ -78,8 +85,8 @@ export function StudentManagement() {
             Students
           </h1>
           <p className="text-sm text-muted-foreground">
-            {data?.meta.total ?? 0} enrolled student{
-              (data?.meta.total ?? 0) !== 1 ? "s" : ""
+            {meta?.total ?? 0} enrolled student{
+              (meta?.total ?? 0) !== 1 ? "s" : ""
             }.
           </p>
         </div>
@@ -111,7 +118,26 @@ export function StudentManagement() {
           tone="error"
         />
       ) : data?.students && data.students.length > 0 ? (
-        <StudentTable students={data.students} />
+        <>
+          <StudentTable students={data.students} />
+          <div className="flex items-center justify-between gap-2">
+            <Button
+              onClick={() => setPage((p) => p - 1)}
+              disabled={!hasPrev}
+              size="sm">
+              Prev
+            </Button>
+            <span className="text-sm text-muted-foreground">
+              Page {page} of {meta?.totalPages ?? 1}
+            </span>
+            <Button
+              onClick={() => setPage((p) => p + 1)}
+              disabled={!hasNext}
+              size="sm">
+              Next
+            </Button>
+          </div>
+        </>
       ) : (
         <StateCard
           icon={<Search className="size-5" />}
