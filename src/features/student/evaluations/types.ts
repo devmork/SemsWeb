@@ -51,7 +51,28 @@ export interface EvaluationCategory {
   questions: EvaluationQuestion[];
 }
 
-/** Mirrors `SemsApi.DTO.StudentEvaluation.GetStudentEvaluationFormResponse`. */
+/** Raw wire shape of `SemsApi.DTO.StudentEvaluation.GetStudentEvaluationFormResponse`. */
+export interface GetStudentEvaluationFormDto {
+  sessionId: number;
+  closesAtUtc: string | null;
+  categories: EvaluationCategoryDto[];
+}
+
+/** Raw wire shape of `SemsApi.DTO.StudentEvaluation.EvaluationCategoryResponse`. */
+export interface EvaluationCategoryDto {
+  categoryId: number;
+  categoryName: string | null;
+  categoryRate: number | null;
+  questions: EvaluationQuestionDto[];
+}
+
+/** Raw wire shape of `SemsApi.DTO.StudentEvaluation.EvaluationQuestionResponse`. */
+export interface EvaluationQuestionDto {
+  questionId: number;
+  questionName: string | null;
+}
+
+/** Mapped form content consumed by the taking screen. */
 export interface GetStudentEvaluationFormResponse {
   sessionId: number;
   closesAtUtc: string | null;

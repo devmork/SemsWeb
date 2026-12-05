@@ -1,5 +1,6 @@
 import { api } from "@/shared/api/client";
 import type {
+  GetStudentEvaluationFormDto,
   GetStudentEvaluationFormResponse,
   StudentEvaluation,
   SubmitEvaluationInput,
@@ -79,7 +80,7 @@ export const evaluationService = {
 
   /** `GET /api/student-evaluations/{sessionId}/form` — form content for a session. */
   async getEvaluationForm(sessionId: number): Promise<GetStudentEvaluationFormResponse> {
-    const { data } = await api.get<GetStudentEvaluationFormResponse>(
+    const { data } = await api.get<GetStudentEvaluationFormDto>(
       `/api/student-evaluations/${sessionId}/form`,
     );
     return {
@@ -87,11 +88,11 @@ export const evaluationService = {
       closesAtUtc: data.closesAtUtc,
       categories: (data.categories ?? []).map((category) => ({
         categoryId: category.categoryId,
-        title: category.title ?? `Category ${category.categoryId}`,
-        weightPercentage: category.weightPercentage,
+        title: category.categoryName ?? `Category ${category.categoryId}`,
+        weightPercentage: category.categoryRate,
         questions: (category.questions ?? []).map((question) => ({
           questionId: question.questionId,
-          text: question.text ?? "",
+          text: question.questionName ?? "",
         })),
       })),
     };
