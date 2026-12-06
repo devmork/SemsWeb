@@ -1,10 +1,10 @@
 import { useMemo, useState } from "react";
 import { EvaluationResultsTable } from "@/features/qa/reports";
+import { semesterLabel } from "@/shared/lib/semester";
 import { EvaluationTrackingFilters } from "./EvaluationTrackingFilters";
 import { useTrackingOptions, useTrackingRows } from "../hooks/useTracking";
+import { ALL, SEMESTER_VALUES } from "../constants";
 import type { EvaluationTrackingFiltersState } from "../types";
-
-const ALL = "all";
 
 const EMPTY_FILTERS: EvaluationTrackingFiltersState = {
   schoolYear: ALL,
@@ -80,7 +80,11 @@ export function TrackEvaluation() {
           rows={filteredRows}
           isLoading={rowsQuery.isLoading}
           schoolYearLabel={filters.schoolYear !== ALL ? filters.schoolYear : "All school years"}
-          termLabel={filters.semester !== ALL ? filters.semester : "All semesters"}
+          termLabel={
+            filters.semester !== ALL
+              ? semesterLabel(SEMESTER_VALUES[filters.semester])
+              : "All semesters"
+          }
         />
       )}
     </div>

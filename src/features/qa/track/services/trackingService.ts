@@ -1,15 +1,18 @@
 import { api } from "@/shared/api/client";
 import { semesterLabel } from "@/shared/lib/semester";
-import {
-  EVALUATION_TYPE_LABELS,
-  type EvaluationKind,
-  type EvaluationResultRow,
-  type EvaluationStatus,
-  type EvaluationTeacherStatus,
+import type {
+  EvaluationKind,
+  EvaluationResultRow,
+  EvaluationStatus,
+  EvaluationTeacherStatus,
 } from "@/features/qa/reports";
+import {
+  ALL,
+  EVALUATION_TYPE_VALUES,
+  SEMESTER_VALUES,
+  YEAR_LEVEL_VALUES,
+} from "../constants";
 import type { EvaluationTrackingServerFilters } from "../types";
-
-const ALL = "all";
 
 /** Raw row DTO from `GET /api/evaluation-tracking` (camelCase on the wire). */
 type TrackingRowDto = {
@@ -22,7 +25,7 @@ type TrackingRowDto = {
   programName: string;
   yearLevel: number | null;
   schoolYear: string;
-  /** Term (semester number): 1, 2 or 3 (Summer). */
+  /** Term (semester number): 1 or 2. */
   semester: number;
   evaluationType: EvaluationKind;
   formTitle: string;
@@ -43,27 +46,6 @@ export interface TrackingOptions {
   schoolYears: string[];
   programs: { programCode: string; programName: string }[];
 }
-
-/** Select label -> stored term number (3 is the Summer term). */
-const SEMESTER_VALUES: Record<string, number> = {
-  "1st Semester": 1,
-  "2nd Semester": 2,
-  Summer: 3,
-};
-
-/** Select label -> enrollment year level. */
-const YEAR_LEVEL_VALUES: Record<string, number> = {
-  "1st Year": 1,
-  "2nd Year": 2,
-  "3rd Year": 3,
-  "4th Year": 4,
-};
-
-/** Select label -> the backend's evaluation kind. */
-const EVALUATION_TYPE_VALUES: Record<string, EvaluationKind> = {
-  [EVALUATION_TYPE_LABELS.teacher]: "teacher",
-  [EVALUATION_TYPE_LABELS.facility]: "facility",
-};
 
 /** Maps the UI's label filter values to query parameters; "all" is omitted. */
 function toQueryParams(
@@ -98,14 +80,9 @@ function ordinal(value: number): string {
   }
 }
 
-/** "1st Semester" / "2nd Semester" / "Summer" for a stored term number. */
-function termLabel(semester: number): string {
-  return semester === 3 ? "Summer" : semesterLabel(semester);
-}
-
 /** "4th Year / 1st Semester"; a missing year level renders the term alone. */
 function formatStageAndTerm(yearLevel: number | null, semester: number): string {
-  const term = termLabel(semester);
+  const term = semesterLabel(semester);
   return yearLevel == null ? term : `${ordinal(yearLevel)} Year / ${term}`;
 }
 

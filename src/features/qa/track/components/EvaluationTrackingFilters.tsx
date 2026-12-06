@@ -10,7 +10,13 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { EVALUATION_TYPE_LABELS } from "@/features/qa/reports";
+import {
+  ALL,
+  EVALUATION_TYPE_OPTIONS,
+  SEMESTER_OPTIONS,
+  STATUS_OPTIONS,
+  YEAR_LEVEL_OPTIONS,
+} from "../constants";
 import type { EvaluationTrackingFiltersState } from "../types";
 
 interface EvaluationTrackingFiltersProps {
@@ -27,17 +33,6 @@ interface EvaluationTrackingFiltersProps {
   /** Real program code + name pairs from the tracking options endpoint. */
   programs: { programCode: string; programName: string }[];
 }
-
-const ALL = "all";
-
-const SEMESTERS = ["1st Semester", "2nd Semester", "Summer"];
-const YEAR_LEVELS = ["1st Year", "2nd Year", "3rd Year", "4th Year"];
-const EVALUATION_TYPES = Object.values(EVALUATION_TYPE_LABELS);
-const STATUS_OPTIONS = [
-  { value: ALL, label: "All statuses" },
-  { value: "done", label: "Done" },
-  { value: "pending", label: "Pending" },
-];
 
 function FilterField({ label, children }: { label: string; children: ReactNode }) {
   return (
@@ -63,7 +58,7 @@ export function EvaluationTrackingFilters({
         <div className="space-y-1">
           <CardTitle>Filter Details</CardTitle>
           <CardDescription>
-            {resultCount} student{resultCount === 1 ? "" : "s"}
+            {resultCount} result{resultCount === 1 ? "" : "s"}
             {activeFilterCount > 0
               ? ` • ${activeFilterCount} filter${activeFilterCount === 1 ? "" : "s"} active`
               : ""}
@@ -89,7 +84,7 @@ export function EvaluationTrackingFilters({
               <SelectTrigger className="w-full"><SelectValue placeholder="All semesters" /></SelectTrigger>
               <SelectContent>
                 <SelectItem value={ALL}>All semesters</SelectItem>
-                {SEMESTERS.map((v) => <SelectItem key={v} value={v}>{v}</SelectItem>)}
+                {SEMESTER_OPTIONS.map((o) => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}
               </SelectContent>
             </Select>
           </FilterField>
@@ -98,7 +93,7 @@ export function EvaluationTrackingFilters({
               <SelectTrigger className="w-full"><SelectValue placeholder="All year levels" /></SelectTrigger>
               <SelectContent>
                 <SelectItem value={ALL}>All year levels</SelectItem>
-                {YEAR_LEVELS.map((v) => <SelectItem key={v} value={v}>{v}</SelectItem>)}
+                {YEAR_LEVEL_OPTIONS.map((o) => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}
               </SelectContent>
             </Select>
           </FilterField>
@@ -120,7 +115,7 @@ export function EvaluationTrackingFilters({
               <SelectTrigger className="w-full"><SelectValue placeholder="All types" /></SelectTrigger>
               <SelectContent>
                 <SelectItem value={ALL}>All types</SelectItem>
-                {EVALUATION_TYPES.map((v) => <SelectItem key={v} value={v}>{v}</SelectItem>)}
+                {EVALUATION_TYPE_OPTIONS.map((o) => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}
               </SelectContent>
             </Select>
           </FilterField>

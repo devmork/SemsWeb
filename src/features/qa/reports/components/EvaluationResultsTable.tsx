@@ -63,72 +63,73 @@ export function EvaluationResultsTable({
 }: EvaluationResultsTableProps) {
   const [viewRow, setViewRow] = useState<EvaluationResultRow | null>(null);
 
-  if (isLoading) {
-    return (
-      <div className="space-y-2 rounded-xl border border-border bg-card p-4 shadow-sm">
-        {Array.from({ length: 6 }).map((_, i) => (
-          <Skeleton key={i} className="h-12 w-full" />
-        ))}
-      </div>
-    );
-  }
-
-  if (rows.length === 0) {
-    return (
-      <StateCard
-        icon={<IconInbox className="size-5" />}
-        title="No students match these filters"
-        description="Try adjusting or clearing filters to see more results."
-      />
-    );
-  }
-
   return (
-    <div className="flex flex-col gap-0">
-      <ResponsiveTable
-        ariaLabel="Evaluation results"
-        minWidth="1240px"
-        items={rows}
-        rowKey={(row) => row.id}
-        columns={[
-          {
-            header: "Student ID",
-            primary: true,
-            cell: (row) => <span className="font-medium text-foreground">{row.studentId}</span>,
-          },
-          { header: "Student Name", cell: (row) => row.studentName },
-          {
-            header: "Evaluation",
-            cell: (row) => (
-              <span className="block min-w-0 break-words text-muted-foreground">
-                {EVALUATION_TYPE_LABELS[row.evaluationType]} · {row.formTitle}
-              </span>
-            ),
-          },
-          {
-            header: "Program Code",
-            className: "max-w-[320px]",
-            cell: (row) => <span className="block min-w-0 break-words text-muted-foreground">{row.programCode}</span>,
-          },
-          { header: "Stage & Term", cell: (row) => <span className="text-muted-foreground">{row.stageAndTerm}</span> },
-          { header: "Status", cell: (row) => <StatusPill status={row.status} /> },
-          {
-            header: "Submitted At",
-            cell: (row) => <span className="text-muted-foreground">{row.submittedAt ?? "—"}</span>,
-          },
-        ]}
-        actions={(row) =>
-          row.evaluationType === "teacher" ? (
-            <Button
-              variant="outline"
-              size="sm"
-              aria-label={`View teachers for ${row.studentName}`}
-              onClick={() => setViewRow(row)}>
-              View
-            </Button>
-          ) : null
-        }
-      />
+    <>
+      {isLoading ? (
+        <div className="space-y-2 rounded-xl border border-border bg-card p-4 shadow-sm">
+          {Array.from({ length: 6 }).map((_, i) => (
+            <Skeleton key={i} className="h-12 w-full" />
+          ))}
+        </div>
+      ) : rows.length === 0 ? (
+        <StateCard
+          icon={<IconInbox className="size-5" />}
+          title="No students match these filters"
+          description="Try adjusting or clearing filters to see more results."
+        />
+      ) : (
+        <div className="flex flex-col gap-0">
+          <ResponsiveTable
+            ariaLabel="Evaluation results"
+            minWidth="1240px"
+            items={rows}
+            rowKey={(row) => row.id}
+            columns={[
+              {
+                header: "Student ID",
+                primary: true,
+                cell: (row) => <span className="font-medium text-foreground">{row.studentId}</span>,
+              },
+              { header: "Student Name", cell: (row) => row.studentName },
+              {
+                header: "Evaluation",
+                cell: (row) => (
+                  <span className="block min-w-0 break-words text-muted-foreground">
+                    {EVALUATION_TYPE_LABELS[row.evaluationType]} · {row.formTitle}
+                  </span>
+                ),
+              },
+              {
+                header: "Program Code",
+                className: "max-w-[320px]",
+                cell: (row) => <span className="block min-w-0 break-words text-muted-foreground">{row.programCode}</span>,
+              },
+              { header: "Stage & Term", cell: (row) => <span className="text-muted-foreground">{row.stageAndTerm}</span> },
+              { header: "Status", cell: (row) => <StatusPill status={row.status} /> },
+              {
+                header: "Submitted At",
+                cell: (row) => <span className="text-muted-foreground">{row.submittedAt ?? "—"}</span>,
+              },
+            ]}
+            actions={(row) =>
+              row.evaluationType === "teacher" ? (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  aria-label={`View teachers for ${row.studentName}`}
+                  onClick={() => setViewRow(row)}>
+                  View
+                </Button>
+              ) : null
+            }
+          />
+          <div className="flex flex-col gap-2 rounded-b-xl border border-t-0 border-border bg-card px-4 py-3 text-sm text-muted-foreground shadow-sm sm:flex-row sm:items-center sm:justify-between">
+            <span>{rows.length} record{rows.length === 1 ? "" : "s"}</span>
+            <span>{schoolYearLabel} • {termLabel}</span>
+          </div>
+        </div>
+      )}
+      {/* Kept mounted across loading/empty states so filter changes don't close it. */}
       <EvaluationTeachersDialog
         open={viewRow !== null}
         onOpenChange={(open) => {
@@ -136,10 +137,6 @@ export function EvaluationResultsTable({
         }}
         row={viewRow}
       />
-      <div className="flex flex-col gap-2 rounded-b-xl border border-t-0 border-border bg-card px-4 py-3 text-sm text-muted-foreground shadow-sm sm:flex-row sm:items-center sm:justify-between">
-        <span>{rows.length} record{rows.length === 1 ? "" : "s"}</span>
-        <span>{schoolYearLabel} • {termLabel}</span>
-      </div>
-    </div>
+    </>
   );
 }
