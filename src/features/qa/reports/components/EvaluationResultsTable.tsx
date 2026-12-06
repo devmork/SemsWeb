@@ -1,0 +1,113 @@
+import type { ReactNode } from "react";
+import { IconInbox } from "@tabler/icons-react";
+import { Skeleton } from "@/components/ui/skeleton";
+import { ResponsiveTable } from "@/shared/components/ResponsiveTable";
+import { cn } from "@/shared/lib/utils";
+import type { EvaluationResultRow, EvaluationStatus } from "../types";
+
+interface EvaluationResultsTableProps {
+  rows: EvaluationResultRow[];
+  isLoading: boolean;
+  schoolYearLabel: string;
+  termLabel: string;
+}
+
+function StatusPill({ status }: { status: EvaluationStatus }) {
+  const evaluated = status === "evaluated";
+  return (
+    <span
+      className={cn(
+        "inline-flex items-center gap-2 rounded-full px-3 py-1 text-xs font-medium",
+        evaluated ? "bg-success/10 text-success" : "bg-muted text-muted-foreground",
+      )}>
+      <span
+        className={cn("size-2 rounded-full", evaluated ? "bg-success" : "bg-muted-foreground")}
+        aria-hidden
+      />
+      {evaluated ? "Evaluated" : "Not evaluated"}
+    </span>
+  );
+}
+
+function StateCard({
+  icon,
+  title,
+  description,
+}: {
+  icon: ReactNode;
+  title: string;
+  description: string;
+}) {
+  return (
+    <div className="flex flex-col items-center justify-center gap-3 rounded-xl border border-border bg-card px-6 py-16 text-center shadow-sm">
+      <div className="flex size-12 items-center justify-center rounded-full bg-muted text-muted-foreground">
+        {icon}
+      </div>
+      <div className="space-y-1">
+        <p className="text-base font-semibold text-foreground">{title}</p>
+        <p className="text-sm text-muted-foreground">{description}</p>
+      </div>
+    </div>
+  );
+}
+
+export function EvaluationResultsTable({
+  rows,
+  isLoading,
+  schoolYearLabel,
+  termLabel,
+}: EvaluationResultsTableProps) {
+  if (isLoading) {
+    return (
+      <div className="space-y-2 rounded-xl border border-border bg-card p-4 shadow-sm">
+        {Array.from({ length: 6 }).map((_, i) => (
+          <Skeleton key={i} className="h-12 w-full" />
+        ))}
+      </div>
+    );
+  }
+
+  if (rows.length === 0) {
+    return (
+      <StateCard
+        icon={<IconInbox className="size-5" />}
+        title="No students match these filters"
+        description="Try adjusting or clearing filters to see more results."
+      />
+    );
+  }
+
+  return (
+    <div className="flex flex-col gap-0">
+      <ResponsiveTable
+        ariaLabel="Evaluation results"
+        minWidth="1100px"
+        items={rows}
+        rowKey={(row) => row.id}
+        columns={[
+          {
+            header: "Student ID",
+            primary: true,
+            cell: (row) => <span className="font-medium text-foreground">{row.studentId}</span>,
+          },
+          { header: "Student Name", cell: (row) => row.studentName },
+          {
+            header: "Program Code",
+            className: "max-w-[320px]",
+            cell: (row) => <span className="block min-w-0 break-words text-muted-foreground">{row.programCode}</span>,
+          },
+          { header: "Stage & Term", cell: (row) => <span className="text-muted-foreground">{row.stageAndTerm}</span> },
+          { header: "Status", cell: (row) => <StatusPill status={row.status} /> },
+          {
+            header: "Submitted At",
+            cell: (row) => <span className="text-muted-foreground">{row.submittedAt ?? "—"}</span>,
+          },
+        ]}
+      />
+      <div className="flex flex-col gap-2 rounded-b-xl border border-t-0 border-border bg-card px-4 py-3 text-sm text-muted-foreground shadow-sm sm:flex-row sm:items-center sm:justify-between">
+        <span>{rows.length} record{rows.length === 1 ? "" : "s"}</span>
+        <span>{schoolYearLabel} • {termLabel}</span>
+      </div>
+    </div>
+  );
+}

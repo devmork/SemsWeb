@@ -2,6 +2,6 @@ import { createFileRoute, redirect } from "@tanstack/react-router";
 
 export const Route = createFileRoute("/_authenticated/qa/reports/")({
   beforeLoad: () => {
-    throw redirect({ to: "/qa/reports/facility" });
+    throw redirect({ to: "/qa/reports/track" });
   },
 });
