@@ -10,6 +10,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { EVALUATION_TYPE_LABELS } from "@/features/qa/reports";
 import type { EvaluationTrackingFiltersState } from "../types";
 
 interface EvaluationTrackingFiltersProps {
@@ -21,19 +22,21 @@ interface EvaluationTrackingFiltersProps {
   onReset: () => void;
   resultCount: number;
   activeFilterCount: number;
+  /** Real school years from the tracking options endpoint. */
+  schoolYears: string[];
+  /** Real program code + name pairs from the tracking options endpoint. */
+  programs: { programCode: string; programName: string }[];
 }
 
 const ALL = "all";
 
-const SCHOOL_YEARS = ["2025-2026", "2024-2025", "2023-2024"];
 const SEMESTERS = ["1st Semester", "2nd Semester", "Summer"];
 const YEAR_LEVELS = ["1st Year", "2nd Year", "3rd Year", "4th Year"];
-const PROGRAM_CODES = ["BSIT", "BSBA", "BSED", "BSHM"];
-const EVALUATION_TYPES = ["Student Evaluation", "Faculty Evaluation"];
+const EVALUATION_TYPES = Object.values(EVALUATION_TYPE_LABELS);
 const STATUS_OPTIONS = [
   { value: ALL, label: "All statuses" },
-  { value: "evaluated", label: "Evaluated" },
-  { value: "not_evaluated", label: "Not evaluated" },
+  { value: "done", label: "Done" },
+  { value: "pending", label: "Pending" },
 ];
 
 function FilterField({ label, children }: { label: string; children: ReactNode }) {
@@ -51,6 +54,8 @@ export function EvaluationTrackingFilters({
   onReset,
   resultCount,
   activeFilterCount,
+  schoolYears,
+  programs,
 }: EvaluationTrackingFiltersProps) {
   return (
     <Card>
@@ -75,7 +80,7 @@ export function EvaluationTrackingFilters({
               <SelectTrigger className="w-full"><SelectValue placeholder="All school years" /></SelectTrigger>
               <SelectContent>
                 <SelectItem value={ALL}>All school years</SelectItem>
-                {SCHOOL_YEARS.map((v) => <SelectItem key={v} value={v}>{v}</SelectItem>)}
+                {schoolYears.map((v) => <SelectItem key={v} value={v}>{v}</SelectItem>)}
               </SelectContent>
             </Select>
           </FilterField>
@@ -102,7 +107,11 @@ export function EvaluationTrackingFilters({
               <SelectTrigger className="w-full"><SelectValue placeholder="All programs" /></SelectTrigger>
               <SelectContent>
                 <SelectItem value={ALL}>All programs</SelectItem>
-                {PROGRAM_CODES.map((v) => <SelectItem key={v} value={v}>{v}</SelectItem>)}
+                {programs.map((p) => (
+                  <SelectItem key={p.programCode} value={p.programCode}>
+                    {p.programName ? `${p.programCode} - ${p.programName}` : p.programCode}
+                  </SelectItem>
+                ))}
               </SelectContent>
             </Select>
           </FilterField>

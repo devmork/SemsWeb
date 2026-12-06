@@ -1,9 +1,13 @@
+import { useState } from "react";
 import type { ReactNode } from "react";
 import { IconInbox } from "@tabler/icons-react";
+import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ResponsiveTable } from "@/shared/components/ResponsiveTable";
 import { cn } from "@/shared/lib/utils";
+import { EVALUATION_TYPE_LABELS } from "../constants";
 import type { EvaluationResultRow, EvaluationStatus } from "../types";
+import { EvaluationTeachersDialog } from "./EvaluationTeachersDialog";
 
 interface EvaluationResultsTableProps {
   rows: EvaluationResultRow[];
@@ -12,19 +16,19 @@ interface EvaluationResultsTableProps {
   termLabel: string;
 }
 
-function StatusPill({ status }: { status: EvaluationStatus }) {
-  const evaluated = status === "evaluated";
+export function StatusPill({ status }: { status: EvaluationStatus }) {
+  const done = status === "done";
   return (
     <span
       className={cn(
         "inline-flex items-center gap-2 rounded-full px-3 py-1 text-xs font-medium",
-        evaluated ? "bg-success/10 text-success" : "bg-muted text-muted-foreground",
+        done ? "bg-success/10 text-success" : "bg-muted text-muted-foreground",
       )}>
       <span
-        className={cn("size-2 rounded-full", evaluated ? "bg-success" : "bg-muted-foreground")}
+        className={cn("size-2 rounded-full", done ? "bg-success" : "bg-muted-foreground")}
         aria-hidden
       />
-      {evaluated ? "Evaluated" : "Not evaluated"}
+      {done ? "Done" : "Pending"}
     </span>
   );
 }
@@ -57,6 +61,8 @@ export function EvaluationResultsTable({
   schoolYearLabel,
   termLabel,
 }: EvaluationResultsTableProps) {
+  const [viewRow, setViewRow] = useState<EvaluationResultRow | null>(null);
+
   if (isLoading) {
     return (
       <div className="space-y-2 rounded-xl border border-border bg-card p-4 shadow-sm">
@@ -81,7 +87,7 @@ export function EvaluationResultsTable({
     <div className="flex flex-col gap-0">
       <ResponsiveTable
         ariaLabel="Evaluation results"
-        minWidth="1100px"
+        minWidth="1240px"
         items={rows}
         rowKey={(row) => row.id}
         columns={[
@@ -91,6 +97,14 @@ export function EvaluationResultsTable({
             cell: (row) => <span className="font-medium text-foreground">{row.studentId}</span>,
           },
           { header: "Student Name", cell: (row) => row.studentName },
+          {
+            header: "Evaluation",
+            cell: (row) => (
+              <span className="block min-w-0 break-words text-muted-foreground">
+                {EVALUATION_TYPE_LABELS[row.evaluationType]} · {row.formTitle}
+              </span>
+            ),
+          },
           {
             header: "Program Code",
             className: "max-w-[320px]",
@@ -103,6 +117,24 @@ export function EvaluationResultsTable({
             cell: (row) => <span className="text-muted-foreground">{row.submittedAt ?? "—"}</span>,
           },
         ]}
+        actions={(row) =>
+          row.evaluationType === "teacher" ? (
+            <Button
+              variant="outline"
+              size="sm"
+              aria-label={`View teachers for ${row.studentName}`}
+              onClick={() => setViewRow(row)}>
+              View
+            </Button>
+          ) : null
+        }
+      />
+      <EvaluationTeachersDialog
+        open={viewRow !== null}
+        onOpenChange={(open) => {
+          if (!open) setViewRow(null);
+        }}
+        row={viewRow}
       />
       <div className="flex flex-col gap-2 rounded-b-xl border border-t-0 border-border bg-card px-4 py-3 text-sm text-muted-foreground shadow-sm sm:flex-row sm:items-center sm:justify-between">
         <span>{rows.length} record{rows.length === 1 ? "" : "s"}</span>
