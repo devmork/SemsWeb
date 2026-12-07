@@ -23,7 +23,7 @@ type OptionsDto = {
   semesters: number[];
 };
 
-/** Raw detail DTO from `GET /api/evaluation-results/{targetId}` (camelCase on the wire). */
+/** Raw detail DTO from `GET /api/evaluation-results/{targetId}/{evaluationTypeId}` (camelCase on the wire). */
 type DetailDto = {
   targetId: number;
   targetName: string;
@@ -74,6 +74,36 @@ function mapRow(dto: RowDto): EvaluationResultsRow {
   };
 }
 
+function mapDetail(dto: DetailDto): EvaluationResultsDetail {
+  return {
+    targetId: dto.targetId,
+    targetName: dto.targetName,
+    evaluationTypeId: dto.evaluationTypeId,
+    evaluationTypeName: dto.evaluationTypeName,
+    schoolYears: dto.schoolYears,
+    semesters: dto.semesters,
+    forms: dto.forms.map((form) => ({
+      formId: form.formId,
+      title: form.title,
+      description: form.description,
+    })),
+    overallRating: dto.overallRating,
+    ratingBand: dto.ratingBand,
+    categories: dto.categories.map((category) => ({
+      categoryId: category.categoryId,
+      formId: category.formId,
+      categoryName: category.categoryName,
+      weight: category.weight,
+      averageRating: category.averageRating,
+      questions: category.questions.map((question) => ({
+        questionId: question.questionId,
+        questionText: question.questionText,
+        averageRating: question.averageRating,
+      })),
+    })),
+  };
+}
+
 export const evaluationResultsService = {
   /**
    * `GET /api/evaluation-results` — one result row per target within the selected
@@ -108,9 +138,8 @@ export const evaluationResultsService = {
     evaluationTypeId: number,
   ): Promise<EvaluationResultsDetail> {
     const { data } = await api.get<DetailDto>(
-      `/api/evaluation-results/${targetId}`,
-      { params: { evaluationTypeId } },
+      `/api/evaluation-results/${targetId}/${evaluationTypeId}`,
     );
-    return data as EvaluationResultsDetail;
+    return mapDetail(data);
   },
 };
