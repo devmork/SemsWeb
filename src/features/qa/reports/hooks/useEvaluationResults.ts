@@ -1,0 +1,71 @@
+import { useQuery } from "@tanstack/react-query";
+import { evaluationResultsService } from "../services/evaluationResultsService";
+import type {
+  EvaluationResultsFiltersState,
+  EvaluationResultsOptions,
+  EvaluationResultsRow,
+} from "../types";
+
+export const evaluationResultsKeys = {
+  all: ["qa", "evaluation-results"] as const,
+  rows: (filters: EvaluationResultsFiltersState) =>
+    [...evaluationResultsKeys.all, "rows", filters] as const,
+  options: () => [...evaluationResultsKeys.all, "options"] as const,
+  detail: (
+    targetId: number,
+    evaluationTypeId: number,
+    schoolYear?: string,
+    semester?: number,
+  ) =>
+    [
+      ...evaluationResultsKeys.all,
+      "detail",
+      targetId,
+      evaluationTypeId,
+      schoolYear,
+      semester,
+    ] as const,
+};
+
+/** Results rows for the server-side filters; every axis is server-side. */
+export function useEvaluationResultsRows(filters: EvaluationResultsFiltersState) {
+  return useQuery({
+    queryKey: evaluationResultsKeys.rows(filters),
+    queryFn: () => evaluationResultsService.getRows(filters),
+  });
+}
+
+/** Real filter options (types, school years, semesters) behind the page's selects. */
+export function useEvaluationResultsOptions() {
+  return useQuery({
+    queryKey: evaluationResultsKeys.options(),
+    queryFn: () => evaluationResultsService.getOptions(),
+    staleTime: 5 * 60 * 1000,
+  });
+}
+
+/** Detail of one target's result. Only fires when both ids are present. */
+export function useEvaluationResultsDetail(
+  targetId: number,
+  evaluationTypeId: number,
+  schoolYear?: string,
+  semester?: number,
+) {
+  return useQuery({
+    queryKey: evaluationResultsKeys.detail(
+      targetId,
+      evaluationTypeId,
+      schoolYear,
+      semester,
+    ),
+    queryFn: () =>
+      evaluationResultsService.getDetail(targetId, evaluationTypeId, schoolYear, semester),
+    enabled: targetId > 0 && evaluationTypeId > 0,
+  });
+}
+
+export type {
+  EvaluationResultsFiltersState,
+  EvaluationResultsOptions,
+  EvaluationResultsRow,
+};
