@@ -5,7 +5,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { ResponsiveTable } from "@/shared/components/ResponsiveTable";
 import { Link } from "@tanstack/react-router";
 import type { EvaluationResultsRow } from "@/features/qa/reports";
-import { cn } from "@/shared/lib/utils";
+import { bandClasses } from "@/shared/lib/ratingBand";
 
 interface ResultsTableProps {
   rows: EvaluationResultsRow[];
@@ -17,18 +17,6 @@ function targetColumnHeader(evaluationTypeName: string): string {
   if (name === "subject teacher") return "Teacher Name";
   if (name === "facility") return "Facility Name";
   return "Target";
-}
-
-function bandClasses(band: string): string {
-  const b = band.toLowerCase();
-  if (b === "good" || b === "excellent") {
-    return cn("border border-success/20 bg-success/10 text-success");
-  }
-  if (b === "fair") {
-    return cn("border border-warning/20 bg-warning/10 text-warning");
-  }
-  // Poor / Very Poor — muted
-  return cn("border border-muted bg-muted text-muted-foreground");
 }
 
 export function ResultsTable({ rows, isLoading }: ResultsTableProps) {
@@ -56,9 +44,14 @@ export function ResultsTable({ rows, isLoading }: ResultsTableProps) {
   }
 
   // All rows share one evaluation type when a type filter is applied; the
-  // column heading mirrors that type, falling back to the generic label.
-  const first = rows[0];
-  const header = first ? targetColumnHeader(first.evaluationTypeName) : "Target";
+  // column heading mirrors that type, falling back to the generic "Target"
+  // label when types are mixed.
+  const firstType = rows[0]?.evaluationTypeName;
+  const header =
+    firstType !== undefined &&
+    rows.every((row) => row.evaluationTypeName === firstType)
+      ? targetColumnHeader(firstType)
+      : "Target";
 
   return (
     <div className="flex flex-col gap-0">
@@ -95,7 +88,7 @@ export function ResultsTable({ rows, isLoading }: ResultsTableProps) {
         ]}
         actions={(row) => (
           <Link
-            to={`/qa/reports/results/${row.id}?evaluationTypeId=${row.evaluationTypeId}` as string}
+            to={`/qa/reports/results/${row.id}/${row.evaluationTypeId}` as string}
           >
             <Button variant="outline" size="sm">View</Button>
           </Link>
