@@ -1,53 +1,31 @@
-/** Filters accepted by the facility-results endpoints. */
-export interface FacilityResultQuery {
-  sessionId?: number | undefined;
-  schoolYear?: string | undefined;
-  term?: number | undefined;
+/** Evaluation kind a row's session runs — the backend's "teacher"/"facility". */
+export type EvaluationKind = "teacher" | "facility";
+
+/**
+ * Tracking status vocabulary (see GLOSSARY.md): pending (not submitted yet)
+ * or done (submitted). Derived by the API — the client never computes it.
+ */
+export type EvaluationStatus = "pending" | "done";
+
+/** One assigned teacher inside a teacher row's payload, with per-teacher status. */
+export interface EvaluationTeacherStatus {
+  teacherId: number;
+  teacherName: string;
+  status: EvaluationStatus;
 }
 
-/** Mirrors `SemsApi.DTO.Facility.FacilityEvaluationSummaryDto`. */
-export interface FacilitySummary {
-  facilityId: number;
-  facilityName: string;
-  responseCount: number;
-  averageRating: number | null;
-}
-
-/** Mirrors `SemsApi.DTO.Facility.FacilityEvaluationCategoryResultDto`. */
-export interface FacilityCategoryResult {
-  categoryId: number;
-  categoryName: string | null;
-  categoryRate: number | null;
-  responseCount: number;
-  averageRating: number | null;
-}
-
-/** Mirrors `SemsApi.DTO.Facility.FacilityEvaluationQuestionResultDto`. */
-export interface FacilityQuestionResult {
-  questionId: number;
-  categoryId: number;
-  questionName: string | null;
-  responseCount: number;
-  averageRating: number | null;
-}
-
-/** Mirrors `SemsApi.DTO.Facility.FacilityEvaluationDetailResultDto`. */
-export interface FacilityDetailResult {
-  facilityId: number;
-  facilityName: string;
-  responseCount: number;
-  averageRating: number | null;
-  categories: FacilityCategoryResult[];
-  questions: FacilityQuestionResult[];
-}
-
-/** Mirrors `SemsApi.DTO.Facility.FacilitySessionSubmissionDto`. */
-export interface FacilitySubmission {
-  submissionId: number;
-  studentId: number;
+export interface EvaluationResultRow {
+  id: string;
+  studentId: string;
   studentName: string;
-  studentNumber: string;
-  facilityId: number;
-  facilityName: string;
-  submittedAtUtc: string;
+  programCode: string;
+  stageAndTerm: string;
+  status: EvaluationStatus;
+  submittedAt: string | null;
+  /** Kind of the evaluation session this row tracks. */
+  evaluationType: EvaluationKind;
+  /** Title of the evaluation form the session runs. */
+  formTitle: string;
+  /** Assigned teachers with their per-teacher status; teacher rows only. */
+  teachers?: EvaluationTeacherStatus[];
 }
