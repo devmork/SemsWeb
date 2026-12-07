@@ -11,15 +11,21 @@ import { bandClasses } from "@/shared/lib/ratingBand";
 interface EvaluationResultsDetailProps {
   targetId: number;
   evaluationTypeId: number;
+  schoolYear: string | undefined;
+  semester: number | undefined;
 }
 
 export function EvaluationResultsDetail({
   targetId,
   evaluationTypeId,
+  schoolYear,
+  semester,
 }: EvaluationResultsDetailProps) {
   const { data, isPending, isError } = useEvaluationResultsDetail(
     targetId,
     evaluationTypeId,
+    schoolYear,
+    semester,
   );
 
   if (isPending) {
@@ -45,10 +51,8 @@ export function EvaluationResultsDetail({
     );
   }
 
-  const yearLabel = data.schoolYears.length ? data.schoolYears.join(", ") : "—";
-  const termLabel = data.semesters.length
-    ? data.semesters.map((s) => semesterLabel(s)).join(", ")
-    : "—";
+  const yearLabel = data.schoolYear || "—";
+  const termLabel = data.semester != null ? semesterLabel(data.semester) : "—";
 
   return (
     <div className="flex flex-col gap-6">

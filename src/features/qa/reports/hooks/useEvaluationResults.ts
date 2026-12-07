@@ -11,8 +11,20 @@ export const evaluationResultsKeys = {
   rows: (filters: EvaluationResultsFiltersState) =>
     [...evaluationResultsKeys.all, "rows", filters] as const,
   options: () => [...evaluationResultsKeys.all, "options"] as const,
-  detail: (targetId: number, evaluationTypeId: number) =>
-    [...evaluationResultsKeys.all, "detail", targetId, evaluationTypeId] as const,
+  detail: (
+    targetId: number,
+    evaluationTypeId: number,
+    schoolYear?: string,
+    semester?: number,
+  ) =>
+    [
+      ...evaluationResultsKeys.all,
+      "detail",
+      targetId,
+      evaluationTypeId,
+      schoolYear,
+      semester,
+    ] as const,
 };
 
 /** Results rows for the server-side filters; every axis is server-side. */
@@ -36,10 +48,18 @@ export function useEvaluationResultsOptions() {
 export function useEvaluationResultsDetail(
   targetId: number,
   evaluationTypeId: number,
+  schoolYear?: string,
+  semester?: number,
 ) {
   return useQuery({
-    queryKey: evaluationResultsKeys.detail(targetId, evaluationTypeId),
-    queryFn: () => evaluationResultsService.getDetail(targetId, evaluationTypeId),
+    queryKey: evaluationResultsKeys.detail(
+      targetId,
+      evaluationTypeId,
+      schoolYear,
+      semester,
+    ),
+    queryFn: () =>
+      evaluationResultsService.getDetail(targetId, evaluationTypeId, schoolYear, semester),
     enabled: targetId > 0 && evaluationTypeId > 0,
   });
 }

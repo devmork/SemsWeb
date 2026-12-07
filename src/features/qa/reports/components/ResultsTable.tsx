@@ -86,13 +86,21 @@ export function ResultsTable({ rows, isLoading }: ResultsTableProps) {
             ),
           },
         ]}
-        actions={(row) => (
-          <Link
-            to={`/qa/reports/results/${row.id}/${row.evaluationTypeId}` as string}
-          >
-            <Button variant="outline" size="sm">View</Button>
-          </Link>
-        )}
+        actions={(row) => {
+          const search: Record<string, string> = {};
+          if (row.schoolYear) search.schoolYear = row.schoolYear;
+          if (row.semester != null) search.semester = String(row.semester);
+          return (
+            <Link
+              to={{
+                to: `/qa/reports/results/${row.id}/${row.evaluationTypeId}` as string,
+                search,
+              } as never}
+            >
+              <Button variant="outline" size="sm">View</Button>
+            </Link>
+          );
+        }}
       />
       <div className="flex flex-col gap-2 rounded-b-xl border border-t-0 border-border bg-card px-4 py-3 text-sm text-muted-foreground shadow-sm sm:flex-row sm:items-center sm:justify-between">
         <span>{rows.length} result{rows.length === 1 ? "" : "s"}</span>
