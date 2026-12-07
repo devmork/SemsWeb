@@ -12,6 +12,8 @@ type RowDto = {
   targetName: string;
   evaluationTypeId: number;
   evaluationTypeName: string;
+  schoolYear: string;
+  semester: number | null;
   overallRating: number;
   ratingBand: string;
 };
@@ -29,6 +31,8 @@ type DetailDto = {
   targetName: string;
   evaluationTypeId: number;
   evaluationTypeName: string;
+  schoolYear: string;
+  semester: number | null;
   schoolYears: string[];
   semesters: number[];
   forms: { formId: number; title: string; description: string | null }[];
@@ -69,6 +73,8 @@ function mapRow(dto: RowDto): EvaluationResultsRow {
     targetName: dto.targetName,
     evaluationTypeId: dto.evaluationTypeId,
     evaluationTypeName: dto.evaluationTypeName,
+    schoolYear: dto.schoolYear,
+    semester: dto.semester ?? undefined,
     overallRating: dto.overallRating,
     ratingBand: dto.ratingBand,
   };
@@ -80,6 +86,8 @@ function mapDetail(dto: DetailDto): EvaluationResultsDetail {
     targetName: dto.targetName,
     evaluationTypeId: dto.evaluationTypeId,
     evaluationTypeName: dto.evaluationTypeName,
+    schoolYear: dto.schoolYear,
+    semester: dto.semester ?? undefined,
     schoolYears: dto.schoolYears,
     semesters: dto.semesters,
     forms: dto.forms.map((form) => ({
@@ -130,15 +138,23 @@ export const evaluationResultsService = {
   },
 
   /**
-   * `GET /api/evaluation-results/{targetId}` — detail of one target's result:
-   * included forms, overall rating with band, and the category/question breakdown.
+   * `GET /api/evaluation-results/{targetId}/{evaluationTypeId}` — detail of
+   * one target's result, scoped to the optional school year and semester:
+   * included forms, overall rating with band, and the category/question
+   * breakdown.
    */
   async getDetail(
     targetId: number,
     evaluationTypeId: number,
+    schoolYear?: string,
+    semester?: number,
   ): Promise<EvaluationResultsDetail> {
+    const params: Record<string, string | number> = {};
+    if (schoolYear !== undefined) params.schoolYear = schoolYear;
+    if (semester !== undefined) params.semester = semester;
     const { data } = await api.get<DetailDto>(
       `/api/evaluation-results/${targetId}/${evaluationTypeId}`,
+      { params },
     );
     return mapDetail(data);
   },

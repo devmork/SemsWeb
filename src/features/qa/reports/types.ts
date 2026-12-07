@@ -39,6 +39,10 @@ export interface EvaluationResultsRow {
   targetName: string;
   evaluationTypeId: number;
   evaluationTypeName: string;
+  /** School year the row is scoped to; empty when not narrowed to one year. */
+  schoolYear: string;
+  /** Semester the row is scoped to; undefined when not narrowed to one term. */
+  semester: number | undefined;
   /** Overall rating, already rounded to 2 decimals by the API. */
   overallRating: number;
   ratingBand: string;
@@ -71,6 +75,10 @@ export interface EvaluationResultsDetail {
   targetName: string;
   evaluationTypeId: number;
   evaluationTypeName: string;
+  /** School year the result is scoped to; empty when unscoped. */
+  schoolYear: string;
+  /** Semester the result is scoped to; undefined when unscoped. */
+  semester: number | undefined;
   schoolYears: string[];
   semesters: number[];
   forms: {
