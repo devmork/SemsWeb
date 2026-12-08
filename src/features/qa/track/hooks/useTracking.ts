@@ -12,21 +12,22 @@ export const trackingKeys = {
   options: () => [...trackingKeys.all, "options"] as const,
 };
 
-/** The request only depends on the server-side axes, never on the search text. */
+/**
+ * The request only depends on the server-side axes, never on the search text
+ * or the specific evaluation — both filter the loaded rows client-side.
+ */
 function toServerFilters(
   filters: EvaluationTrackingFiltersState,
 ): EvaluationTrackingServerFilters {
   return {
-    schoolYear: filters.schoolYear,
-    semester: filters.semester,
-    yearLevel: filters.yearLevel,
+    educationStage: filters.educationStage,
     programCode: filters.programCode,
     evaluationType: filters.evaluationType,
     status: filters.status,
   };
 }
 
-/** Tracking rows for the server-side filters; the student search stays client-side. */
+/** Tracking rows for the server-side filters; search/specific stay client-side. */
 export function useTrackingRows(filters: EvaluationTrackingFiltersState) {
   const serverFilters = toServerFilters(filters);
   return useQuery({

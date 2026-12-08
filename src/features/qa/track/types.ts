@@ -1,9 +1,8 @@
 export interface EvaluationTrackingFiltersState {
-  schoolYear: string;
-  semester: string;
-  yearLevel: string;
-  programCode: string;
   evaluationType: string;
+  /** Education stage (the enrollment year level); sent as `yearLevel`. */
+  educationStage: string;
+  programCode: string;
   status: string;
   search: string;
 }
@@ -14,7 +13,7 @@ export interface EvaluationTrackingFiltersState {
  * shown in the selects ("all", or a concrete label); the service maps them to
  * the API's query-parameter values.
  */
-export type EvaluationTrackingServerFilters = Omit<
+export type EvaluationTrackingServerFilters = Pick<
   EvaluationTrackingFiltersState,
-  "search"
+  "educationStage" | "programCode" | "evaluationType" | "status"
 >;

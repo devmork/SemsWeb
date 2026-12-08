@@ -1,6 +1,7 @@
 import { api } from "@/shared/api/client";
 import { semesterLabel } from "@/shared/lib/semester";
 import type {
+  EvaluationFacilityStatus,
   EvaluationKind,
   EvaluationResultRow,
   EvaluationStatus,
@@ -8,9 +9,8 @@ import type {
 } from "@/features/qa/reports";
 import {
   ALL,
+  EDUCATION_STAGE_VALUES,
   EVALUATION_TYPE_VALUES,
-  SEMESTER_VALUES,
-  YEAR_LEVEL_VALUES,
 } from "../constants";
 import type { EvaluationTrackingServerFilters } from "../types";
 
@@ -32,7 +32,26 @@ type TrackingRowDto = {
   status: EvaluationStatus;
   submittedAtUtc: string | null;
   /** Assigned teachers with per-teacher status; teacher rows only, null otherwise. */
-  teachers: EvaluationTeacherStatus[] | null;
+  teachers: TrackingTeacherDto[] | null;
+  /** The evaluated facility; facility rows only, when the API provides it. */
+  facilityName?: string | null | undefined;
+  /** Evaluated facilities with per-facility status; facility rows only. */
+  facilities?: TrackingFacilityDto[] | null | undefined;
+};
+
+type TrackingFacilityDto = {
+  facilityId?: number | undefined;
+  facilityName: string;
+  status: EvaluationStatus;
+  submittedAtUtc?: string | null | undefined;
+};
+
+type TrackingTeacherDto = {
+  teacherId: number;
+  teacherName: string;
+  status: EvaluationStatus;
+  /** Present only when the API returns a per-teacher timestamp. */
+  submittedAtUtc?: string | null | undefined;
 };
 
 /** Raw options DTO from `GET /api/evaluation-tracking/options`. */
@@ -52,10 +71,7 @@ function toQueryParams(
   filters: EvaluationTrackingServerFilters,
 ): Record<string, string | number> {
   const params: Record<string, string | number> = {};
-  if (filters.schoolYear !== ALL) params.schoolYear = filters.schoolYear;
-  const semester = SEMESTER_VALUES[filters.semester];
-  if (semester !== undefined) params.semester = semester;
-  const yearLevel = YEAR_LEVEL_VALUES[filters.yearLevel];
+  const yearLevel = EDUCATION_STAGE_VALUES[filters.educationStage];
   if (yearLevel !== undefined) params.yearLevel = yearLevel;
   if (filters.programCode !== ALL) params.programCode = filters.programCode;
   const evaluationType = EVALUATION_TYPE_VALUES[filters.evaluationType];
@@ -108,11 +124,38 @@ function toEvaluationResultRow(dto: TrackingRowDto): EvaluationResultRow {
     studentName: dto.studentName,
     programCode: formatProgram(dto.programCode, dto.programName),
     stageAndTerm: formatStageAndTerm(dto.yearLevel, dto.semester),
+    schoolYear: dto.schoolYear ?? "",
+    semester: dto.semester,
+    yearLevel: dto.yearLevel,
     status: dto.status,
     submittedAt: formatSubmittedAt(dto.submittedAtUtc),
     evaluationType: dto.evaluationType,
     formTitle: dto.formTitle,
-    ...(dto.teachers ? { teachers: dto.teachers } : {}),
+    ...(dto.teachers
+      ? {
+          teachers: dto.teachers.map(
+            (teacher): EvaluationTeacherStatus => ({
+              teacherId: teacher.teacherId,
+              teacherName: teacher.teacherName,
+              status: teacher.status,
+              submittedAt: formatSubmittedAt(teacher.submittedAtUtc ?? null),
+            }),
+          ),
+        }
+      : {}),
+    facilityName: dto.facilityName ?? null,
+    ...(dto.facilities
+      ? {
+          facilities: dto.facilities.map(
+            (facility): EvaluationFacilityStatus => ({
+              facilityId: facility.facilityId,
+              facilityName: facility.facilityName,
+              status: facility.status,
+              submittedAt: formatSubmittedAt(facility.submittedAtUtc ?? null),
+            }),
+          ),
+        }
+      : {}),
   };
 }
 

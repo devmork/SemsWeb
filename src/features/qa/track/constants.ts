@@ -42,6 +42,12 @@ export const YEAR_LEVEL_VALUES: Record<string, number> = Object.fromEntries(
   YEAR_LEVELS.map(({ label, value }) => [label, value]),
 );
 
+/** Education-stage filter — backed by the same enrollment year level. */
+export const EDUCATION_STAGE_OPTIONS: FilterOption[] = YEAR_LEVEL_OPTIONS;
+
+/** Education-stage option label -> enrollment year level. */
+export const EDUCATION_STAGE_VALUES: Record<string, number> = YEAR_LEVEL_VALUES;
+
 const EVALUATION_KINDS: EvaluationKind[] = ["teacher", "facility"];
 
 export const EVALUATION_TYPE_OPTIONS: FilterOption[] = EVALUATION_KINDS.map((kind) => ({
