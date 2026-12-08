@@ -1,17 +1,14 @@
 import { useMemo, useState } from "react";
 import { EvaluationResultsTable } from "@/features/qa/reports";
-import { semesterLabel } from "@/shared/lib/semester";
 import { EvaluationTrackingFilters } from "./EvaluationTrackingFilters";
 import { useTrackingOptions, useTrackingRows } from "../hooks/useTracking";
-import { ALL, SEMESTER_VALUES } from "../constants";
+import { ALL } from "../constants";
 import type { EvaluationTrackingFiltersState } from "../types";
 
 const EMPTY_FILTERS: EvaluationTrackingFiltersState = {
-  schoolYear: ALL,
-  semester: ALL,
-  yearLevel: ALL,
-  programCode: ALL,
   evaluationType: ALL,
+  educationStage: ALL,
+  programCode: ALL,
   status: ALL,
   search: "",
 };
@@ -35,16 +32,6 @@ export function TrackEvaluation() {
     );
   }, [rows, filters.search]);
 
-  const activeFilterCount =
-    [
-      filters.schoolYear,
-      filters.semester,
-      filters.yearLevel,
-      filters.programCode,
-      filters.evaluationType,
-      filters.status,
-    ].filter((v) => v !== ALL).length + (filters.search.trim() ? 1 : 0);
-
   function setFilter<K extends keyof EvaluationTrackingFiltersState>(
     key: K,
     value: EvaluationTrackingFiltersState[K],
@@ -65,9 +52,6 @@ export function TrackEvaluation() {
         filters={filters}
         onChange={setFilter}
         onReset={() => setFilters(EMPTY_FILTERS)}
-        resultCount={filteredRows.length}
-        activeFilterCount={activeFilterCount}
-        schoolYears={optionsQuery.data?.schoolYears ?? []}
         programs={optionsQuery.data?.programs ?? []}
       />
 
@@ -79,12 +63,7 @@ export function TrackEvaluation() {
         <EvaluationResultsTable
           rows={filteredRows}
           isLoading={rowsQuery.isLoading}
-          schoolYearLabel={filters.schoolYear !== ALL ? filters.schoolYear : "All school years"}
-          termLabel={
-            filters.semester !== ALL
-              ? semesterLabel(SEMESTER_VALUES[filters.semester])
-              : "All semesters"
-          }
+          schoolYears={optionsQuery.data?.schoolYears ?? []}
         />
       )}
     </div>

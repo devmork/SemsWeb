@@ -1,6 +1,6 @@
 import { useState } from "react";
 import type { ReactNode } from "react";
-import { IconInbox } from "@tabler/icons-react";
+import { IconEye, IconInbox } from "@tabler/icons-react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ResponsiveTable } from "@/shared/components/ResponsiveTable";
@@ -12,8 +12,8 @@ import { EvaluationTeachersDialog } from "./EvaluationTeachersDialog";
 interface EvaluationResultsTableProps {
   rows: EvaluationResultRow[];
   isLoading: boolean;
-  schoolYearLabel: string;
-  termLabel: string;
+  /** Real school years for the View dialog's period filter. */
+  schoolYears: string[];
 }
 
 export function StatusPill({ status }: { status: EvaluationStatus }) {
@@ -21,7 +21,7 @@ export function StatusPill({ status }: { status: EvaluationStatus }) {
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-2 rounded-full px-3 py-1 text-xs font-medium",
+        "inline-flex items-center gap-2 rounded-full px-3 py-1 text-xs font-medium whitespace-nowrap",
         done ? "bg-success/10 text-success" : "bg-muted text-muted-foreground",
       )}>
       <span
@@ -58,8 +58,7 @@ function StateCard({
 export function EvaluationResultsTable({
   rows,
   isLoading,
-  schoolYearLabel,
-  termLabel,
+  schoolYears,
 }: EvaluationResultsTableProps) {
   const [viewRow, setViewRow] = useState<EvaluationResultRow | null>(null);
 
@@ -81,7 +80,7 @@ export function EvaluationResultsTable({
         <div className="flex flex-col gap-0">
           <ResponsiveTable
             ariaLabel="Evaluation results"
-            minWidth="1240px"
+            minWidth="900px"
             items={rows}
             rowKey={(row) => row.id}
             columns={[
@@ -92,50 +91,52 @@ export function EvaluationResultsTable({
               },
               { header: "Student Name", cell: (row) => row.studentName },
               {
-                header: "Evaluation",
-                cell: (row) => (
-                  <span className="block min-w-0 break-words text-muted-foreground">
-                    {EVALUATION_TYPE_LABELS[row.evaluationType]} · {row.formTitle}
-                  </span>
-                ),
-              },
-              {
                 header: "Program Code",
                 className: "max-w-[320px]",
                 cell: (row) => <span className="block min-w-0 break-words text-muted-foreground">{row.programCode}</span>,
               },
-              { header: "Stage & Term", cell: (row) => <span className="text-muted-foreground">{row.stageAndTerm}</span> },
+              { header: "Stage & Term", cell: (row) => <span className="whitespace-nowrap text-muted-foreground">{row.stageAndTerm}</span> },
+              {
+                header: "Evaluation Type",
+                cell: (row) => (
+                  <span className="whitespace-nowrap text-muted-foreground">
+                    {EVALUATION_TYPE_LABELS[row.evaluationType]}
+                  </span>
+                ),
+              },
               { header: "Status", cell: (row) => <StatusPill status={row.status} /> },
               {
-                header: "Submitted At",
-                cell: (row) => <span className="text-muted-foreground">{row.submittedAt ?? "—"}</span>,
+                header: "Action",
+                className: "text-right",
+                // View is always available — pending and done rows alike.
+                cell: (row) => (
+                  <div className="flex items-center justify-end">
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      aria-label={`View evaluations for ${row.studentName}`}
+                      onClick={() => setViewRow(row)}>
+                      <IconEye /> View
+                    </Button>
+                  </div>
+                ),
               },
             ]}
-            actions={(row) =>
-              row.evaluationType === "teacher" ? (
-                <Button
-                  variant="outline"
-                  size="sm"
-                  aria-label={`View teachers for ${row.studentName}`}
-                  onClick={() => setViewRow(row)}>
-                  View
-                </Button>
-              ) : null
-            }
           />
-          <div className="flex flex-col gap-2 rounded-b-xl border border-t-0 border-border bg-card px-4 py-3 text-sm text-muted-foreground shadow-sm sm:flex-row sm:items-center sm:justify-between">
-            <span>{rows.length} record{rows.length === 1 ? "" : "s"}</span>
-            <span>{schoolYearLabel} • {termLabel}</span>
+          <div className="rounded-b-xl border border-t-0 border-border bg-card px-4 py-3 text-sm text-muted-foreground shadow-sm">
+            {rows.length} record{rows.length === 1 ? "" : "s"}
           </div>
         </div>
       )}
-      {/* Kept mounted across loading/empty states so filter changes don't close it. */}
+      {/* Keyed by row so the dialog's period filters reset per opening. */}
       <EvaluationTeachersDialog
+        key={viewRow ? viewRow.id : "closed"}
         open={viewRow !== null}
         onOpenChange={(open) => {
           if (!open) setViewRow(null);
         }}
         row={viewRow}
+        schoolYears={schoolYears}
       />
     </>
   );

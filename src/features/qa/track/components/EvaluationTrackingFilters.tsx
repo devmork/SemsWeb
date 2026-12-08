@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { IconSearch } from "@tabler/icons-react";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import {
   Select,
@@ -12,10 +12,9 @@ import {
 } from "@/components/ui/select";
 import {
   ALL,
+  EDUCATION_STAGE_OPTIONS,
   EVALUATION_TYPE_OPTIONS,
-  SEMESTER_OPTIONS,
   STATUS_OPTIONS,
-  YEAR_LEVEL_OPTIONS,
 } from "../constants";
 import type { EvaluationTrackingFiltersState } from "../types";
 
@@ -26,10 +25,6 @@ interface EvaluationTrackingFiltersProps {
     value: EvaluationTrackingFiltersState[K],
   ) => void;
   onReset: () => void;
-  resultCount: number;
-  activeFilterCount: number;
-  /** Real school years from the tracking options endpoint. */
-  schoolYears: string[];
   /** Real program code + name pairs from the tracking options endpoint. */
   programs: { programCode: string; programName: string }[];
 }
@@ -47,56 +42,46 @@ export function EvaluationTrackingFilters({
   filters,
   onChange,
   onReset,
-  resultCount,
-  activeFilterCount,
-  schoolYears,
   programs,
 }: EvaluationTrackingFiltersProps) {
+  const activeFilterCount =
+    [
+      filters.evaluationType,
+      filters.educationStage,
+      filters.programCode,
+      filters.status,
+    ].filter((v) => v !== ALL).length + (filters.search.trim() ? 1 : 0);
+
   return (
     <Card>
       <CardHeader className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-        <div className="space-y-1">
-          <CardTitle>Filter Details</CardTitle>
-          <CardDescription>
-            {resultCount} result{resultCount === 1 ? "" : "s"}
-            {activeFilterCount > 0
-              ? ` • ${activeFilterCount} filter${activeFilterCount === 1 ? "" : "s"} active`
-              : ""}
-          </CardDescription>
-        </div>
+        <CardTitle>Filter Details</CardTitle>
         <Button variant="outline" size="sm" onClick={onReset} disabled={activeFilterCount === 0}>
           Reset
         </Button>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-          <FilterField label="School Year">
-            <Select value={filters.schoolYear} onValueChange={(v) => onChange("schoolYear", v ?? ALL)}>
-              <SelectTrigger className="w-full"><SelectValue placeholder="All school years" /></SelectTrigger>
+          <FilterField label="Evaluation Type">
+            <Select value={filters.evaluationType} onValueChange={(v) => onChange("evaluationType", v ?? ALL)}>
+              <SelectTrigger className="w-full"><SelectValue placeholder="All types" /></SelectTrigger>
               <SelectContent>
-                <SelectItem value={ALL}>All school years</SelectItem>
-                {schoolYears.map((v) => <SelectItem key={v} value={v}>{v}</SelectItem>)}
+                <SelectItem value={ALL}>All types</SelectItem>
+                {EVALUATION_TYPE_OPTIONS.map((o) => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}
               </SelectContent>
             </Select>
           </FilterField>
-          <FilterField label="Semester">
-            <Select value={filters.semester} onValueChange={(v) => onChange("semester", v ?? ALL)}>
-              <SelectTrigger className="w-full"><SelectValue placeholder="All semesters" /></SelectTrigger>
+
+          <FilterField label="Education Stage">
+            <Select value={filters.educationStage} onValueChange={(v) => onChange("educationStage", v ?? ALL)}>
+              <SelectTrigger className="w-full"><SelectValue placeholder="All stages" /></SelectTrigger>
               <SelectContent>
-                <SelectItem value={ALL}>All semesters</SelectItem>
-                {SEMESTER_OPTIONS.map((o) => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}
+                <SelectItem value={ALL}>All stages</SelectItem>
+                {EDUCATION_STAGE_OPTIONS.map((o) => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}
               </SelectContent>
             </Select>
           </FilterField>
-          <FilterField label="Year Level">
-            <Select value={filters.yearLevel} onValueChange={(v) => onChange("yearLevel", v ?? ALL)}>
-              <SelectTrigger className="w-full"><SelectValue placeholder="All year levels" /></SelectTrigger>
-              <SelectContent>
-                <SelectItem value={ALL}>All year levels</SelectItem>
-                {YEAR_LEVEL_OPTIONS.map((o) => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}
-              </SelectContent>
-            </Select>
-          </FilterField>
+
           <FilterField label="Program Code">
             <Select value={filters.programCode} onValueChange={(v) => onChange("programCode", v ?? ALL)}>
               <SelectTrigger className="w-full"><SelectValue placeholder="All programs" /></SelectTrigger>
@@ -110,15 +95,7 @@ export function EvaluationTrackingFilters({
               </SelectContent>
             </Select>
           </FilterField>
-          <FilterField label="Evaluation Type">
-            <Select value={filters.evaluationType} onValueChange={(v) => onChange("evaluationType", v ?? ALL)}>
-              <SelectTrigger className="w-full"><SelectValue placeholder="All types" /></SelectTrigger>
-              <SelectContent>
-                <SelectItem value={ALL}>All types</SelectItem>
-                {EVALUATION_TYPE_OPTIONS.map((o) => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}
-              </SelectContent>
-            </Select>
-          </FilterField>
+
           <FilterField label="Status">
             <Select value={filters.status} onValueChange={(v) => onChange("status", v ?? ALL)}>
               <SelectTrigger className="w-full"><SelectValue placeholder="All statuses" /></SelectTrigger>
@@ -134,8 +111,8 @@ export function EvaluationTrackingFilters({
           <Input
             value={filters.search}
             onChange={(e) => onChange("search", e.target.value)}
-            placeholder="Search by student ID or name"
-            aria-label="Search by student ID or name"
+            placeholder="Search student ID or name"
+            aria-label="Search student ID or name"
             className="pl-9"
           />
         </div>
