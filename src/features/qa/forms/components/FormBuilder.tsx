@@ -151,6 +151,7 @@ export function FormBuilder({ formId }: { formId?: number | undefined }) {
     (sum, category) => sum + category.rate,
     0,
   );
+  const isFullyAllocated = totalRate >= 100;
 
   const patchDraft = (patch: Partial<DraftForm>) =>
     setDraft((current) => ({ ...current, ...patch }));
@@ -172,7 +173,7 @@ export function FormBuilder({ formId }: { formId?: number | undefined }) {
     if (!name) return setError("Enter a category name.");
     if (!Number.isFinite(rate) || rate <= 0 || rate > 100)
       return setError("Category weight must be between 1 and 100.");
-    if (totalRate >= 100)
+    if (isFullyAllocated)
       return setError(
         "100% is already allocated — remove or reduce a category first.",
       );
@@ -200,7 +201,17 @@ export function FormBuilder({ formId }: { formId?: number | undefined }) {
     const name = editCategoryName.trim();
     const rate = Number(editCategoryRate);
     if (!name || !Number.isFinite(rate) || rate <= 0 || rate > 100) return;
+    const current = draft.categories.find(
+      (category) => category.key === editingCategoryId,
+    );
+    if (!current) return;
+    const remaining = 100 - (totalRate - current.rate);
+    if (rate > remaining)
+      return setError(
+        `Weights would exceed 100% — only ${Math.max(remaining, 0)}% remains for this category.`,
+      );
     updateCategory(editingCategoryId, { name, rate });
+    setError(null);
     setEditingCategoryId(null);
   };
 
@@ -513,7 +524,7 @@ export function FormBuilder({ formId }: { formId?: number | undefined }) {
             <span
               className={cn(
                 "rounded-full px-2 py-0.5 text-xs font-medium tabular-nums",
-                totalRate === 100
+                isFullyAllocated
                   ? "bg-success/10 text-success"
                   : "bg-muted text-muted-foreground",
               )}>
@@ -622,7 +633,7 @@ export function FormBuilder({ formId }: { formId?: number | undefined }) {
               aria-label="New category name"
               value={newCategory}
               placeholder="Category name"
-              disabled={totalRate >= 100}
+              disabled={isFullyAllocated}
               className="min-w-0 flex-1"
               onChange={(e) => setNewCategory(e.target.value)}
               onKeyDown={(e) => {
@@ -639,7 +650,7 @@ export function FormBuilder({ formId }: { formId?: number | undefined }) {
               max={100}
               value={newRate}
               placeholder="Weight (%)"
-              disabled={totalRate >= 100}
+              disabled={isFullyAllocated}
               className="min-w-0 flex-1"
               onChange={(e) => setNewRate(e.target.value)}
               onKeyDown={(e) => {
@@ -653,12 +664,12 @@ export function FormBuilder({ formId }: { formId?: number | undefined }) {
               type="button"
               className="w-full shrink-0"
               disabled={
-                !newCategory.trim() || !newRate.trim() || totalRate >= 100
+                !newCategory.trim() || !newRate.trim() || isFullyAllocated
               }
               onClick={addCategory}>
               <IconPlus aria-hidden="true" /> Add
             </Button>
-            {totalRate >= 100 && (
+            {isFullyAllocated && (
               <p className="text-center text-xs text-muted-foreground">
                 100% allocated — remove or reduce a category to add another.
               </p>
