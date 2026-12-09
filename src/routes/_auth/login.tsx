@@ -4,7 +4,15 @@ import { LoginCard, type LoginSearch, redirectIfAuthenticated } from "@/features
 
 function LoginComponent() {
   const { error } = Route.useSearch();
-  return <LoginCard errorCode={error ?? undefined} />;
+  const navigate = Route.useNavigate();
+  return (
+    <LoginCard
+      errorCode={error ?? undefined}
+      onErrorDismiss={() =>
+        navigate({ search: { error: undefined }, replace: true })
+      }
+    />
+  );
 }
 
 export const Route = createFileRoute("/_auth/login")({
