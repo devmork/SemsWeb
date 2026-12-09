@@ -13,6 +13,8 @@ export const LOGIN_ERROR_MESSAGES: Record<string, string> = {
   account_conflict:
     "This email is already linked to another Google account. Contact the administrator.",
   account_inactive: ACCOUNT_INACTIVE_MESSAGE,
+  student_account_not_found:
+    "No student record found for this email. Ask an administrator to create your account.",
   google_auth_failed:
     "Google sign-in was cancelled or failed. Please try again.",
   signin_expired:
