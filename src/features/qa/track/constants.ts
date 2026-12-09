@@ -4,6 +4,10 @@ import { SEMESTERS, semesterLabel } from "@/shared/lib/semester";
 /** Sentinel for an unset filter axis; the service omits it from the query. */
 export const ALL = "all";
 
+/** Card shell shared by the student evaluation detail panels. */
+export const CARD_CLASS =
+  "min-w-0 rounded-xl border border-border bg-card p-4 shadow-sm";
+
 /** A select option; the tracking filters store the label as the filter value. */
 export interface FilterOption {
   value: string;

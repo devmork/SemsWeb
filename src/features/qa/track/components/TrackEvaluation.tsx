@@ -5,16 +5,19 @@ import {
   type EvaluationResultRow,
 } from "@/features/qa/reports";
 import { EvaluationTrackingFilters } from "./EvaluationTrackingFilters";
+import { StudentEvaluationDetail } from "./StudentEvaluationDetail";
 import { useTrackingOptions, useTrackingRows } from "../hooks/useTracking";
 import { ALL } from "../constants";
 import type { EvaluationTrackingFiltersState } from "../types";
 
 /**
- * Collapses facility rows to one row per student per period: the API
- * returns a row per facility session, which would otherwise duplicate the
- * student in the table. The merged row aggregates every facility the
- * student evaluated (shown in the View dialog) and is Done only when all
- * of them are Done. Teacher rows pass through untouched.
+ * Collapses facility rows to one row per student per period per form: the
+ * API returns a row per facility session, which would otherwise duplicate
+ * the student in the table. The merged row aggregates every facility the
+ * student evaluated under that form (shown in the detail view) and is Done
+ * only when all of them are Done. Grouping by form keeps the detail's
+ * session -> form lookup honest — a merged row always loads the form its
+ * facilities actually ran. Teacher rows pass through untouched.
  */
 function groupFacilityRows(rows: EvaluationResultRow[]): EvaluationResultRow[] {
   const merged = new Map<string, EvaluationResultRow>();
@@ -26,7 +29,7 @@ function groupFacilityRows(rows: EvaluationResultRow[]): EvaluationResultRow[] {
       ordered.push(row);
       continue;
     }
-    const key = `${row.studentId}|${row.schoolYear}|${row.semester}`;
+    const key = `${row.studentId}|${row.schoolYear}|${row.semester}|${row.formTitle}`;
     let group = merged.get(key);
     if (!group) {
       group = { ...row, facilities: [] };
@@ -78,6 +81,7 @@ const EMPTY_FILTERS: EvaluationTrackingFiltersState = {
 
 export function TrackEvaluation() {
   const [filters, setFilters] = useState<EvaluationTrackingFiltersState>(EMPTY_FILTERS);
+  const [selectedRow, setSelectedRow] = useState<EvaluationResultRow | null>(null);
   const rowsQuery = useTrackingRows(filters);
   const optionsQuery = useTrackingOptions();
 
@@ -104,6 +108,20 @@ export function TrackEvaluation() {
     setFilters((prev) => ({ ...prev, [key]: value }));
   }
 
+  // A student's detail replaces the list; its filters/list state survives
+  // because this component stays mounted. Keyed by row so the detail's
+  // period and picks reset per student.
+  if (selectedRow) {
+    return (
+      <StudentEvaluationDetail
+        key={selectedRow.id}
+        row={selectedRow}
+        schoolYears={optionsQuery.data?.schoolYears ?? []}
+        onBack={() => setSelectedRow(null)}
+      />
+    );
+  }
+
   return (
     <div className="flex flex-col gap-6">
       <EvaluationTrackingFilters
@@ -122,6 +140,7 @@ export function TrackEvaluation() {
           rows={filteredRows}
           isLoading={rowsQuery.isLoading}
           schoolYears={optionsQuery.data?.schoolYears ?? []}
+          onView={setSelectedRow}
         />
       )}
     </div>
