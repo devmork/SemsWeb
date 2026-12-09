@@ -172,6 +172,14 @@ export function FormBuilder({ formId }: { formId?: number | undefined }) {
     if (!name) return setError("Enter a category name.");
     if (!Number.isFinite(rate) || rate <= 0 || rate > 100)
       return setError("Category weight must be between 1 and 100.");
+    if (totalRate >= 100)
+      return setError(
+        "100% is already allocated — remove or reduce a category first.",
+      );
+    if (totalRate + rate > 100)
+      return setError(
+        `Weights would exceed 100% — only ${100 - totalRate}% remains.`,
+      );
     if (
       draft.categories.some((c) => c.name.toLowerCase() === name.toLowerCase())
     )
@@ -614,6 +622,7 @@ export function FormBuilder({ formId }: { formId?: number | undefined }) {
               aria-label="New category name"
               value={newCategory}
               placeholder="Category name"
+              disabled={totalRate >= 100}
               className="min-w-0 flex-1"
               onChange={(e) => setNewCategory(e.target.value)}
               onKeyDown={(e) => {
@@ -630,6 +639,7 @@ export function FormBuilder({ formId }: { formId?: number | undefined }) {
               max={100}
               value={newRate}
               placeholder="Weight (%)"
+              disabled={totalRate >= 100}
               className="min-w-0 flex-1"
               onChange={(e) => setNewRate(e.target.value)}
               onKeyDown={(e) => {
@@ -642,10 +652,17 @@ export function FormBuilder({ formId }: { formId?: number | undefined }) {
             <Button
               type="button"
               className="w-full shrink-0"
-              disabled={!newCategory.trim() || !newRate.trim()}
+              disabled={
+                !newCategory.trim() || !newRate.trim() || totalRate >= 100
+              }
               onClick={addCategory}>
               <IconPlus aria-hidden="true" /> Add
             </Button>
+            {totalRate >= 100 && (
+              <p className="text-center text-xs text-muted-foreground">
+                100% allocated — remove or reduce a category to add another.
+              </p>
+            )}
           </div>
         </section>
 
