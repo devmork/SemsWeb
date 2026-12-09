@@ -15,7 +15,10 @@ import type {
   StudentEvaluationData,
   StudentEvaluationTarget,
 } from "../types";
-import { categoryStats, matchesPeriod } from "../studentEvaluation";
+import {
+  categoryStats,
+  matchesPeriod,
+} from "../hooks/useStudentEvaluation";
 
 export function SectionTitle({
   children,

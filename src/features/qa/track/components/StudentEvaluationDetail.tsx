@@ -1,29 +1,15 @@
 import { useState } from "react";
 import { IconArrowLeft } from "@tabler/icons-react";
 import { Button } from "@/components/ui/button";
-import {
-  useFormCategories,
-  useFormQuestionsForCategories,
-} from "@/features/qa/forms";
-import { useSession } from "@/features/qa/sessions";
-import {
-  EVALUATION_TYPE_LABELS,
-  type EvaluationResultRow,
-} from "@/features/qa/reports";
-import type { StudentEvaluationData } from "../types";
-import { CARD_CLASS, matchesPeriod } from "../studentEvaluation";
+import type { EvaluationResultRow } from "@/features/qa/reports";
+import { CARD_CLASS } from "../constants";
+import { matchesPeriod, useStudentEvaluation } from "../hooks/useStudentEvaluation";
 import {
   CategoryPicker,
   ReadOnlyStars,
   SectionTitle,
   TeachersCard,
 } from "./StudentEvaluationParts";
-
-/** Row id is the composite "{StudentIdNumber}:{SessionId}". */
-function sessionIdOf(row: EvaluationResultRow): number {
-  const parsed = Number(row.id.split(":")[1] ?? "");
-  return Number.isFinite(parsed) && parsed > 0 ? parsed : 0;
-}
 
 /**
  * Per-student evaluation detail in the form-builder card layout: the
@@ -43,54 +29,9 @@ export function StudentEvaluationDetail({
   schoolYears: string[];
   onBack: () => void;
 }) {
-  const sessionQuery = useSession(sessionIdOf(row));
-  const formId = sessionQuery.data?.formId ?? 0;
-  const categoriesQuery = useFormCategories(formId);
-  const serverCategories = categoriesQuery.data ?? [];
-  const questionResults = useFormQuestionsForCategories(
-    formId,
-    serverCategories,
-  );
-  const questionsReady = questionResults.every((result) => !result.isPending);
+  const { data, isLoading, isError } = useStudentEvaluation(row, schoolYears);
 
   const isFacility = row.evaluationType === "facility";
-  const data: StudentEvaluationData = {
-    studentId: row.studentId,
-    studentName: row.studentName,
-    formTitle: sessionQuery.data?.formTitle ?? row.formTitle,
-    evaluationType: EVALUATION_TYPE_LABELS[row.evaluationType],
-    schoolYear: row.schoolYear,
-    schoolYears: [...new Set([row.schoolYear, ...schoolYears])].filter(
-      Boolean,
-    ),
-    semester: row.semester,
-    categories: serverCategories.map((category, index) => ({
-      categoryId: category.formCategoryId,
-      name: category.formCategoryName,
-      weight: category.formCategoryRate,
-      questions: (questionResults[index]?.data ?? []).map((question) => ({
-        questionId: question.formQuestionId,
-        text: question.formQuestionName,
-      })),
-    })),
-    targets: isFacility
-      ? (row.facilities ?? []).map((facility, index) => ({
-          targetId: facility.facilityId ?? -(index + 1),
-          name: facility.facilityName,
-          subtitle: "Facility",
-          status: facility.status,
-          submittedAt: facility.submittedAt ?? null,
-          answers: {},
-        }))
-      : (row.teachers ?? []).map((teacher) => ({
-          targetId: teacher.teacherId,
-          name: teacher.teacherName,
-          subtitle: "",
-          status: teacher.status,
-          submittedAt: teacher.submittedAt ?? null,
-          answers: {},
-        })),
-  };
 
   const [schoolYear, setSchoolYear] = useState(data.schoolYear);
   const [semester, setSemester] = useState(data.semester);
@@ -100,13 +41,6 @@ export function StudentEvaluationDetail({
   const [categoryId, setCategoryId] = useState<number | undefined>(
     data.categories[0]?.categoryId,
   );
-
-  const isLoading =
-    sessionQuery.isPending || categoriesQuery.isPending || !questionsReady;
-  const isError =
-    sessionQuery.isError ||
-    categoriesQuery.isError ||
-    questionResults.some((result) => result.isError);
 
   const periodMatches = matchesPeriod(data, schoolYear, semester);
   const target = periodMatches
@@ -139,16 +73,16 @@ export function StudentEvaluationDetail({
         </div>
       </header>
 
-      {isLoading ? (
-        <p className="rounded-xl border border-border bg-card px-4 py-10 text-center text-sm text-muted-foreground shadow-sm">
-          Loading this student&apos;s evaluation form…
-        </p>
-      ) : isError ? (
+      {isError ? (
         <p
           role="alert"
           className="rounded-xl border border-destructive/30 bg-destructive/5 p-4 text-sm text-destructive">
           Couldn&apos;t load this student&apos;s evaluation form. Check your
           connection and try again.
+        </p>
+      ) : isLoading ? (
+        <p className="rounded-xl border border-border bg-card px-4 py-10 text-center text-sm text-muted-foreground shadow-sm">
+          Loading this student&apos;s evaluation form…
         </p>
       ) : !category ? (
         <p className="rounded-xl border border-border bg-card px-4 py-10 text-center text-sm text-muted-foreground shadow-sm">
