@@ -14,6 +14,8 @@ interface EvaluationResultsTableProps {
   isLoading: boolean;
   /** Real school years for the View dialog's period filter. */
   schoolYears: string[];
+  /** When given, View hands the row to the caller instead of opening the dialog. */
+  onView?: (row: EvaluationResultRow) => void;
 }
 
 export function StatusPill({ status }: { status: EvaluationStatus }) {
@@ -59,6 +61,7 @@ export function EvaluationResultsTable({
   rows,
   isLoading,
   schoolYears,
+  onView,
 }: EvaluationResultsTableProps) {
   const [viewRow, setViewRow] = useState<EvaluationResultRow | null>(null);
 
@@ -115,7 +118,9 @@ export function EvaluationResultsTable({
                       variant="ghost"
                       size="sm"
                       aria-label={`View evaluations for ${row.studentName}`}
-                      onClick={() => setViewRow(row)}>
+                      onClick={() =>
+                        onView ? onView(row) : setViewRow(row)
+                      }>
                       <IconEye /> View
                     </Button>
                   </div>

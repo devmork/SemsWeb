@@ -5,6 +5,7 @@ import {
   type EvaluationResultRow,
 } from "@/features/qa/reports";
 import { EvaluationTrackingFilters } from "./EvaluationTrackingFilters";
+import { StudentEvaluationDetail } from "./StudentEvaluationDetail";
 import { useTrackingOptions, useTrackingRows } from "../hooks/useTracking";
 import { ALL } from "../constants";
 import type { EvaluationTrackingFiltersState } from "../types";
@@ -78,6 +79,7 @@ const EMPTY_FILTERS: EvaluationTrackingFiltersState = {
 
 export function TrackEvaluation() {
   const [filters, setFilters] = useState<EvaluationTrackingFiltersState>(EMPTY_FILTERS);
+  const [selectedRow, setSelectedRow] = useState<EvaluationResultRow | null>(null);
   const rowsQuery = useTrackingRows(filters);
   const optionsQuery = useTrackingOptions();
 
@@ -104,6 +106,20 @@ export function TrackEvaluation() {
     setFilters((prev) => ({ ...prev, [key]: value }));
   }
 
+  // A student's detail replaces the list; its filters/list state survives
+  // because this component stays mounted. Keyed by row so the detail's
+  // period and picks reset per student.
+  if (selectedRow) {
+    return (
+      <StudentEvaluationDetail
+        key={selectedRow.id}
+        row={selectedRow}
+        schoolYears={optionsQuery.data?.schoolYears ?? []}
+        onBack={() => setSelectedRow(null)}
+      />
+    );
+  }
+
   return (
     <div className="flex flex-col gap-6">
       <EvaluationTrackingFilters
@@ -122,6 +138,7 @@ export function TrackEvaluation() {
           rows={filteredRows}
           isLoading={rowsQuery.isLoading}
           schoolYears={optionsQuery.data?.schoolYears ?? []}
+          onView={setSelectedRow}
         />
       )}
     </div>
