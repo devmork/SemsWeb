@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -22,9 +22,18 @@ interface EvaluationTypeDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   evaluationType?: EvaluationType | null;
+  /** All existing types, used to flag a duplicate name before submit. */
+  existingTypes?: EvaluationType[];
   onSubmit: (input: CreateEvaluationTypeInput) => void;
   isPending?: boolean;
   submitError?: string | null;
+}
+
+const DUPLICATE_NAME_MESSAGE =
+  "An evaluation type with this name already exists.";
+
+function normalizeName(value: string): string {
+  return value.trim().toLowerCase();
 }
 
 interface FormValues {
@@ -35,6 +44,7 @@ export function EvaluationTypeDialog({
   open,
   onOpenChange,
   evaluationType = null,
+  existingTypes = [],
   onSubmit,
   isPending = false,
   submitError = null,
@@ -45,10 +55,28 @@ export function EvaluationTypeDialog({
     register,
     handleSubmit,
     reset,
+    control,
     formState: { errors },
   } = useForm<FormValues>({
     defaultValues: { evaluationTypeName: "" },
   });
+
+  const watchedName =
+    useWatch({ control, name: "evaluationTypeName" }) ?? "";
+  const isDuplicateName =
+    watchedName.trim() !== "" &&
+    existingTypes.some(
+      (type) =>
+        type.evaluationTypeId !== evaluationType?.evaluationTypeId &&
+        normalizeName(type.evaluationTypeName) ===
+          normalizeName(watchedName),
+    );
+  const isNameTaken = (value: string): boolean =>
+    existingTypes.some(
+      (type) =>
+        type.evaluationTypeId !== evaluationType?.evaluationTypeId &&
+        normalizeName(type.evaluationTypeName) === normalizeName(value),
+    );
 
   useEffect(() => {
     if (open) {
@@ -77,7 +105,8 @@ export function EvaluationTypeDialog({
         </DialogHeader>
         <form onSubmit={handleSubmit(onFormSubmit)} noValidate>
           <FieldGroup>
-            <Field data-invalid={!!errors.evaluationTypeName}>
+            <Field
+              data-invalid={!!errors.evaluationTypeName || isDuplicateName}>
               <FieldLabel htmlFor="evaluation-type-name">Name</FieldLabel>
               <Input
                 id="evaluation-type-name"
@@ -90,11 +119,19 @@ export function EvaluationTypeDialog({
                     value: 100,
                     message: "Name must be at most 100 characters",
                   },
-                  validate: (value) =>
-                    value.trim().length > 0 || "Name is required",
+                  validate: (value) => {
+                    if (value.trim().length === 0) return "Name is required";
+                    if (isNameTaken(value)) return DUPLICATE_NAME_MESSAGE;
+                    return true;
+                  },
                 })}
               />
               <FieldError errors={[errors.evaluationTypeName]} />
+              {isDuplicateName && !errors.evaluationTypeName ? (
+                <p role="alert" className="text-sm text-destructive">
+                  {DUPLICATE_NAME_MESSAGE}
+                </p>
+              ) : null}
             </Field>
           </FieldGroup>
           {submitError ? (
@@ -110,7 +147,7 @@ export function EvaluationTypeDialog({
               disabled={isPending}>
               Cancel
             </Button>
-            <Button type="submit" disabled={isPending}>
+            <Button type="submit" disabled={isPending || isDuplicateName}>
               {isPending
                 ? isEdit
                   ? "Saving…"
