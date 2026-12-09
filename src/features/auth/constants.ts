@@ -19,6 +19,12 @@ export const LOGIN_ERROR_MESSAGES: Record<string, string> = {
     "Your sign-in link expired or was already used. Please sign in again.",
 };
 
+/** Dialog shown for the `student_account_not_found` Google sign-in rejection. */
+export const STUDENT_ACCOUNT_NOT_FOUND_DIALOG = {
+  title: "No account with this email exists.",
+  description: "Ask an administrator to create your account.",
+} as const;
+
 /** Messages for password sign-in rejections from `POST /api/auth/login`. */
 export const PASSWORD_SIGNIN_ERROR_MESSAGES: Record<
   PasswordLoginErrorCode,
