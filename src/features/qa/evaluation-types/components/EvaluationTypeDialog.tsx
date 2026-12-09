@@ -24,6 +24,8 @@ interface EvaluationTypeDialogProps {
   evaluationType?: EvaluationType | null;
   /** All existing types, used to flag a duplicate name before submit. */
   existingTypes?: EvaluationType[];
+  /** True while `existingTypes` is still loading; submit stays blocked. */
+  isExistingTypesLoading?: boolean;
   onSubmit: (input: CreateEvaluationTypeInput) => void;
   isPending?: boolean;
   submitError?: string | null;
@@ -45,6 +47,7 @@ export function EvaluationTypeDialog({
   onOpenChange,
   evaluationType = null,
   existingTypes = [],
+  isExistingTypesLoading = false,
   onSubmit,
   isPending = false,
   submitError = null,
@@ -63,20 +66,14 @@ export function EvaluationTypeDialog({
 
   const watchedName =
     useWatch({ control, name: "evaluationTypeName" }) ?? "";
-  const isDuplicateName =
-    watchedName.trim() !== "" &&
-    existingTypes.some(
-      (type) =>
-        type.evaluationTypeId !== evaluationType?.evaluationTypeId &&
-        normalizeName(type.evaluationTypeName) ===
-          normalizeName(watchedName),
-    );
   const isNameTaken = (value: string): boolean =>
     existingTypes.some(
       (type) =>
         type.evaluationTypeId !== evaluationType?.evaluationTypeId &&
         normalizeName(type.evaluationTypeName) === normalizeName(value),
     );
+  const isDuplicateName =
+    watchedName.trim() !== "" && isNameTaken(watchedName);
 
   useEffect(() => {
     if (open) {
@@ -87,6 +84,8 @@ export function EvaluationTypeDialog({
   }, [open, evaluationType, reset]);
 
   const onFormSubmit = (values: FormValues) => {
+    if (isExistingTypesLoading || isNameTaken(values.evaluationTypeName))
+      return;
     onSubmit({ evaluationTypeName: values.evaluationTypeName.trim() });
   };
 
@@ -147,7 +146,11 @@ export function EvaluationTypeDialog({
               disabled={isPending}>
               Cancel
             </Button>
-            <Button type="submit" disabled={isPending || isDuplicateName}>
+            <Button
+              type="submit"
+              disabled={
+                isPending || isDuplicateName || isExistingTypesLoading
+              }>
               {isPending
                 ? isEdit
                   ? "Saving…"

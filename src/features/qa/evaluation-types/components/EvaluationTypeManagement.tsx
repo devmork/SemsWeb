@@ -98,12 +98,15 @@ export function EvaluationTypeManagement() {
   const types = data?.data ?? [];
   const meta = data?.meta;
 
-  // Full (first-page) list for the dialog's duplicate-name flag; the
+  // First-page (100) list for the dialog's duplicate-name flag; the
   // paginated/search-filtered list above would miss names on other pages.
-  const { data: allTypesData } = useEvaluationTypes({
-    page: 1,
-    pageSize: 100,
-  });
+  // Evaluation types are few, and the backend error backstops any name
+  // beyond this page. Submit stays blocked while this query loads.
+  const { data: allTypesData, isPending: isExistingTypesLoading } =
+    useEvaluationTypes({
+      page: 1,
+      pageSize: 100,
+    });
   const existingTypes = allTypesData?.data ?? [];
 
   const {
@@ -281,6 +284,7 @@ export function EvaluationTypeManagement() {
         }}
         evaluationType={editing}
         existingTypes={existingTypes}
+        isExistingTypesLoading={isExistingTypesLoading}
         onSubmit={handleSubmit}
         isPending={isCreating || isUpdating}
         submitError={submitError}
