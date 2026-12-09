@@ -1,9 +1,72 @@
 import { useMemo, useState } from "react";
-import { EvaluationResultsTable } from "@/features/qa/reports";
+import {
+  EvaluationResultsTable,
+  type EvaluationFacilityStatus,
+  type EvaluationResultRow,
+} from "@/features/qa/reports";
 import { EvaluationTrackingFilters } from "./EvaluationTrackingFilters";
 import { useTrackingOptions, useTrackingRows } from "../hooks/useTracking";
 import { ALL } from "../constants";
 import type { EvaluationTrackingFiltersState } from "../types";
+
+/**
+ * Collapses facility rows to one row per student per period: the API
+ * returns a row per facility session, which would otherwise duplicate the
+ * student in the table. The merged row aggregates every facility the
+ * student evaluated (shown in the View dialog) and is Done only when all
+ * of them are Done. Teacher rows pass through untouched.
+ */
+function groupFacilityRows(rows: EvaluationResultRow[]): EvaluationResultRow[] {
+  const merged = new Map<string, EvaluationResultRow>();
+  const facilityMaps = new Map<string, Map<string, EvaluationFacilityStatus>>();
+  const ordered: EvaluationResultRow[] = [];
+
+  for (const row of rows) {
+    if (row.evaluationType !== "facility") {
+      ordered.push(row);
+      continue;
+    }
+    const key = `${row.studentId}|${row.schoolYear}|${row.semester}`;
+    let group = merged.get(key);
+    if (!group) {
+      group = { ...row, facilities: [] };
+      merged.set(key, group);
+      facilityMaps.set(key, new Map());
+      ordered.push(group);
+    }
+    const byFacility = facilityMaps.get(key)!;
+    const entry: EvaluationFacilityStatus = {
+      facilityName: row.facilityName || row.formTitle || "Facility",
+      status: row.status,
+      submittedAt: row.submittedAt,
+    };
+    const existing = byFacility.get(entry.facilityName);
+    if (
+      !existing ||
+      (existing.status === "pending" && entry.status === "done") ||
+      (existing.status === entry.status &&
+        Date.parse(entry.submittedAt ?? "") >
+          Date.parse(existing.submittedAt ?? ""))
+    ) {
+      byFacility.set(entry.facilityName, entry);
+    }
+  }
+
+  for (const [key, group] of merged) {
+    const facilities = [...facilityMaps.get(key)!.values()];
+    group.facilities = facilities;
+    group.status = facilities.every((f) => f.status === "done")
+      ? "done"
+      : "pending";
+    const latest = facilities
+      .map((f) => f.submittedAt)
+      .filter((value): value is string => value !== null && value !== undefined)
+      .sort((a, b) => Date.parse(b) - Date.parse(a))[0];
+    group.submittedAt = latest ?? group.submittedAt;
+  }
+
+  return ordered;
+}
 
 const EMPTY_FILTERS: EvaluationTrackingFiltersState = {
   evaluationType: ALL,
@@ -20,17 +83,19 @@ export function TrackEvaluation() {
 
   const rows = useMemo(() => rowsQuery.data ?? [], [rowsQuery.data]);
 
+  const groupedRows = useMemo(() => groupFacilityRows(rows), [rows]);
+
   // The student search filters the loaded rows client-side; every other axis
   // is a server-side query parameter.
   const filteredRows = useMemo(() => {
     const q = filters.search.trim().toLowerCase();
-    if (!q) return rows;
-    return rows.filter(
+    if (!q) return groupedRows;
+    return groupedRows.filter(
       (row) =>
         row.studentId.toLowerCase().includes(q) ||
         row.studentName.toLowerCase().includes(q),
     );
-  }, [rows, filters.search]);
+  }, [groupedRows, filters.search]);
 
   function setFilter<K extends keyof EvaluationTrackingFiltersState>(
     key: K,
@@ -41,13 +106,6 @@ export function TrackEvaluation() {
 
   return (
     <div className="flex flex-col gap-6">
-      <header className="space-y-1">
-        <h1 className="text-2xl font-semibold tracking-tight text-foreground">Track Evaluation</h1>
-        <p className="text-sm text-muted-foreground">
-          Track which students have not evaluated yet.
-        </p>
-      </header>
-
       <EvaluationTrackingFilters
         filters={filters}
         onChange={setFilter}

@@ -1,6 +1,7 @@
 import { useMemo, useState, type ReactNode } from "react";
-import { IconEye, IconInbox } from "@tabler/icons-react";
+import { IconEye, IconInbox, IconSearch } from "@tabler/icons-react";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
@@ -32,19 +33,8 @@ function formatRating(rating: number | null): string {
   return rating === null ? "—" : rating.toFixed(2);
 }
 
-function FilterField({
-  label,
-  children,
-}: {
-  label: string;
-  children: ReactNode;
-}) {
-  return (
-    <div className="flex flex-col gap-2">
-      <span className="text-sm font-medium text-foreground">{label}</span>
-      {children}
-    </div>
-  );
+function FilterField({ children }: { children: ReactNode }) {
+  return <div>{children}</div>;
 }
 
 export function EvaluationReports() {
@@ -58,6 +48,7 @@ export function EvaluationReports() {
   const [pickedSchoolYear, setPickedSchoolYear] = useState<string | null>(null);
   const [pickedTerm, setPickedTerm] = useState<number | null>(null);
   const [selected, setSelected] = useState<SelectedReport | null>(null);
+  const [search, setSearch] = useState("");
 
   const { data: pagedSessions } = useSessions({ page: 1, pageSize: 100 });
   const sessions = useMemo(
@@ -98,6 +89,29 @@ export function EvaluationReports() {
   );
   const active = kind === "teacher" ? teacherReports : facilityReports;
 
+  const trimmedSearch = search.trim().toLowerCase();
+  const teacherRows = useMemo(
+    () =>
+      (teacherReports.data ?? []).filter(
+        (row) =>
+          !trimmedSearch ||
+          row.teacherName.toLowerCase().includes(trimmedSearch) ||
+          String(row.teacherId).toLowerCase().includes(trimmedSearch),
+      ),
+    [teacherReports.data, trimmedSearch],
+  );
+  const facilityRows = useMemo(
+    () =>
+      (facilityReports.data ?? []).filter(
+        (row) =>
+          !trimmedSearch ||
+          row.facilityName.toLowerCase().includes(trimmedSearch) ||
+          String(row.facilityId).toLowerCase().includes(trimmedSearch),
+      ),
+    [facilityReports.data, trimmedSearch],
+  );
+  const activeRows = kind === "teacher" ? teacherRows : facilityRows;
+
   if (selected) {
     return (
       <EvaluationReportDetail
@@ -112,29 +126,21 @@ export function EvaluationReports() {
 
   return (
     <div className="flex flex-col gap-6">
-      <header className="space-y-1">
-        <h1 className="text-2xl font-semibold tracking-tight text-foreground">
-          Evaluation Reports
-        </h1>
-        <p className="text-sm text-muted-foreground">
-          {kind === "teacher"
-            ? "Average rating and remarks per teacher, with per-category and per-question breakdowns."
-            : "Average rating and remarks per facility, with per-category and per-question breakdowns."}
-        </p>
-      </header>
-
       <Card>
         <CardHeader>
           <CardTitle>Filter Details</CardTitle>
         </CardHeader>
         <CardContent>
           <div className="grid gap-4 md:grid-cols-3">
-            <FilterField label="Evaluation Type">
+            <FilterField>
               <Select
                 value={evaluationTypeLabel}
-                onValueChange={(v) => setEvaluationTypeLabel(v ?? EVALUATION_TYPE_LABELS.teacher)}>
-                <SelectTrigger className="w-full">
-                  <SelectValue placeholder="All types" />
+                onValueChange={(v) => {
+                  setEvaluationTypeLabel(v ?? EVALUATION_TYPE_LABELS.teacher);
+                  setSearch("");
+                }}>
+                <SelectTrigger aria-label="Filter by evaluation type" className="w-full">
+                  <SelectValue placeholder="Evaluation Type" />
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value={EVALUATION_TYPE_LABELS.teacher}>
@@ -147,12 +153,12 @@ export function EvaluationReports() {
               </Select>
             </FilterField>
 
-            <FilterField label="School Year">
+            <FilterField>
               <Select
                 value={schoolYear || null}
                 onValueChange={(v) => setPickedSchoolYear(v ?? null)}
                 disabled={schoolYears.length === 0}>
-                <SelectTrigger className="w-full">
+                <SelectTrigger aria-label="Filter by school year" className="w-full">
                   <SelectValue
                     placeholder={
                       schoolYears.length === 0
@@ -176,13 +182,13 @@ export function EvaluationReports() {
               </Select>
             </FilterField>
 
-            <FilterField label="Term">
+            <FilterField>
               <Select
                 value={String(term)}
                 onValueChange={(v) =>
                   setPickedTerm(v ? Number(v) : null)
                 }>
-                <SelectTrigger className="w-full">
+                <SelectTrigger aria-label="Filter by term" className="w-full">
                   <SelectValue>
                     {(value) =>
                       SEMESTERS.find((s) => String(s.value) === String(value))
@@ -200,6 +206,27 @@ export function EvaluationReports() {
               </Select>
             </FilterField>
           </div>
+
+          <div className="relative mt-4">
+            <IconSearch
+              className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
+              aria-hidden
+            />
+            <Input
+              type="search"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder={
+                kind === "teacher"
+                  ? "Search teacher name or ID..."
+                  : "Search facility name..."
+              }
+              aria-label={
+                kind === "teacher" ? "Search teachers" : "Search facilities"
+              }
+              className="pl-9"
+            />
+          </div>
         </CardContent>
       </Card>
 
@@ -216,34 +243,29 @@ export function EvaluationReports() {
             <Skeleton key={i} className="h-12 w-full" />
           ))}
         </div>
-      ) : (active.data ?? []).length === 0 ? (
+      ) : activeRows.length === 0 ? (
         <div className="flex flex-col items-center justify-center gap-3 rounded-xl border border-border bg-card px-6 py-16 text-center shadow-sm">
           <div className="flex size-12 items-center justify-center rounded-full bg-muted text-muted-foreground">
             <IconInbox className="size-5" />
           </div>
           <div className="space-y-1">
             <p className="text-base font-semibold text-foreground">
-              No reports for this period
+              {trimmedSearch ? "No matching reports" : "No reports for this period"}
             </p>
             <p className="text-sm text-muted-foreground">
-              Results appear here once evaluations are submitted for the
-              selected school year and term.
+              {trimmedSearch
+                ? "Try a different search term."
+                : "Results appear here once evaluations are submitted for the selected school year and term."}
             </p>
           </div>
         </div>
       ) : kind === "teacher" ? (
         <ResponsiveTable
           ariaLabel="Teacher evaluation reports"
-          minWidth="820px"
-          items={teacherReports.data ?? []}
+          minWidth="700px"
+          items={teacherRows}
           rowKey={(row) => row.teacherId}
           columns={[
-            {
-              header: "Teacher ID",
-              cell: (row) => (
-                <span className="font-medium text-foreground">{row.teacherId}</span>
-              ),
-            },
             {
               header: "Teacher Name",
               primary: true,
@@ -291,7 +313,7 @@ export function EvaluationReports() {
         <ResponsiveTable
           ariaLabel="Facility evaluation reports"
           minWidth="700px"
-          items={facilityReports.data ?? []}
+          items={facilityRows}
           rowKey={(row) => row.facilityId}
           columns={[
             {

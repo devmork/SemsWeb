@@ -61,7 +61,7 @@ export const EVALUATION_TYPE_VALUES: Record<string, EvaluationKind> = Object.fro
 );
 
 export const STATUS_OPTIONS: FilterOption[] = [
-  { value: ALL, label: "All statuses" },
+  { value: ALL, label: "All Status" },
   { value: "done", label: "Done" },
   { value: "pending", label: "Pending" },
 ];

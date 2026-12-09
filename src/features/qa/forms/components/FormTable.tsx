@@ -9,11 +9,10 @@ interface FormTableProps {
   forms: Form[];
   onEdit?: (form: Form) => void;
   onDelete?: (form: Form) => void;
-  onManageContent?: (form: Form) => void;
   pagination?: ReactNode;
 }
 
-export function FormTable({ forms, onEdit, onDelete, onManageContent, pagination }: FormTableProps) {
+export function FormTable({ forms, onEdit, onDelete, pagination }: FormTableProps) {
   return (
     <ResponsiveTable
       ariaLabel="Evaluation forms"
@@ -44,14 +43,6 @@ export function FormTable({ forms, onEdit, onDelete, onManageContent, pagination
       ]}
       actions={(form) => (
         <>
-          <Button
-            variant="ghost"
-            size="sm"
-            className="text-xs"
-            aria-label={`Manage content for ${form.title}`}
-            onClick={() => onManageContent?.(form)}>
-            Content
-          </Button>
           <Button
             variant="ghost"
             size="icon-sm"

@@ -29,7 +29,7 @@ export function SessionTable({
   return (
     <ResponsiveTable
       ariaLabel="Evaluation sessions"
-      minWidth="960px"
+      minWidth="1080px"
       items={sessions}
       rowKey={(session) => session.id}
       pagination={pagination}
@@ -40,6 +40,14 @@ export function SessionTable({
           cell: (session) => (
             <span className="font-medium text-foreground">
               {session.formTitle ?? "Untitled form"}
+            </span>
+          ),
+        },
+        {
+          header: "Evaluation Type",
+          cell: (session) => (
+            <span className="text-muted-foreground">
+              {session.evaluationTypeName ?? "—"}
             </span>
           ),
         },

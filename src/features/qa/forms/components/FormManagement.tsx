@@ -2,7 +2,15 @@ import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
+import { IconPlus, IconSearch } from "@tabler/icons-react";
 import { TablePagination } from "@/shared/components/TablePagination";
 import { DEFAULT_PAGE_SIZE } from "@/shared/types/pagination";
 import { useEvaluationTypes } from "@/features/qa/evaluation-types";
@@ -10,13 +18,32 @@ import { useDeleteForm, useForms } from "../hooks/useForms";
 import type { Form } from "../types";
 import { FormTable } from "./FormTable";
 
-/** Forms list page: server-backed table with search, create entry, and inline delete confirmation. */
+/** Sentinel for "no constraint" — Radix Select rejects an empty-string value. */
+const ALL = "all";
+
+/** `GET /api/forms` has no type/status params, so a filter fetches one wide
+ * page and narrows it client-side (paginated locally while active). */
+const FILTER_FETCH_SIZE = 500;
+
+/** Status filter values are sentinels; labels render inside the trigger,
+ * so the raw value (e.g. "active") never reaches the UI. */
+const STATUS_OPTIONS = [
+  { value: ALL, label: "All Status" },
+  { value: "active", label: "Active" },
+  { value: "draft", label: "Draft" },
+];
+
+/** Forms list page: server-backed table with search, filters, create entry, and inline delete confirmation. */
 export function FormManagement() {
   const navigate = useNavigate();
   const [query, setQuery] = useState("");
   const [debouncedQuery, setDebouncedQuery] = useState("");
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE);
+  const [typeFilter, setTypeFilter] = useState(ALL);
+  const [statusFilter, setStatusFilter] = useState(ALL);
+
+  const clientFiltering = typeFilter !== ALL || statusFilter !== ALL;
 
   useEffect(() => {
     const timer = setTimeout(() => setDebouncedQuery(query.trim()), 300);
@@ -25,10 +52,11 @@ export function FormManagement() {
 
   const formsQuery = useForms({
     search: debouncedQuery || undefined,
-    page,
-    pageSize,
+    page: clientFiltering ? 1 : page,
+    pageSize: clientFiltering ? FILTER_FETCH_SIZE : pageSize,
   });
-  // Fetch enough evaluation types to resolve names for the visible forms.
+  // One fetch serves both the Evaluation Type filter options and the names
+  // shown in the table for the visible forms.
   const typesQuery = useEvaluationTypes({ page: 1, pageSize: 100 });
   const deleteForm = useDeleteForm();
   const [pendingDelete, setPendingDelete] = useState<Form | null>(null);
@@ -44,32 +72,84 @@ export function FormManagement() {
     [typesQuery.data],
   );
 
-  const rows = useMemo(() => {
+  const matchedForms = useMemo(() => {
     const forms = formsQuery.data?.data ?? [];
-    return forms.map((form) => ({
-      ...form,
-      evaluationTypeName: typeNames.get(form.evaluationTypeId) ?? "—",
-    }));
-  }, [formsQuery.data, typeNames]);
-  const meta = formsQuery.data?.meta;
+    return forms
+      .map((form) => ({
+        ...form,
+        evaluationTypeName: typeNames.get(form.evaluationTypeId) ?? "—",
+      }))
+      .filter((form) => {
+        if (typeFilter !== ALL && String(form.evaluationTypeId) !== typeFilter) {
+          return false;
+        }
+        if (statusFilter !== ALL) {
+          const isActive = form.status === 1;
+          if ((statusFilter === "active") !== isActive) return false;
+        }
+        return true;
+      });
+  }, [formsQuery.data, typeNames, typeFilter, statusFilter]);
+
+  // Filters run client-side, so the visible slice paginates locally.
+  const rows = useMemo(
+    () =>
+      clientFiltering
+        ? matchedForms.slice((page - 1) * pageSize, page * pageSize)
+        : matchedForms,
+    [matchedForms, clientFiltering, page, pageSize],
+  );
+
+  const meta = useMemo(() => {
+    if (!clientFiltering) return formsQuery.data?.meta;
+    const total = matchedForms.length;
+    return {
+      total,
+      page,
+      pageSize,
+      totalPages: Math.max(1, Math.ceil(total / pageSize)),
+    };
+  }, [formsQuery.data, clientFiltering, matchedForms, page, pageSize]);
 
   const openForm = (form: Form) =>
     navigate({ to: "/qa/forms/$formId", params: { formId: String(form.formId) } });
 
+  const typeOptions = useMemo(
+    () =>
+      (typesQuery.data?.data ?? []).map((type) => ({
+        value: String(type.evaluationTypeId),
+        label: type.evaluationTypeName,
+      })),
+    [typesQuery.data],
+  );
+
+  // The trigger shows just the option's name, never its numeric id
+  // (SelectValue would otherwise print the raw value).
+  const selectedTypeLabel =
+    typeOptions.find((option) => option.value === typeFilter)?.label ??
+    "All evaluation types";
+  const selectedStatusLabel =
+    STATUS_OPTIONS.find((option) => option.value === statusFilter)?.label ??
+    "All Status";
+
+  const onTypeChange = (value: string | null) => {
+    setTypeFilter(value || ALL);
+    setPage(1);
+  };
+  const onStatusChange = (value: string | null) => {
+    setStatusFilter(value || ALL);
+    setPage(1);
+  };
+
   return (
     <div className="flex flex-col gap-6">
-      <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-        <div className="space-y-1">
-          <h1 className="text-2xl font-semibold tracking-tight text-foreground">
-            Forms
-          </h1>
-          <p className="text-sm text-muted-foreground">
-            Choose an evaluation type, then create this form&apos;s own categories
-            and the questions under each one.
-          </p>
-        </div>
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-          <div className="relative w-full sm:w-64">
+      <header className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+        <div className="space-y-3 sm:max-w-md">
+          <div className="relative w-full sm:w-80">
+            <IconSearch
+              className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
+              aria-hidden
+            />
             <Input
               type="search"
               value={query}
@@ -79,11 +159,50 @@ export function FormManagement() {
               }}
               placeholder="Search forms..."
               aria-label="Search forms"
-              className="pl-3"
+              className="pl-9"
             />
           </div>
+        </div>
+        <div className="flex flex-wrap items-center gap-3">
+          <Select value={typeFilter} onValueChange={onTypeChange}>
+            <SelectTrigger aria-label="Filter by evaluation type" className="w-[220px]">
+              <SelectValue placeholder="Evaluation Type">
+                {() => (
+                  <span className="truncate font-medium text-foreground">
+                    {selectedTypeLabel}
+                  </span>
+                )}
+              </SelectValue>
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value={ALL}>All evaluation types</SelectItem>
+              {typeOptions.map((option) => (
+                <SelectItem key={option.value} value={option.value}>
+                  {option.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <Select value={statusFilter} onValueChange={onStatusChange}>
+            <SelectTrigger aria-label="Filter by status" className="w-[170px]">
+              <SelectValue placeholder="Status">
+                {() => (
+                  <span className="truncate font-medium text-foreground">
+                    {selectedStatusLabel}
+                  </span>
+                )}
+              </SelectValue>
+            </SelectTrigger>
+            <SelectContent>
+              {STATUS_OPTIONS.map((option) => (
+                <SelectItem key={option.value} value={option.value}>
+                  {option.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
           <Button onClick={() => navigate({ to: "/qa/forms/create" })}>
-            Add Form
+            <IconPlus /> Add Form
           </Button>
         </div>
       </header>
@@ -101,18 +220,17 @@ export function FormManagement() {
       ) : rows.length === 0 ? (
         <div className="flex flex-col items-center justify-center gap-2 rounded-xl border border-border bg-card py-16 text-center shadow-sm">
           <p className="text-sm font-medium">
-            {debouncedQuery ? "No matching forms" : "No form templates yet"}
+            {debouncedQuery || clientFiltering ? "No matching forms" : "No form templates yet"}
           </p>
           <p className="mt-1 text-sm text-muted-foreground">
-            {debouncedQuery
-              ? "Try a different search term."
+            {debouncedQuery || clientFiltering
+              ? "Try a different search term or clear the filters."
               : "Create one to add categories and questions inside it."}
           </p>
         </div>
       ) : (
         <FormTable
           forms={rows}
-          onManageContent={openForm}
           onEdit={openForm}
           onDelete={setPendingDelete}
           pagination={

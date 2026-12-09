@@ -43,15 +43,18 @@ type TrackingFacilityDto = {
   facilityId?: number | undefined;
   facilityName: string;
   status: EvaluationStatus;
+  /** Real submission time for this facility, when the API returns one. */
   submittedAtUtc?: string | null | undefined;
+  submittedAt?: string | null | undefined;
 };
 
 type TrackingTeacherDto = {
   teacherId: number;
   teacherName: string;
   status: EvaluationStatus;
-  /** Present only when the API returns a per-teacher timestamp. */
+  /** Real submission time for this teacher, when the API returns one. */
   submittedAtUtc?: string | null | undefined;
+  submittedAt?: string | null | undefined;
 };
 
 /** Raw options DTO from `GET /api/evaluation-tracking/options`. */
@@ -138,7 +141,13 @@ function toEvaluationResultRow(dto: TrackingRowDto): EvaluationResultRow {
               teacherId: teacher.teacherId,
               teacherName: teacher.teacherName,
               status: teacher.status,
-              submittedAt: formatSubmittedAt(teacher.submittedAtUtc ?? null),
+              // Prefer the teacher's own submittedAtUtc; done teachers fall
+              // back to the row's most-recent submission time.
+              submittedAt: formatSubmittedAt(
+                teacher.submittedAtUtc ??
+                  teacher.submittedAt ??
+                  (teacher.status === "done" ? dto.submittedAtUtc : null),
+              ),
             }),
           ),
         }
@@ -151,7 +160,9 @@ function toEvaluationResultRow(dto: TrackingRowDto): EvaluationResultRow {
               facilityId: facility.facilityId,
               facilityName: facility.facilityName,
               status: facility.status,
-              submittedAt: formatSubmittedAt(facility.submittedAtUtc ?? null),
+              submittedAt: formatSubmittedAt(
+                facility.submittedAtUtc ?? facility.submittedAt ?? null,
+              ),
             }),
           ),
         }

@@ -5,7 +5,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { ResponsiveTable } from "@/shared/components/ResponsiveTable";
 import { TablePagination } from "@/shared/components/TablePagination";
 import { DEFAULT_PAGE_SIZE } from "@/shared/types/pagination";
-import { IconEdit, IconTrash, IconPlus, IconTags } from "@tabler/icons-react";
+import { IconEdit, IconTrash, IconPlus, IconSearch, IconTags } from "@tabler/icons-react";
 import {
   useCreateEvaluationType,
   useDeleteEvaluationType,
@@ -159,38 +159,27 @@ export function EvaluationTypeManagement() {
 
   return (
     <div className="flex flex-col gap-6">
-      <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-        <div className="space-y-1">
-          <h1 className="text-2xl font-semibold tracking-tight text-foreground">
-            Evaluation Types
-          </h1>
-          <p className="text-sm text-muted-foreground">
-            Create and manage the types used to group evaluation categories and
-            questions.
-          </p>
+      <header className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="relative w-full sm:w-80">
+          <IconSearch
+            className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
+            aria-hidden
+          />
+          <Input
+            type="search"
+            value={query}
+            onChange={(e) => {
+              setQuery(e.target.value);
+              setPage(1);
+            }}
+            placeholder="Search types..."
+            aria-label="Search evaluation types"
+            className="pl-9"
+          />
         </div>
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-          <div className="relative w-full sm:w-64">
-            <IconTags
-              className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground max-[320px]:hidden"
-              aria-hidden
-            />
-            <Input
-              type="search"
-              value={query}
-              onChange={(e) => {
-                setQuery(e.target.value);
-                setPage(1);
-              }}
-              placeholder="Search types..."
-              aria-label="Search evaluation types"
-              className="pl-9 max-[320px]:pl-3"
-            />
-          </div>
-          <Button onClick={openCreate}>
-            <IconPlus /> Add Type
-          </Button>
-        </div>
+        <Button onClick={openCreate}>
+          <IconPlus /> Add Type
+        </Button>
       </header>
 
       {isPending ? (
@@ -209,7 +198,7 @@ export function EvaluationTypeManagement() {
       ) : types.length > 0 ? (
         <ResponsiveTable
           ariaLabel="Evaluation types"
-          minWidth="560px"
+          minWidth="420px"
           items={types}
           rowKey={(type) => type.evaluationTypeId}
           pagination={
@@ -225,12 +214,6 @@ export function EvaluationTypeManagement() {
             ) : undefined
           }
           columns={[
-            {
-              header: "ID",
-              mobileHidden: true,
-              className: "text-muted-foreground tabular-nums",
-              cell: (type) => type.evaluationTypeId,
-            },
             {
               header: "Name",
               primary: true,
