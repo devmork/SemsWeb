@@ -14,7 +14,9 @@ import { restoreSession } from "../guards";
 import { useQaInvitationValidation } from "../hooks/useQaInvitationValidation";
 import {
   acceptAuthRedirect,
+  acceptQaInvitation,
   fetchCurrentUser,
+  logout,
   startGoogleSignIn,
 } from "../services/authService";
 import { useAuthStore } from "../stores/auth.store";
@@ -29,6 +31,26 @@ function acceptErrorMessage(code: string, invitedEmail: string | null): string {
   return template.replace("{email}", invitedEmail ?? "the invited email");
 }
 
+/**
+ * Maps a failed session-accept call to a display message: the ProblemDetails
+ * `code` through `ACCEPT_ERROR_MESSAGES` when known, else its `title`, else
+ * the generic fallback. The invitation stays pending on any failure.
+ */
+function acceptFailureMessage(error: unknown, invitedEmail: string | null): string {
+  const data = (
+    error as
+      | { response?: { data?: { code?: unknown; title?: unknown } } }
+      | undefined
+  )?.response?.data;
+  if (typeof data?.code === "string" && data.code in ACCEPT_ERROR_MESSAGES) {
+    return acceptErrorMessage(data.code, invitedEmail);
+  }
+  if (typeof data?.title === "string" && data.title.trim()) {
+    return data.title;
+  }
+  return ACCEPT_ERROR_FALLBACK_MESSAGE;
+}
+
 export function AcceptQaInvitationCard({
   token,
   errorCode,
@@ -39,7 +61,10 @@ export function AcceptQaInvitationCard({
   const [isBootstrapping, setIsBootstrapping] = useState(true);
   const [exchangeFailed, setExchangeFailed] = useState(false);
   const [googleAccepted, setGoogleAccepted] = useState(false);
+  const [isAccepting, setIsAccepting] = useState(false);
+  const [acceptError, setAcceptError] = useState<string | null>(null);
   const didBootstrap = useRef(false);
+  const didAutoRestart = useRef(false);
 
   // On mount: redeem a post-Google `?code=` if present, then restore the
   // session. A just-exchanged code yields a fresh token, so refetch the user
@@ -92,6 +117,52 @@ export function AcceptQaInvitationCard({
   const status = validation.data?.status;
   const invitedEmail = validation.data?.email ?? null;
   const effectiveErrorCode = errorCode ?? (exchangeFailed ? "signin_expired" : undefined);
+
+  // #57: signed in with a different email than the invitation's — sign out
+  // and restart Google sign-in exactly once. Never auto-restart when an
+  // `error` param is present (callback bounce from a wrong-account Google
+  // attempt): that guard breaks the restart loop (§8.4 of the spec notes).
+  useEffect(() => {
+    if (didAutoRestart.current) return;
+    if (isBootstrapping || effectiveErrorCode || !token) return;
+    if (status !== "valid" || !user || !invitedEmail) return;
+    if (user.email.toLowerCase() === invitedEmail.toLowerCase()) return;
+
+    didAutoRestart.current = true;
+    void (async () => {
+      try {
+        await logout();
+      } finally {
+        startGoogleSignIn(
+          "/accept-qa-invitation?token=" + encodeURIComponent(token),
+        );
+      }
+    })();
+  }, [effectiveErrorCode, invitedEmail, isBootstrapping, status, token, user]);
+
+  // #57: accept from the current password session when its email matches the
+  // invitation. Success sequence: refresh the session (fresh role claims) →
+  // refetch the user → setUser → navigate to the QA home.
+  const handleAcceptInvitation = async () => {
+    if (!token || isAccepting) return;
+    setIsAccepting(true);
+    setAcceptError(null);
+    try {
+      await acceptQaInvitation(token);
+      await refreshSession();
+      const freshUser = await fetchCurrentUser();
+      if (!freshUser) {
+        setAcceptError(ACCEPT_ERROR_FALLBACK_MESSAGE);
+        return;
+      }
+      setUser(freshUser);
+      window.location.assign(homePathFor("qa"));
+    } catch (error) {
+      setAcceptError(acceptFailureMessage(error, invitedEmail));
+    } finally {
+      setIsAccepting(false);
+    }
+  };
 
   const continueWithGoogle = () => {
     if (!token) return;
@@ -179,14 +250,49 @@ export function AcceptQaInvitationCard({
         ) : null}
       </>
     );
+  } else if (
+    user &&
+    invitedEmail &&
+    user.email.toLowerCase() === invitedEmail.toLowerCase()
+  ) {
+    // status === "valid", authenticated with the invited email (#57
+    // password-session accept). No registration/password form is offered:
+    // invitees without an account use the Google path below.
+    body = (
+      <>
+        <p className="text-sm text-muted-foreground">
+          This invitation was sent to {invitedEmail}. Accept it with your
+          current account?
+        </p>
+        {acceptError ? (
+          <p role="alert" className="text-sm text-destructive">
+            {acceptError}
+          </p>
+        ) : null}
+        <Button
+          type="button"
+          size="lg"
+          className="w-full"
+          disabled={isAccepting}
+          onClick={() => void handleAcceptInvitation()}>
+          {isAccepting ? "Accepting…" : "Accept invitation"}
+        </Button>
+      </>
+    );
+  } else if (
+    user &&
+    invitedEmail &&
+    user.email.toLowerCase() !== invitedEmail.toLowerCase()
+  ) {
+    // status === "valid", authenticated with a different email (#57): the
+    // effect above signs out and restarts Google exactly once.
+    body = (
+      <p role="status" className="text-sm text-muted-foreground">
+        Signing you out so you can continue with Google using {invitedEmail}…
+      </p>
+    );
   } else {
-    // status === "valid"
-    //
-    // #57 seam: the password-session branches insert here — valid +
-    // authenticated with a matching session email renders "Accept
-    // invitation" (session accept call), and a mismatched session email
-    // auto-signs-out and restarts Google exactly once. #56 (this ticket)
-    // is the Google path only, so both cases fall through to it for now.
+    // status === "valid", unauthenticated: the #56 Google path.
     body = (
       <>
         <p className="text-sm text-muted-foreground">

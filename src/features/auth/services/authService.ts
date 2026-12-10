@@ -141,6 +141,18 @@ export async function validateQaInvitation(
   return data;
 }
 
+/**
+ * Accepts a QA invitation from the current password session
+ * (`POST /api/qa-invitations/accept`). Requires a live session, so no
+ * `skipAuthRedirect` — the backend resolves the session user's email from
+ * the JWT and matches it against the invitation. Resolves on 200; rejects
+ * with the ProblemDetails error (whose `code`/`title` the caller maps via
+ * `ACCEPT_ERROR_MESSAGES`) on failure, leaving the invitation pending.
+ */
+export async function acceptQaInvitation(token: string): Promise<void> {
+  await api.post("/api/qa-invitations/accept", { token });
+}
+
 type TokenPayload = {
   accessToken: string;
   refreshToken: string;
