@@ -34,5 +34,7 @@ export const PASSWORD_SIGNIN_ERROR_MESSAGES: Record<
     "No student account was found for that ID number. Ask an administrator to create your account.",
   account_inactive: ACCOUNT_INACTIVE_MESSAGE,
   invalid_credentials: "Incorrect ID number or password. Please try again.",
+  account_locked:
+    "Too many unsuccessful sign-in attempts. Your account is temporarily locked. Please try again later.",
   unknown_error: "We couldn't sign you in. Please try again.",
 };

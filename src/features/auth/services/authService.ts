@@ -140,6 +140,7 @@ const PASSWORD_LOGIN_ERROR_CODES = [
   "student_account_not_found",
   "account_inactive",
   "invalid_credentials",
+  "account_locked",
 ] as const;
 
 export type PasswordLoginErrorCode =
