@@ -12,7 +12,7 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { useSendQaInvitation } from "../hooks/useSendQaInvitation";
-import { problemTitleOf } from "../types";
+import { problemTitleOf } from "../services/qaInvitationService";
 
 export function InviteQaDialog() {
   const [open, setOpen] = useState(false);

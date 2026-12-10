@@ -1,5 +1,5 @@
 import { isAxiosError } from "axios";
-import { api, API_BASE_URL, tokenStore } from "@/shared/api/client";
+import { api, API_BASE_URL, refreshSession, tokenStore } from "@/shared/api/client";
 import { useAuthStore } from "../stores/auth.store";
 import type {
   StudentProfile,
@@ -108,6 +108,11 @@ export function toAuthUser(user: ApiUserResponse): UserResponse {
     pictureUrl: user.pictureUrl,
     studentProfile: toStudentProfile(user.studentProfile),
   };
+}
+
+/** Rotates the session tokens so freshly granted roles take effect; resolves false when there is no refreshable session. */
+export function refreshAuthSession(): Promise<boolean> {
+  return refreshSession();
 }
 
 export async function fetchCurrentUser(): Promise<UserResponse | null> {

@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { refreshSession } from "@/shared/api/client";
 import { homePathFor } from "@/shared/lib/home";
 import { AuthLayout } from "./AuthLayout";
 import { GoogleIcon } from "./GoogleIcon";
@@ -17,6 +16,7 @@ import {
   acceptQaInvitation,
   fetchCurrentUser,
   logout,
+  refreshAuthSession,
   startGoogleSignIn,
 } from "../services/authService";
 import { useAuthStore } from "../stores/auth.store";
@@ -68,7 +68,7 @@ export function AcceptQaInvitationCard({
 
   // On mount: redeem a post-Google `?code=` if present, then restore the
   // session. A just-exchanged code yields a fresh token, so refetch the user
-  // (and rotate via refreshSession) instead of trusting any cached session.
+  // (and rotate via refreshAuthSession) instead of trusting any cached session.
   useEffect(() => {
     if (didBootstrap.current) return;
     didBootstrap.current = true;
@@ -78,7 +78,7 @@ export function AcceptQaInvitationCard({
       if (exchange === "failed") {
         setExchangeFailed(true);
       } else if (exchange === "ok") {
-        await refreshSession();
+        await refreshAuthSession();
         const freshUser = await fetchCurrentUser();
         if (freshUser) {
           setUser(freshUser);
@@ -149,7 +149,7 @@ export function AcceptQaInvitationCard({
     setAcceptError(null);
     try {
       await acceptQaInvitation(token);
-      await refreshSession();
+      await refreshAuthSession();
       const freshUser = await fetchCurrentUser();
       if (!freshUser) {
         setAcceptError(ACCEPT_ERROR_FALLBACK_MESSAGE);

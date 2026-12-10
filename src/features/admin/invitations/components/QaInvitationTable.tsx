@@ -5,7 +5,8 @@ import { Button } from "@/components/ui/button";
 import { ResponsiveTable } from "@/shared/components/ResponsiveTable";
 import { useResendQaInvitation } from "../hooks/useResendQaInvitation";
 import { useRevokeQaInvitation } from "../hooks/useRevokeQaInvitation";
-import { problemTitleOf, type QaInvitationRow } from "../types";
+import { problemTitleOf } from "../services/qaInvitationService";
+import type { QaInvitationRow } from "../types";
 import { QaInvitationStatusBadge } from "./QaInvitationStatusBadge";
 
 function ExpiresCell({ row }: { row: QaInvitationRow }) {

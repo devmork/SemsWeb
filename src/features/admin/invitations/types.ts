@@ -25,14 +25,3 @@ export type QaInvitationsPage = PagedResult<QaInvitationRow>;
 export interface CreateQaInvitationRequest {
   email: string;
 }
-
-/** ProblemDetails `title` from an axios error, falling back to `fallback`. */
-export function problemTitleOf(error: unknown, fallback: string): string {
-  const err = error as
-    | {
-        response?: { data?: { title?: string; message?: string } };
-        message?: string;
-      }
-    | undefined;
-  return err?.response?.data?.title ?? err?.response?.data?.message ?? err?.message ?? fallback;
-}

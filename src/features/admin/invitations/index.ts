@@ -7,7 +7,7 @@ export { QaInvitationManagement } from "./components/QaInvitationManagement";
 export { InviteQaDialog } from "./components/InviteQaDialog";
 export { QaInvitationTable } from "./components/QaInvitationTable";
 export { QaInvitationStatusBadge } from "./components/QaInvitationStatusBadge";
-export { problemTitleOf } from "./types";
+export { problemTitleOf } from "./services/qaInvitationService";
 export type {
   QaInvitationStatus,
   QaInvitationRow,
