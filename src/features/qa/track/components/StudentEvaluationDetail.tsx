@@ -3,13 +3,32 @@ import { IconArrowLeft } from "@tabler/icons-react";
 import { Button } from "@/components/ui/button";
 import type { EvaluationResultRow } from "@/features/qa/reports";
 import { CARD_CLASS } from "../constants";
-import { matchesPeriod, useStudentEvaluation } from "../hooks/useStudentEvaluation";
+import {
+  hasFeedbackText,
+  matchesPeriod,
+  useStudentEvaluation,
+} from "../hooks/useStudentEvaluation";
 import {
   CategoryPicker,
+  QuestionTabHeading,
   ReadOnlyStars,
   SectionTitle,
   TeachersCard,
 } from "./StudentEvaluationParts";
+
+/** Student-written free text for the selected target, shown when present. */
+function FeedbackText({ label, text }: { label: string; text: string }) {
+  return (
+    <div>
+      <h3 className="text-base leading-relaxed font-bold text-foreground">
+        {label}
+      </h3>
+      <p className="mt-1 text-sm whitespace-pre-wrap break-words text-foreground">
+        {text}
+      </p>
+    </div>
+  );
+}
 
 /**
  * Per-student evaluation detail in the form-builder card layout: the
@@ -41,6 +60,20 @@ export function StudentEvaluationDetail({
   const [categoryId, setCategoryId] = useState<number | undefined>(
     data.categories[0]?.categoryId,
   );
+  // Questions/feedback heading tabs. Lifted so the Categories picker can
+  // drop its selection while the feedback panel is open; switching
+  // category or teacher always returns to Questions.
+  const [activeTab, setActiveTab] = useState<"questions" | "feedback">(
+    "questions",
+  );
+  const handleTargetChange = (id: number) => {
+    setTargetId(id);
+    setActiveTab("questions");
+  };
+  const handleCategoryChange = (id: number) => {
+    setCategoryId(id);
+    setActiveTab("questions");
+  };
 
   const periodMatches = matchesPeriod(data, schoolYear, semester);
   const target = periodMatches
@@ -97,7 +130,7 @@ export function StudentEvaluationDetail({
             <TeachersCard
               data={data}
               target={target}
-              onTargetChange={setTargetId}
+              onTargetChange={handleTargetChange}
               schoolYear={schoolYear}
               onSchoolYearChange={setSchoolYear}
               semester={semester}
@@ -119,12 +152,28 @@ export function StudentEvaluationDetail({
                 data={data}
                 target={target}
                 category={category}
-                onCategoryChange={setCategoryId}
+                onCategoryChange={handleCategoryChange}
+                hideSelection={activeTab === "feedback"}
               />
             </section>
 
             <section className={`${CARD_CLASS} flex-1`}>
-              <SectionTitle>Questions</SectionTitle>
+              <div
+                role="tablist"
+                aria-label="Questions and written feedback"
+                className="mb-4 flex flex-wrap items-baseline gap-x-6 gap-y-2">
+                <QuestionTabHeading
+                  label="Questions"
+                  selected={activeTab === "questions"}
+                  onClick={() => setActiveTab("questions")}
+                />
+                <QuestionTabHeading
+                  label={isFacility ? "Comment" : "Strength and Recommendation"}
+                  selected={activeTab === "feedback"}
+                  showDot={target ? hasFeedbackText(target, isFacility) : false}
+                  onClick={() => setActiveTab("feedback")}
+                />
+              </div>
               {!target ? (
                 <p className="rounded-lg border border-dashed border-border bg-muted/30 px-3 py-10 text-center text-sm text-muted-foreground">
                   No evaluations recorded for this school year and semester —
@@ -133,6 +182,7 @@ export function StudentEvaluationDetail({
                 </p>
               ) : (
                 <>
+                  {activeTab === "questions" ? (
                   <div className="overflow-hidden rounded-lg border border-border">
                     <table className="w-full text-sm">
                       <thead className="bg-muted/50">
@@ -173,6 +223,34 @@ export function StudentEvaluationDetail({
                       </tbody>
                     </table>
                   </div>
+                  ) : isFacility ? (
+                    target.comment ? (
+                      <FeedbackText label="Comment" text={target.comment} />
+                    ) : (
+                      <p className="rounded-lg border border-dashed border-border bg-muted/30 px-3 py-10 text-center text-sm text-muted-foreground">
+                        No written feedback for {target.name} yet.
+                      </p>
+                    )
+                  ) : target.strength || target.recommendation ? (
+                    <div className="space-y-4">
+                      {target.strength ? (
+                        <FeedbackText
+                          label="Strengths"
+                          text={target.strength}
+                        />
+                      ) : null}
+                      {target.recommendation ? (
+                        <FeedbackText
+                          label="Recommendations"
+                          text={target.recommendation}
+                        />
+                      ) : null}
+                    </div>
+                  ) : (
+                    <p className="rounded-lg border border-dashed border-border bg-muted/30 px-3 py-10 text-center text-sm text-muted-foreground">
+                      No written feedback for {target.name} yet.
+                    </p>
+                  )}
                   <p className="mt-3 text-xs text-muted-foreground">
                     {target.status !== "done"
                       ? `${target.name} has not submitted yet — ratings appear here once submitted.`

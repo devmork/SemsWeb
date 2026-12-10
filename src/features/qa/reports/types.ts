@@ -14,6 +14,10 @@ export interface EvaluationTeacherStatus {
   status: EvaluationStatus;
   /** Formatted submission time for this teacher, when the API provides one. */
   submittedAt?: string | null | undefined;
+  /** Student-written Strengths free text, when the API provides it. */
+  strength?: string | null | undefined;
+  /** Student-written Recommendations free text, when the API provides it. */
+  recommendation?: string | null | undefined;
 }
 
 /** One facility inside a facility row's payload, with its evaluation status. */
@@ -23,6 +27,8 @@ export interface EvaluationFacilityStatus {
   status: EvaluationStatus;
   /** Formatted submission time for this facility, when the API provides one. */
   submittedAt?: string | null | undefined;
+  /** Student-written Comment free text, when the API provides it. */
+  comment?: string | null | undefined;
 }
 
 /** Period + kind filters shared by the Evaluation Reports endpoints. */
