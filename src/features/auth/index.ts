@@ -10,6 +10,7 @@ export {
   acceptAuthRedirect,
   exchangeSignInCode,
   validateQaInvitation,
+  acceptQaInvitation,
 } from "./services/authService";
 
 export {
