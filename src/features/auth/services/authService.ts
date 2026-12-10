@@ -8,6 +8,7 @@ import type {
   UserResponse,
   UserRole,
 } from "@/shared/types/user";
+import type { QaInvitationValidation } from "../types";
 
 const USER_ROLES: readonly UserRole[] = ["admin", "qa", "student"];
 
@@ -124,6 +125,20 @@ export function startGoogleSignIn(returnUrl = "/") {
   const url = new URL("/api/auth/google/signin", API_BASE_URL);
   url.searchParams.set("returnUrl", returnUrl);
   window.location.assign(url.toString());
+}
+
+/**
+ * Validates a QA invitation token (public endpoint: 200 for every token
+ * state). `skipAuthRedirect` prevents a stale-token 401-refresh loop.
+ */
+export async function validateQaInvitation(
+  token: string,
+): Promise<QaInvitationValidation> {
+  const { data } = await api.get<QaInvitationValidation>(
+    "/api/qa-invitations/validate",
+    { params: { token }, skipAuthRedirect: true },
+  );
+  return data;
 }
 
 type TokenPayload = {

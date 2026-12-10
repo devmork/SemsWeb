@@ -1,5 +1,6 @@
 export { AuthLayout } from "./components/AuthLayout";
 export { LoginCard } from "./components/LoginCard";
+export { AcceptQaInvitationCard } from "./components/AcceptQaInvitationCard";
 export { GoogleIcon } from "./components/GoogleIcon";
 
 export {
@@ -8,6 +9,7 @@ export {
   fetchCurrentUser,
   acceptAuthRedirect,
   exchangeSignInCode,
+  validateQaInvitation,
 } from "./services/authService";
 
 export {
@@ -19,5 +21,10 @@ export {
 
 export { useAuthStore } from "./stores/auth.store";
 export { useRoleNavigation } from "./hooks/useRoleNavigation";
+export { useQaInvitationValidation } from "./hooks/useQaInvitationValidation";
 
-export type { LoginSearch } from "./types";
+export type {
+  AcceptQaInvitationSearch,
+  LoginSearch,
+  QaInvitationValidation,
+} from "./types";

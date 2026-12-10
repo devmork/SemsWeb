@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
+import { Route as AuthAcceptQaInvitationRouteImport } from './routes/_auth/accept-qa-invitation'
 import { Route as AuthForbiddenRouteImport } from './routes/_auth/forbidden'
 import { Route as AuthLoginRouteImport } from './routes/_auth/login'
 import { Route as AuthenticatedAdminRouteRouteImport } from './routes/_authenticated/admin/route'
@@ -43,6 +44,11 @@ const IndexRoute = IndexRouteImport.update({
 } as any)
 const AuthenticatedRouteRoute = AuthenticatedRouteRouteImport.update({
   id: '/_authenticated',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthAcceptQaInvitationRoute = AuthAcceptQaInvitationRouteImport.update({
+  id: '/_auth/accept-qa-invitation',
+  path: '/accept-qa-invitation',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AuthForbiddenRoute = AuthForbiddenRouteImport.update({
@@ -185,6 +191,7 @@ export interface FileRoutesByFullPath {
   '/admin': typeof AuthenticatedAdminRouteRouteWithChildren
   '/qa': typeof AuthenticatedQaRouteRouteWithChildren
   '/student': typeof AuthenticatedStudentRouteRouteWithChildren
+  '/accept-qa-invitation': typeof AuthAcceptQaInvitationRoute
   '/forbidden': typeof AuthForbiddenRoute
   '/login': typeof AuthLoginRoute
   '/admin/invitations': typeof AuthenticatedAdminInvitationsRoute
@@ -209,6 +216,7 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/accept-qa-invitation': typeof AuthAcceptQaInvitationRoute
   '/forbidden': typeof AuthForbiddenRoute
   '/login': typeof AuthLoginRoute
   '/admin/invitations': typeof AuthenticatedAdminInvitationsRoute
@@ -236,6 +244,7 @@ export interface FileRoutesById {
   '/_authenticated/admin': typeof AuthenticatedAdminRouteRouteWithChildren
   '/_authenticated/qa': typeof AuthenticatedQaRouteRouteWithChildren
   '/_authenticated/student': typeof AuthenticatedStudentRouteRouteWithChildren
+  '/_auth/accept-qa-invitation': typeof AuthAcceptQaInvitationRoute
   '/_auth/forbidden': typeof AuthForbiddenRoute
   '/_auth/login': typeof AuthLoginRoute
   '/_authenticated/admin/invitations': typeof AuthenticatedAdminInvitationsRoute
@@ -265,6 +274,7 @@ export interface FileRouteTypes {
     | '/admin'
     | '/qa'
     | '/student'
+    | '/accept-qa-invitation'
     | '/forbidden'
     | '/login'
     | '/admin/invitations'
@@ -289,6 +299,7 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/accept-qa-invitation'
     | '/forbidden'
     | '/login'
     | '/admin/invitations'
@@ -315,6 +326,7 @@ export interface FileRouteTypes {
     | '/_authenticated/admin'
     | '/_authenticated/qa'
     | '/_authenticated/student'
+    | '/_auth/accept-qa-invitation'
     | '/_auth/forbidden'
     | '/_auth/login'
     | '/_authenticated/admin/invitations'
@@ -341,6 +353,7 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
+  AuthAcceptQaInvitationRoute: typeof AuthAcceptQaInvitationRoute
   AuthForbiddenRoute: typeof AuthForbiddenRoute
   AuthLoginRoute: typeof AuthLoginRoute
 }
@@ -359,6 +372,13 @@ declare module '@tanstack/react-router' {
       path: ''
       fullPath: '/'
       preLoaderRoute: typeof AuthenticatedRouteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/_auth/accept-qa-invitation': {
+      id: '/_auth/accept-qa-invitation'
+      path: '/accept-qa-invitation'
+      fullPath: '/accept-qa-invitation'
+      preLoaderRoute: typeof AuthAcceptQaInvitationRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_auth/forbidden': {
@@ -657,6 +677,7 @@ const AuthenticatedRouteRouteWithChildren =
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
+  AuthAcceptQaInvitationRoute: AuthAcceptQaInvitationRoute,
   AuthForbiddenRoute: AuthForbiddenRoute,
   AuthLoginRoute: AuthLoginRoute,
 }
