@@ -8,6 +8,8 @@ export {
   fetchCurrentUser,
   acceptAuthRedirect,
   exchangeSignInCode,
+  changePassword,
+  passwordResetErrorMessage,
 } from "./services/authService";
 
 export {
