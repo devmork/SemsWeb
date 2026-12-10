@@ -198,6 +198,21 @@ export async function loginWithPassword(
   }
 }
 
+export async function requestPasswordReset(studentNumber: string, email: string) {
+  await api.post("/api/auth/password-reset/request", { studentNumber, email }, { skipAuthRedirect: true });
+}
+
+export async function verifyPasswordReset(studentNumber: string, code: string): Promise<string> {
+  const { data } = await api.post<{ resetSession: string }>(
+    "/api/auth/password-reset/verify", { studentNumber, code }, { skipAuthRedirect: true },
+  );
+  return data.resetSession;
+}
+
+export async function completePasswordReset(resetSession: string, newPassword: string): Promise<void> {
+  await api.post("/api/auth/password-reset/complete", { resetSession, newPassword }, { skipAuthRedirect: true });
+}
+
 /** Redeems the one-time code the callback appended to the URL for a token pair. */
 export async function exchangeSignInCode(code: string): Promise<boolean> {
   try {
