@@ -86,11 +86,7 @@ export function StudentTable({ students, pagination }: StudentTableProps) {
   const handleCreateAccount = async (row: StudentRow) => {
     setSubmitting((prev) => new Set([...prev, row.studentId]));
     try {
-      await studentService.createStudent(row.studentId, {
-        email: row.email ?? "",
-        firstName: row.firstName ?? "",
-        lastName: row.lastName ?? "",
-      });
+      await studentService.createStudent(row.studentId);
       toast.success(`Account created for ${row.fullName || row.idNumber}`);
       // Refresh so the row flips to Registered and the button disables.
       await queryClient.invalidateQueries({ queryKey: studentsQueryKey });
