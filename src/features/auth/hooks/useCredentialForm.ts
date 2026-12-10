@@ -44,7 +44,8 @@ export function useCredentialForm(mode: CredentialMode) {
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const setValue = useCallback((field: CredentialField, value: string) => {
-    const nextValue = field === "idNumber" ? formatSchoolId(value) : value;
+    const isSchoolIdInput = /^[\d-]*$/.test(value);
+    const nextValue = field === "idNumber" && isSchoolIdInput ? formatSchoolId(value) : value;
     setValues((previous) => ({ ...previous, [field]: nextValue }));
     setErrors((previous) =>
       previous[field] ? { ...previous, [field]: undefined } : previous,
@@ -59,6 +60,10 @@ export function useCredentialForm(mode: CredentialMode) {
       value: values[field],
       onChange: (event: ChangeEvent<HTMLInputElement>) => {
         const input = event.currentTarget;
+        if (field === "idNumber" && !/^[\d-]*$/.test(input.value)) {
+          setValue(field, input.value);
+          return;
+        }
         if (field !== "idNumber") {
           setValue(field, input.value);
           return;
@@ -106,8 +111,8 @@ export function useCredentialForm(mode: CredentialMode) {
     async (event: FormEvent<HTMLFormElement>) => {
       event.preventDefault();
       const next: CredentialErrors = {};
-      if (!/^\d{4}-\d{4}$/.test(values.idNumber.trim())) {
-        next.idNumber = "Use the school ID format 2023-0444.";
+      if (!/^\d{4}-\d{4}$/.test(values.idNumber.trim()) && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(values.idNumber.trim())) {
+        next.idNumber = "Enter your school ID or bootstrap Admin email.";
       }
       if (!values.password) {
         next.password = "Password is required.";
@@ -139,7 +144,9 @@ export function useCredentialForm(mode: CredentialMode) {
         if (result.ok) {
           // Session restored via fetchCurrentUser inside loginWithPassword;
           // the router will pick up the authenticated store on next render.
-          window.location.assign(homePathFor(result.user.role ?? "student"));
+          window.location.assign(result.user.mustChangePassword
+            ? "/change-password"
+            : homePathFor(result.user.role ?? "student"));
           return;
         }
         setNotice(PASSWORD_SIGNIN_ERROR_MESSAGES[result.code]);

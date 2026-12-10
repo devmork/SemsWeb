@@ -37,6 +37,11 @@ interface LoginCardProps {
 }
 
 export function LoginCard({ errorCode, onErrorDismiss }: LoginCardProps) {
+  const [passwordChangedNotice] = useState(() => {
+    const changed = sessionStorage.getItem("sems.passwordChanged") === "true";
+    sessionStorage.removeItem("sems.passwordChanged");
+    return changed;
+  });
   const form = useCredentialForm("login");
   const passwordReset = usePasswordReset();
   const [resetStep, setResetStep] = useState<"login" | "request" | "code" | "password">("login");
@@ -244,6 +249,7 @@ export function LoginCard({ errorCode, onErrorDismiss }: LoginCardProps) {
         )}
         {resetError ? <p role="alert" className="text-sm text-destructive">{resetError}</p> : null}
         {resetNotice ? <p role="status" className="text-sm text-muted-foreground">{resetNotice}</p> : null}
+        {passwordChangedNotice ? <p role="status" className="rounded-md border border-border bg-muted/50 p-3 text-sm text-muted-foreground">Password changed. Sign in with your new password.</p> : null}
         <button
           type="button"
           className="self-center text-sm text-primary underline"
@@ -269,12 +275,12 @@ export function LoginCard({ errorCode, onErrorDismiss }: LoginCardProps) {
           <FieldGroup className="gap-5 [&_input]:min-w-0">
             <Field data-invalid={!!form.errors.idNumber}>
               <FieldLabel htmlFor={form.fieldProps("idNumber").id}>
-                ID number
+                School ID or Admin email
               </FieldLabel>
               <Input
-                inputMode="numeric"
+                inputMode="text"
                 autoComplete="username"
-                placeholder="2023-0444"
+                placeholder="2023-0444 or admin email"
                 {...form.fieldProps("idNumber")}
               />
               {form.errors.idNumber ? (

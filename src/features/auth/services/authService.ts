@@ -56,6 +56,7 @@ type ApiUserResponse = {
   fullName: string;
   pictureUrl: string | null;
   role: string | null;
+  mustChangePassword: boolean;
   studentProfile: ApiStudentProfile | null;
 };
 
@@ -105,6 +106,7 @@ export function toAuthUser(user: ApiUserResponse): UserResponse {
     email: user.email,
     role: toUserRole(user.role),
     pictureUrl: user.pictureUrl,
+    mustChangePassword: user.mustChangePassword,
     studentProfile: toStudentProfile(user.studentProfile),
   };
 }
@@ -211,6 +213,10 @@ export async function verifyPasswordReset(studentNumber: string, code: string): 
 
 export async function completePasswordReset(resetSession: string, newPassword: string): Promise<void> {
   await api.post("/api/auth/password-reset/complete", { resetSession, newPassword }, { skipAuthRedirect: true });
+}
+
+export async function changePassword(currentPassword: string, newPassword: string): Promise<void> {
+  await api.post("/api/auth/change-password", { currentPassword, newPassword });
 }
 
 /** Returns the readable validation detail emitted by the API, when available. */
