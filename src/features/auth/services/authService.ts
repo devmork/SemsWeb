@@ -213,6 +213,23 @@ export async function completePasswordReset(resetSession: string, newPassword: s
   await api.post("/api/auth/password-reset/complete", { resetSession, newPassword }, { skipAuthRedirect: true });
 }
 
+/** Returns the readable validation detail emitted by the API, when available. */
+export function passwordResetErrorMessage(error: unknown): string | null {
+  if (error instanceof Error && error.message) return error.message;
+  if (!isAxiosError(error)) return null;
+  const data: unknown = error.response?.data;
+  if (!data || typeof data !== "object") return null;
+  const problem = data as { detail?: unknown; title?: unknown; errors?: unknown };
+  if (typeof problem.detail === "string" && problem.detail.trim()) return problem.detail;
+  if (problem.errors && typeof problem.errors === "object") {
+    const messages = Object.values(problem.errors as Record<string, unknown>)
+      .flatMap((value) => Array.isArray(value) ? value : [value])
+      .filter((value): value is string => typeof value === "string");
+    if (messages.length) return messages.join(" ");
+  }
+  return typeof problem.title === "string" && problem.title.trim() ? problem.title : null;
+}
+
 /** Redeems the one-time code the callback appended to the URL for a token pair. */
 export async function exchangeSignInCode(code: string): Promise<boolean> {
   try {
