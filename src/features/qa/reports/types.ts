@@ -72,6 +72,12 @@ export interface EvaluationReportCategory {
   questions: EvaluationReportQuestion[];
 }
 
+/** One student's written feedback entry in a report. */
+export interface ReportFeedbackEntry {
+  text: string;
+  submittedAt: string;
+}
+
 /** Drill-down payload behind a report row's View action. */
 export interface EvaluationReportDetailData {
   evaluationType: EvaluationKind;
@@ -82,6 +88,12 @@ export interface EvaluationReportDetailData {
   schoolYear: string;
   term: number;
   categories: EvaluationReportCategory[];
+  /** Student-written Strengths entries (teacher reports). */
+  strengths: ReportFeedbackEntry[];
+  /** Student-written Recommendations entries (teacher reports). */
+  recommendations: ReportFeedbackEntry[];
+  /** Student-written Comment entries (facility reports). */
+  comments: ReportFeedbackEntry[];
 }
 
 export interface EvaluationResultRow {
