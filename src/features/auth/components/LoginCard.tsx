@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -26,12 +26,9 @@ import {
   SYSTEM_NAME,
 } from "../constants";
 import { useCredentialForm } from "../hooks/useCredentialForm";
-import {
-  completePasswordReset,
-  requestPasswordReset,
-  startGoogleSignIn,
-  verifyPasswordReset,
-} from "../services/authService";
+import { usePasswordReset } from "../hooks/usePasswordReset";
+import { formatSchoolId } from "../hooks/useCredentialForm";
+import { passwordResetErrorMessage, startGoogleSignIn } from "../services/authService";
 
 interface LoginCardProps {
   errorCode?: string | undefined;
@@ -41,6 +38,7 @@ interface LoginCardProps {
 
 export function LoginCard({ errorCode, onErrorDismiss }: LoginCardProps) {
   const form = useCredentialForm("login");
+  const passwordReset = usePasswordReset();
   const [resetStep, setResetStep] = useState<"login" | "request" | "code" | "password">("login");
   const [studentNumber, setStudentNumber] = useState("");
   const [email, setEmail] = useState("");
@@ -50,6 +48,20 @@ export function LoginCard({ errorCode, onErrorDismiss }: LoginCardProps) {
   const [resetError, setResetError] = useState("");
   const [resetNotice, setResetNotice] = useState("");
   const [resetBusy, setResetBusy] = useState(false);
+  const [resendSeconds, setResendSeconds] = useState(0);
+  useEffect(() => {
+    if (resendSeconds <= 0) return;
+    const timer = window.setTimeout(() => setResendSeconds((seconds) => Math.max(0, seconds - 1)), 1000);
+    return () => window.clearTimeout(timer);
+  }, [resendSeconds]);
+  const clearResetState = () => {
+    setStudentNumber("");
+    setEmail("");
+    setCode("");
+    setResetSession("");
+    setNewPassword("");
+    setResendSeconds(0);
+  };
   const runResetAction = async (action: () => Promise<void>, success?: string) => {
     setResetBusy(true);
     setResetError("");
@@ -57,8 +69,8 @@ export function LoginCard({ errorCode, onErrorDismiss }: LoginCardProps) {
     try {
       await action();
       if (success) setResetNotice(success);
-    } catch {
-      setResetError("We couldn't complete that step. Check your details and try again.");
+    } catch (error) {
+      setResetError(passwordResetErrorMessage(error) ?? "We couldn't complete that step. Check your details and try again.");
     } finally {
       setResetBusy(false);
     }
@@ -97,8 +109,12 @@ export function LoginCard({ errorCode, onErrorDismiss }: LoginCardProps) {
             onSubmit={(event) => {
               event.preventDefault();
               void runResetAction(async () => {
-                await requestPasswordReset(studentNumber, email);
+                if (!/^\d{4}-\d{4}$/.test(studentNumber)) {
+                  throw new Error("Enter a school ID in the format 2023-0444.");
+                }
+                await passwordReset.request.mutateAsync({ studentNumber, email });
                 setResetStep("code");
+                setResendSeconds(60);
                 setResetNotice(
                   "If the details match an active account, a verification code will be sent to the registered email.",
                 );
@@ -120,7 +136,9 @@ export function LoginCard({ errorCode, onErrorDismiss }: LoginCardProps) {
               spellCheck={false}
               placeholder="School ID"
               value={studentNumber}
-              onChange={(e) => setStudentNumber(e.target.value)}
+              onChange={(e) => setStudentNumber(formatSchoolId(e.target.value))}
+              pattern="\d{4}-\d{4}"
+              title="Use the school ID format 2023-0444."
             />
             <label htmlFor="reset-email" className="text-sm font-medium">
               Registered email
@@ -145,7 +163,7 @@ export function LoginCard({ errorCode, onErrorDismiss }: LoginCardProps) {
             onSubmit={(event) => {
               event.preventDefault();
               void runResetAction(async () => {
-                setResetSession(await verifyPasswordReset(studentNumber, code));
+                setResetSession(await passwordReset.verify.mutateAsync({ studentNumber, code }));
                 setResetStep("password");
               });
             }}>
@@ -168,11 +186,25 @@ export function LoginCard({ errorCode, onErrorDismiss }: LoginCardProps) {
               </InputOTP>
             </div>
             <Button disabled={resetBusy || code.length !== 6}>{resetBusy ? "Verifying…" : "Verify code"}</Button>
+            <Button
+              type="button"
+              variant="outline"
+              disabled={resetBusy || resendSeconds > 0}
+              onClick={() => void runResetAction(async () => {
+                await passwordReset.request.mutateAsync({ studentNumber, email });
+                setCode("");
+                setResetSession("");
+                setResendSeconds(60);
+                setResetNotice("If the details match an active account, a verification code will be sent to the registered email.");
+              })}>
+              {resendSeconds > 0 ? `Resend code in ${resendSeconds}s` : "Resend code"}
+            </Button>
             <button
               type="button"
               className="self-center text-sm text-primary underline"
               onClick={() => {
                 setCode("");
+                setResetSession("");
                 setResetStep("request");
               }}>
               Wrong email? Start again
@@ -184,12 +216,16 @@ export function LoginCard({ errorCode, onErrorDismiss }: LoginCardProps) {
             onSubmit={(event) => {
               event.preventDefault();
               void runResetAction(async () => {
-                await completePasswordReset(resetSession, newPassword);
+                if (newPassword.length < 8 || !(/[\p{Decimal_Number}]|[^\p{Letter}\p{Number}]/u.test(newPassword))) {
+                  throw new Error("Use at least 8 characters and include at least one number or special character.");
+                }
+                await passwordReset.complete.mutateAsync({ resetSession, newPassword });
+                clearResetState();
                 setResetStep("login");
                 setResetNotice("Your password is set. You can now sign in.");
               });
             }}>
-            <p className="text-sm text-muted-foreground">Use at least 8 characters and include a number or symbol.</p>
+            <p className="text-sm text-muted-foreground">Use at least 8 characters and include at least one number or special character.</p>
             <label htmlFor="reset-new-password" className="text-sm font-medium">
               New password
             </label>
@@ -198,7 +234,6 @@ export function LoginCard({ errorCode, onErrorDismiss }: LoginCardProps) {
               name="newPassword"
               required
               type="password"
-              minLength={8}
               autoComplete="new-password"
               placeholder="New password"
               value={newPassword}
@@ -213,6 +248,7 @@ export function LoginCard({ errorCode, onErrorDismiss }: LoginCardProps) {
           type="button"
           className="self-center text-sm text-primary underline"
           onClick={() => {
+            clearResetState();
             setResetStep("login");
             setResetNotice("");
             setResetError("");
@@ -264,6 +300,9 @@ export function LoginCard({ errorCode, onErrorDismiss }: LoginCardProps) {
               type="button"
               className="self-start text-sm text-primary underline"
               onClick={() => {
+                setCode("");
+                setResetSession("");
+                setNewPassword("");
                 setResetStep("request");
                 setResetNotice("");
               }}>
