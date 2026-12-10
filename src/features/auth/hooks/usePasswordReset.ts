@@ -1,9 +1,5 @@
 import { useMutation } from "@tanstack/react-query";
-import {
-  completePasswordReset,
-  requestPasswordReset,
-  verifyPasswordReset,
-} from "../services/authService";
+import { completePasswordReset, requestPasswordReset, verifyPasswordReset } from "../services/authService";
 
 /** TanStack mutations for password setup and recovery service calls. */
 export function usePasswordReset() {

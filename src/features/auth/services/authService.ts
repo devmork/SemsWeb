@@ -201,18 +201,18 @@ export async function loginWithPassword(
 }
 
 export async function requestPasswordReset(studentNumber: string, email: string) {
-  await api.post("/api/auth/password-reset/request", { studentNumber, email }, { skipAuthRedirect: true });
+  await api.post("/api/auth/password-resets", { studentNumber, email }, { skipAuthRedirect: true });
 }
 
 export async function verifyPasswordReset(studentNumber: string, code: string): Promise<string> {
   const { data } = await api.post<{ resetSession: string }>(
-    "/api/auth/password-reset/verify", { studentNumber, code }, { skipAuthRedirect: true },
+    "/api/auth/password-reset-verifications", { studentNumber, code }, { skipAuthRedirect: true },
   );
   return data.resetSession;
 }
 
 export async function completePasswordReset(resetSession: string, newPassword: string): Promise<void> {
-  await api.post("/api/auth/password-reset/complete", { resetSession, newPassword }, { skipAuthRedirect: true });
+  await api.post("/api/auth/password-reset-completions", { resetSession, newPassword }, { skipAuthRedirect: true });
 }
 
 export async function changePassword(currentPassword: string, newPassword: string): Promise<void> {
@@ -221,8 +221,7 @@ export async function changePassword(currentPassword: string, newPassword: strin
 
 /** Returns the readable validation detail emitted by the API, when available. */
 export function passwordResetErrorMessage(error: unknown): string | null {
-  if (error instanceof Error && error.message) return error.message;
-  if (!isAxiosError(error)) return null;
+  if (!isAxiosError(error)) return error instanceof Error ? error.message || null : null;
   const data: unknown = error.response?.data;
   if (!data || typeof data !== "object") return null;
   const problem = data as { detail?: unknown; title?: unknown; errors?: unknown };
@@ -233,7 +232,8 @@ export function passwordResetErrorMessage(error: unknown): string | null {
       .filter((value): value is string => typeof value === "string");
     if (messages.length) return messages.join(" ");
   }
-  return typeof problem.title === "string" && problem.title.trim() ? problem.title : null;
+  if (typeof problem.title === "string" && problem.title.trim()) return problem.title;
+  return error.message || null;
 }
 
 /** Redeems the one-time code the callback appended to the URL for a token pair. */

@@ -21,5 +21,7 @@ export {
 
 export { useAuthStore } from "./stores/auth.store";
 export { useRoleNavigation } from "./hooks/useRoleNavigation";
+export { useChangePassword } from "./hooks/useChangePassword";
+export { isPasswordPolicyValid, PASSWORD_POLICY_MESSAGE } from "./passwordPolicy";
 
 export type { LoginSearch } from "./types";

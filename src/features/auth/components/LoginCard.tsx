@@ -29,6 +29,7 @@ import { useCredentialForm } from "../hooks/useCredentialForm";
 import { usePasswordReset } from "../hooks/usePasswordReset";
 import { formatSchoolId } from "../hooks/useCredentialForm";
 import { passwordResetErrorMessage, startGoogleSignIn } from "../services/authService";
+import { isPasswordPolicyValid, PASSWORD_POLICY_MESSAGE } from "../passwordPolicy";
 
 interface LoginCardProps {
   errorCode?: string | undefined;
@@ -221,8 +222,8 @@ export function LoginCard({ errorCode, onErrorDismiss }: LoginCardProps) {
             onSubmit={(event) => {
               event.preventDefault();
               void runResetAction(async () => {
-                if (newPassword.length < 8 || !(/[\p{Decimal_Number}]|[^\p{Letter}\p{Number}]/u.test(newPassword))) {
-                  throw new Error("Use at least 8 characters and include at least one number or special character.");
+                if (!isPasswordPolicyValid(newPassword)) {
+                  throw new Error(PASSWORD_POLICY_MESSAGE);
                 }
                 await passwordReset.complete.mutateAsync({ resetSession, newPassword });
                 clearResetState();
@@ -230,7 +231,7 @@ export function LoginCard({ errorCode, onErrorDismiss }: LoginCardProps) {
                 setResetNotice("Your password is set. You can now sign in.");
               });
             }}>
-            <p className="text-sm text-muted-foreground">Use at least 8 characters and include at least one number or special character.</p>
+            <p className="text-sm text-muted-foreground">{PASSWORD_POLICY_MESSAGE}</p>
             <label htmlFor="reset-new-password" className="text-sm font-medium">
               New password
             </label>
@@ -306,9 +307,7 @@ export function LoginCard({ errorCode, onErrorDismiss }: LoginCardProps) {
               type="button"
               className="self-start text-sm text-primary underline"
               onClick={() => {
-                setCode("");
-                setResetSession("");
-                setNewPassword("");
+                clearResetState();
                 setResetStep("request");
                 setResetNotice("");
               }}>
