@@ -15,7 +15,7 @@ import type { UserRole } from "@/shared/types/user";
 import { RoleBadge } from "./RoleBadge";
 import { useUpdateUserRoles } from "../hooks/useUpdateUserRole";
 
-const ROLE_OPTIONS: UserRole[] = ["student", "qa", "admin"];
+const ROLE_OPTIONS: UserRole[] = ["student", "admin"];
 
 function StatusPill({ status }: { status: string }) {
   const isActive = status.toLowerCase() === "active";

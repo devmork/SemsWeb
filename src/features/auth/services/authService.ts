@@ -1,5 +1,5 @@
 import { isAxiosError } from "axios";
-import { api, API_BASE_URL, tokenStore } from "@/shared/api/client";
+import { api, API_BASE_URL, refreshSession, tokenStore } from "@/shared/api/client";
 import { useAuthStore } from "../stores/auth.store";
 import type {
   StudentProfile,
@@ -8,6 +8,7 @@ import type {
   UserResponse,
   UserRole,
 } from "@/shared/types/user";
+import type { QaInvitationValidation } from "../types";
 
 const USER_ROLES: readonly UserRole[] = ["admin", "qa", "student"];
 
@@ -111,6 +112,11 @@ export function toAuthUser(user: ApiUserResponse): UserResponse {
   };
 }
 
+/** Rotates the session tokens so freshly granted roles take effect; resolves false when there is no refreshable session. */
+export function refreshAuthSession(): Promise<boolean> {
+  return refreshSession();
+}
+
 export async function fetchCurrentUser(): Promise<UserResponse | null> {
   try {
     const { data } = await api.get<ApiUserResponse>("/api/auth/me", {
@@ -126,6 +132,32 @@ export function startGoogleSignIn(returnUrl = "/") {
   const url = new URL("/api/auth/google/signin", API_BASE_URL);
   url.searchParams.set("returnUrl", returnUrl);
   window.location.assign(url.toString());
+}
+
+/**
+ * Validates a QA invitation token (public endpoint: 200 for every token
+ * state). `skipAuthRedirect` prevents a stale-token 401-refresh loop.
+ */
+export async function validateQaInvitation(
+  token: string,
+): Promise<QaInvitationValidation> {
+  const { data } = await api.get<QaInvitationValidation>(
+    "/api/qa-invitations/validate",
+    { params: { token }, skipAuthRedirect: true },
+  );
+  return data;
+}
+
+/**
+ * Accepts a QA invitation from the current password session
+ * (`POST /api/qa-invitations/accept`). Requires a live session, so no
+ * `skipAuthRedirect` — the backend resolves the session user's email from
+ * the JWT and matches it against the invitation. Resolves on 200; rejects
+ * with the ProblemDetails error (whose `code`/`title` the caller maps via
+ * `ACCEPT_ERROR_MESSAGES`) on failure, leaving the invitation pending.
+ */
+export async function acceptQaInvitation(token: string): Promise<void> {
+  await api.post("/api/qa-invitations/accept", { token });
 }
 
 type TokenPayload = {
