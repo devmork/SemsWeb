@@ -15,9 +15,9 @@ export interface EvaluationTeacherStatus {
   /** Formatted submission time for this teacher, when the API provides one. */
   submittedAt?: string | null | undefined;
   /** Student-written Strengths free text, when the API provides it. */
-  strength?: string | null | undefined;
+  strengthNote?: string | null | undefined;
   /** Student-written Recommendations free text, when the API provides it. */
-  recommendation?: string | null | undefined;
+  recommendationNote?: string | null | undefined;
 }
 
 /** One facility inside a facility row's payload, with its evaluation status. */
@@ -97,6 +97,8 @@ export interface EvaluationResultsOptions {
 export interface EvaluationResultsDetail {
   targetId: number;
   targetName: string;
+  /** True for a Teacher target (Subject Teacher type); false for a Form target. */
+  isTeacher: boolean;
   evaluationTypeId: number;
   evaluationTypeName: string;
   /** School year the result is scoped to; empty when unscoped. */
@@ -136,11 +138,14 @@ export interface EvaluationSummary {
   strengths: string;
   recommendation: string;
   model: string;
-  generatedByUserId: string;
+  generatedByUserId: number;
   generatedAtUtc: string;
-  editedByUserId: string | null;
+  editedByUserId: number | null;
   editedAtUtc: string | null;
 }
+
+/** The two QA-editable sections of a summary. */
+export type EvaluationSummarySections = Pick<EvaluationSummary, "strengths" | "recommendation">;
 
 /** Target + type + term a summary is keyed by. */
 export interface EvaluationSummaryKey {

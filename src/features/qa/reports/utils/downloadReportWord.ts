@@ -1,6 +1,7 @@
 import { semesterLabel } from "@/shared/lib/semester";
 import { remarksForRating } from "../constants";
 import type { EvaluationResultsDetail, EvaluationSummary } from "../types";
+import { strengthLines } from "./strengthLines";
 
 const RATING_SCALE_ROWS: { scale: number; remarks: string; range: string }[] = [
   { scale: 5, remarks: "Excellent", range: "5-4.21" },
@@ -61,8 +62,7 @@ export async function downloadReportWord(
     (row) =>
       `<tr><td style="${center}">${row.scale}</td><td style="${center}">${row.remarks}</td><td style="${center}">${row.range}</td></tr>`,
   ).join("");
-  // shortcut: the detail DTO has no target kind, so infer it from the type name; add a kind field to the API if names change.
-  const isTeacher = /teacher/i.test(detail.evaluationTypeName);
+  const isTeacher = detail.isTeacher;
   const questionRow = (
     question: EvaluationResultsDetail["categories"][number]["questions"][number],
     index: number,
@@ -82,12 +82,8 @@ export async function downloadReportWord(
   const resultsHeader = isTeacher
     ? ""
     : `<tr style="background-color:#92d050;"><th style="${cell}text-align:left;">${escapeHtml(targetName)}</th><th style="${center}">Rating Scale</th><th style="${center}">Verbal Description</th></tr>`;
-  const strengthLines = (summary?.strengths ?? "")
-    .split("\n")
-    .map((line) => line.replace(/^\s*-\s*/, "").trim())
-    .filter(Boolean);
   const closingSections = summary
-    ? `<p style="margin-top:16px;margin-bottom:4px;"><b>Strengths:</b></p><p style="margin-top:0;">${strengthLines.map((line) => `• ${escapeHtml(line)}`).join("<br />") || "—"}</p>` +
+    ? `<p style="margin-top:16px;margin-bottom:4px;"><b>Strengths:</b></p><p style="margin-top:0;">${strengthLines(summary.strengths).map((line) => `• ${escapeHtml(line)}`).join("<br />") || "—"}</p>` +
       `<p style="margin-top:16px;margin-bottom:4px;"><b>Recommendation:</b></p><p style="margin-top:0;">${escapeHtml(summary.recommendation).replaceAll("\n", "<br />") || "—"}</p>`
     : "";
   const logoImg = logo

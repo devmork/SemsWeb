@@ -221,8 +221,8 @@ export function EvaluationTakingView() {
       teacherId: evaluation.type === "teacher" ? evaluation.teacherId : null,
       ...(evaluation.type === "teacher"
         ? {
-            strength: optionalText(strength),
-            recommendation: optionalText(recommendation),
+            strengthNote: optionalText(strength),
+            recommendationNote: optionalText(recommendation),
           }
         : { comment: optionalText(comment) }),
     };

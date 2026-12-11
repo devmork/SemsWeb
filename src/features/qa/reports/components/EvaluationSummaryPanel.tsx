@@ -10,7 +10,8 @@ import {
   useSaveEvaluationSummary,
 } from "../hooks/useEvaluationResults";
 import { summaryErrorMessage } from "../services/evaluationResultsService";
-import type { EvaluationSummary, EvaluationSummaryKey } from "../types";
+import type { EvaluationSummary, EvaluationSummaryKey, EvaluationSummarySections } from "../types";
+import { strengthLines } from "../utils/strengthLines";
 
 const SECTION_MAX_LENGTH = 4000;
 
@@ -21,13 +22,6 @@ function formatTimestamp(utc: string) {
   return new Date(utc).toLocaleString();
 }
 
-/** Strengths are stored as `- text` lines; render them as a list. */
-function strengthLines(strengths: string) {
-  return strengths
-    .split("\n")
-    .map((line) => line.replace(/^\s*-\s*/, "").trim())
-    .filter(Boolean);
-}
 
 interface EvaluationSummaryPanelProps {
   summaryKey: EvaluationSummaryKey;
@@ -38,7 +32,7 @@ export function EvaluationSummaryPanel({ summaryKey }: EvaluationSummaryPanelPro
   const summaryQuery = useEvaluationSummary(summaryKey);
   const generate = useGenerateEvaluationSummary(summaryKey);
   const save = useSaveEvaluationSummary(summaryKey);
-  const [draft, setDraft] = useState<{ strengths: string; recommendation: string } | null>(null);
+  const [draft, setDraft] = useState<EvaluationSummarySections | null>(null);
 
   const summary = summaryQuery.data;
 

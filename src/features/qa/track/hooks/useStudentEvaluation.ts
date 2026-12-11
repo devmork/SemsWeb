@@ -57,7 +57,7 @@ export function hasFeedbackText(
 ): boolean {
   return isFacility
     ? Boolean(target.comment)
-    : Boolean(target.strength || target.recommendation);
+    : Boolean(target.strengthNote || target.recommendationNote);
 }
 
 /**
@@ -112,8 +112,8 @@ export function useStudentEvaluation(
           status: facility.status,
           submittedAt: facility.submittedAt ?? null,
           answers: {},
-          strength: null,
-          recommendation: null,
+          strengthNote: null,
+          recommendationNote: null,
           comment: facility.comment ?? null,
         }))
       : (row.teachers ?? []).map((teacher) => ({
@@ -123,8 +123,8 @@ export function useStudentEvaluation(
           status: teacher.status,
           submittedAt: teacher.submittedAt ?? null,
           answers: {},
-          strength: teacher.strength ?? null,
-          recommendation: teacher.recommendation ?? null,
+          strengthNote: teacher.strengthNote ?? null,
+          recommendationNote: teacher.recommendationNote ?? null,
           comment: null,
         })),
   };

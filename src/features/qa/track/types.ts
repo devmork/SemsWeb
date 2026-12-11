@@ -47,9 +47,9 @@ export interface StudentEvaluationTarget {
    */
   answers: Record<number, number | null>;
   /** Student-written Strengths (teacher targets; null when absent). */
-  strength: string | null;
+  strengthNote: string | null;
   /** Student-written Recommendations (teacher targets; null when absent). */
-  recommendation: string | null;
+  recommendationNote: string | null;
   /** Student-written Comment (facility targets; null when absent). */
   comment: string | null;
 }

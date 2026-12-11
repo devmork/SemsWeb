@@ -114,9 +114,9 @@ export interface SubmitEvaluationInput {
   answers: EvaluationAnswer[];
   teacherId: number | null;
   /** Required Strength/Recommendation note for teacher evaluations (max 2000). */
-  strength?: string | null;
+  strengthNote?: string | null;
   /** Required Strength/Recommendation note for teacher evaluations (max 2000). */
-  recommendation?: string | null;
+  recommendationNote?: string | null;
   /** Optional Comment for facility evaluations (max 2000); null when blank. */
   comment?: string | null;
 }

@@ -231,18 +231,18 @@ export function StudentEvaluationDetail({
                         No written feedback for {target.name} yet.
                       </p>
                     )
-                  ) : target.strength || target.recommendation ? (
+                  ) : target.strengthNote || target.recommendationNote ? (
                     <div className="space-y-4">
-                      {target.strength ? (
+                      {target.strengthNote ? (
                         <FeedbackText
                           label="Strength note"
-                          text={target.strength}
+                          text={target.strengthNote}
                         />
                       ) : null}
-                      {target.recommendation ? (
+                      {target.recommendationNote ? (
                         <FeedbackText
                           label="Recommendation note"
-                          text={target.recommendation}
+                          text={target.recommendationNote}
                         />
                       ) : null}
                     </div>

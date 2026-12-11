@@ -60,9 +60,9 @@ type TrackingTeacherDto = {
   submittedAtUtc?: string | null | undefined;
   submittedAt?: string | null | undefined;
   /** Student-written Strengths for this teacher submission, when provided. */
-  strength?: string | null | undefined;
+  strengthNote?: string | null | undefined;
   /** Student-written Recommendations for this teacher submission, when provided. */
-  recommendation?: string | null | undefined;
+  recommendationNote?: string | null | undefined;
 };
 
 /** Raw options DTO from `GET /api/evaluation-tracking/options`. */
@@ -156,8 +156,8 @@ function toEvaluationResultRow(dto: TrackingRowDto): EvaluationResultRow {
                   teacher.submittedAt ??
                   (teacher.status === "done" ? dto.submittedAtUtc : null),
               ),
-              strength: teacher.strength ?? null,
-              recommendation: teacher.recommendation ?? null,
+              strengthNote: teacher.strengthNote ?? null,
+              recommendationNote: teacher.recommendationNote ?? null,
             }),
           ),
         }

@@ -5,6 +5,7 @@ import type {
   EvaluationResultsOptions,
   EvaluationResultsRow,
   EvaluationSummaryKey,
+  EvaluationSummarySections,
 } from "../types";
 
 export const evaluationResultsKeys = {
@@ -88,7 +89,7 @@ export function useGenerateEvaluationSummary(key: EvaluationSummaryKey) {
 export function useSaveEvaluationSummary(key: EvaluationSummaryKey) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (body: { strengths: string; recommendation: string }) =>
+    mutationFn: (body: EvaluationSummarySections) =>
       evaluationResultsService.saveSummary(key, body),
     onSuccess: (data) => queryClient.setQueryData(evaluationResultsKeys.summary(key), data),
   });
