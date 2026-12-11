@@ -162,11 +162,7 @@ export function StudentTable({ students, pagination }: StudentTableProps) {
               }}>
               Re-invite
             </Button>
-          ) : (
-            <Button size="sm" disabled>
-              Registered
-            </Button>
-          )}
+          ) : null}
         </div>
       )}
     />
