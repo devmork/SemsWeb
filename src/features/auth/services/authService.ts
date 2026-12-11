@@ -57,6 +57,7 @@ type ApiUserResponse = {
   fullName: string;
   pictureUrl: string | null;
   role: string | null;
+  mustChangePassword: boolean;
   studentProfile: ApiStudentProfile | null;
 };
 
@@ -106,6 +107,7 @@ export function toAuthUser(user: ApiUserResponse): UserResponse {
     email: user.email,
     role: toUserRole(user.role),
     pictureUrl: user.pictureUrl,
+    mustChangePassword: user.mustChangePassword,
     studentProfile: toStudentProfile(user.studentProfile),
   };
 }
@@ -172,6 +174,7 @@ const PASSWORD_LOGIN_ERROR_CODES = [
   "student_account_not_found",
   "account_inactive",
   "invalid_credentials",
+  "account_locked",
 ] as const;
 
 export type PasswordLoginErrorCode =
@@ -227,6 +230,42 @@ export async function loginWithPassword(
   } catch (error) {
     return { ok: false, code: passwordLoginErrorCode(error) };
   }
+}
+
+export async function requestPasswordReset(studentNumber: string, email: string) {
+  await api.post("/api/auth/password-resets", { studentNumber, email }, { skipAuthRedirect: true });
+}
+
+export async function verifyPasswordReset(studentNumber: string, code: string): Promise<string> {
+  const { data } = await api.post<{ resetSession: string }>(
+    "/api/auth/password-reset-verifications", { studentNumber, code }, { skipAuthRedirect: true },
+  );
+  return data.resetSession;
+}
+
+export async function completePasswordReset(resetSession: string, newPassword: string): Promise<void> {
+  await api.post("/api/auth/password-reset-completions", { resetSession, newPassword }, { skipAuthRedirect: true });
+}
+
+export async function changePassword(currentPassword: string, newPassword: string): Promise<void> {
+  await api.post("/api/auth/change-password", { currentPassword, newPassword });
+}
+
+/** Returns the readable validation detail emitted by the API, when available. */
+export function passwordResetErrorMessage(error: unknown): string | null {
+  if (!isAxiosError(error)) return error instanceof Error ? error.message || null : null;
+  const data: unknown = error.response?.data;
+  if (!data || typeof data !== "object") return null;
+  const problem = data as { detail?: unknown; title?: unknown; errors?: unknown };
+  if (typeof problem.detail === "string" && problem.detail.trim()) return problem.detail;
+  if (problem.errors && typeof problem.errors === "object") {
+    const messages = Object.values(problem.errors as Record<string, unknown>)
+      .flatMap((value) => Array.isArray(value) ? value : [value])
+      .filter((value): value is string => typeof value === "string");
+    if (messages.length) return messages.join(" ");
+  }
+  if (typeof problem.title === "string" && problem.title.trim()) return problem.title;
+  return error.message || null;
 }
 
 /** Redeems the one-time code the callback appended to the URL for a token pair. */

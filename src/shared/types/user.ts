@@ -43,5 +43,6 @@ export interface UserResponse {
   email: string;
   role: UserRole | null;
   pictureUrl: string | null;
+  mustChangePassword: boolean;
   studentProfile?: StudentProfile | null;
 }

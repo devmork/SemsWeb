@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -16,6 +16,7 @@ import {
   FieldLabel,
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { InputOTP, InputOTPGroup, InputOTPSlot } from "@/components/ui/input-otp";
 import { Separator } from "@/components/ui/separator";
 import { AuthLayout } from "./AuthLayout";
 import { GoogleIcon } from "./GoogleIcon";
@@ -25,7 +26,10 @@ import {
   SYSTEM_NAME,
 } from "../constants";
 import { useCredentialForm } from "../hooks/useCredentialForm";
-import { startGoogleSignIn } from "../services/authService";
+import { usePasswordReset } from "../hooks/usePasswordReset";
+import { formatSchoolId } from "../hooks/useCredentialForm";
+import { passwordResetErrorMessage, startGoogleSignIn } from "../services/authService";
+import { isPasswordPolicyValid, PASSWORD_POLICY_MESSAGE } from "../passwordPolicy";
 
 interface LoginCardProps {
   errorCode?: string | undefined;
@@ -34,7 +38,53 @@ interface LoginCardProps {
 }
 
 export function LoginCard({ errorCode, onErrorDismiss }: LoginCardProps) {
+  const [passwordChangedNotice] = useState(() => {
+    const changed = sessionStorage.getItem("sems.passwordChanged") === "true";
+    sessionStorage.removeItem("sems.passwordChanged");
+    return changed;
+  });
   const form = useCredentialForm("login");
+  const passwordReset = usePasswordReset();
+  const [resetStep, setResetStep] = useState<"login" | "request" | "code" | "password">("login");
+  const [studentNumber, setStudentNumber] = useState("");
+  const [email, setEmail] = useState("");
+  const [code, setCode] = useState("");
+  const [resetSession, setResetSession] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmNewPassword, setConfirmNewPassword] = useState("");
+  const [resetError, setResetError] = useState("");
+  const [resetNotice, setResetNotice] = useState("");
+  const [resetBusy, setResetBusy] = useState(false);
+  const [resendSeconds, setResendSeconds] = useState(0);
+  useEffect(() => {
+    if (resendSeconds <= 0) return;
+    const timer = window.setTimeout(() => setResendSeconds((seconds) => Math.max(0, seconds - 1)), 1000);
+    return () => window.clearTimeout(timer);
+  }, [resendSeconds]);
+  const clearResetState = () => {
+    setStudentNumber("");
+    setEmail("");
+    setCode("");
+    setResetSession("");
+    setNewPassword("");
+    setConfirmNewPassword("");
+    setResetNotice("");
+    setResetError("");
+    setResendSeconds(0);
+  };
+  const runResetAction = async (action: () => Promise<void>, success?: string) => {
+    setResetBusy(true);
+    setResetError("");
+    setResetNotice("");
+    try {
+      await action();
+      if (success) setResetNotice(success);
+    } catch (error) {
+      setResetError(passwordResetErrorMessage(error) ?? "We couldn't complete that step. Check your details and try again.");
+    } finally {
+      setResetBusy(false);
+    }
+  };
   const [isDialogDismissed, setIsDialogDismissed] = useState(false);
   const isStudentAccountNotFound = errorCode === "student_account_not_found";
   const errorMessage =
@@ -52,6 +102,188 @@ export function LoginCard({ errorCode, onErrorDismiss }: LoginCardProps) {
   // ignored so the message cannot be bypassed without acknowledging it.
   const handleDialogOpenChange = () => {};
 
+  if (resetStep !== "login") {
+    return (
+      <AuthLayout
+        title={
+          resetStep === "request"
+            ? "Set or reset your password"
+            : resetStep === "code"
+              ? "Check your email"
+              : "Choose a password"
+        }
+        description={SYSTEM_NAME}>
+        {resetStep === "request" ? (
+          <form
+            className="flex flex-col gap-4"
+            onSubmit={(event) => {
+              event.preventDefault();
+              void runResetAction(async () => {
+                if (!/^\d{4}-\d{4}$/.test(studentNumber)) {
+                  throw new Error("Enter a school ID in the format 2023-0444.");
+                }
+                await passwordReset.request.mutateAsync({ studentNumber, email });
+                setResetStep("code");
+                setResendSeconds(60);
+                setResetNotice(
+                  "If the details match an active account, a verification code will be sent to the registered email.",
+                );
+              });
+            }}>
+            <p className="text-sm text-muted-foreground">
+              Enter your school ID and registered email. If they match an active
+              account, we’ll send a verification code.
+            </p>
+            <label htmlFor="reset-student-number" className="text-sm font-medium">
+              School ID
+            </label>
+            <Input
+              id="reset-student-number"
+              name="studentNumber"
+              required
+              autoComplete="username"
+              autoCapitalize="none"
+              spellCheck={false}
+              placeholder="School ID"
+              value={studentNumber}
+              onChange={(e) => setStudentNumber(formatSchoolId(e.target.value))}
+              pattern="\d{4}-\d{4}"
+              title="Use the school ID format 2023-0444."
+            />
+            <label htmlFor="reset-email" className="text-sm font-medium">
+              Registered email
+            </label>
+            <Input
+              id="reset-email"
+              name="email"
+              required
+              type="email"
+              autoComplete="email"
+              autoCapitalize="none"
+              spellCheck={false}
+              placeholder="Registered email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+            />
+            <Button disabled={resetBusy}>{resetBusy ? "Sending…" : "Send verification code"}</Button>
+          </form>
+        ) : resetStep === "code" ? (
+          <form
+            className="flex flex-col gap-4"
+            onSubmit={(event) => {
+              event.preventDefault();
+              void runResetAction(async () => {
+                setResetSession(await passwordReset.verify.mutateAsync({ studentNumber, code }));
+                setResetStep("password");
+              });
+            }}>
+            <p className="text-center text-sm text-muted-foreground">
+              Code sent to{" "}
+              <strong className="text-foreground">{email}</strong>
+            </p>
+            <div className="flex justify-center">
+              <InputOTP
+                maxLength={6}
+                name="code"
+                value={code}
+                onChange={setCode}
+                aria-label="One-time code">
+                <InputOTPGroup>
+                  {Array.from({ length: 6 }, (_, index) => (
+                    <InputOTPSlot key={index} index={index} />
+                  ))}
+                </InputOTPGroup>
+              </InputOTP>
+            </div>
+            <Button disabled={resetBusy || code.length !== 6}>{resetBusy ? "Verifying…" : "Verify code"}</Button>
+            <Button
+              type="button"
+              variant="outline"
+              disabled={resetBusy || resendSeconds > 0}
+              onClick={() => void runResetAction(async () => {
+                await passwordReset.request.mutateAsync({ studentNumber, email });
+                setCode("");
+                setResetSession("");
+                setResendSeconds(60);
+                setResetNotice("If the details match an active account, a verification code will be sent to the registered email.");
+              })}>
+              {resendSeconds > 0 ? `Resend code in ${resendSeconds}s` : "Resend code"}
+            </Button>
+            <button
+              type="button"
+              className="self-center text-sm text-primary underline"
+              onClick={() => {
+                setCode("");
+                setResetSession("");
+                setResetStep("request");
+              }}>
+              Wrong email? Start again
+            </button>
+          </form>
+        ) : (
+          <form
+            className="flex flex-col gap-4"
+            onSubmit={(event) => {
+              event.preventDefault();
+              void runResetAction(async () => {
+                if (!isPasswordPolicyValid(newPassword)) {
+                  throw new Error(PASSWORD_POLICY_MESSAGE);
+                }
+                if (newPassword !== confirmNewPassword) {
+                  throw new Error("Passwords do not match.");
+                }
+                await passwordReset.complete.mutateAsync({ resetSession, newPassword });
+                clearResetState();
+                setResetStep("login");
+                setResetNotice("Your password is set. You can now sign in.");
+              });
+            }}>
+            <p className="text-sm text-muted-foreground">{PASSWORD_POLICY_MESSAGE}</p>
+            <label htmlFor="reset-new-password" className="text-sm font-medium">
+              New password
+            </label>
+            <Input
+              id="reset-new-password"
+              name="newPassword"
+              required
+              type="password"
+              autoComplete="new-password"
+              placeholder="New password"
+              value={newPassword}
+              onChange={(e) => setNewPassword(e.target.value)}
+            />
+            <label htmlFor="reset-confirm-password" className="text-sm font-medium">
+              Confirm new password
+            </label>
+            <Input
+              id="reset-confirm-password"
+              name="confirmNewPassword"
+              required
+              type="password"
+              autoComplete="new-password"
+              placeholder="Confirm new password"
+              value={confirmNewPassword}
+              onChange={(e) => setConfirmNewPassword(e.target.value)}
+            />
+            <Button disabled={resetBusy}>{resetBusy ? "Saving…" : "Set password"}</Button>
+          </form>
+        )}
+        {resetError ? <p role="alert" className="text-sm text-destructive">{resetError}</p> : null}
+        {resetNotice ? <p role="status" className="text-sm text-muted-foreground">{resetNotice}</p> : null}
+        {passwordChangedNotice ? <p role="status" className="rounded-md border border-border bg-muted/50 p-3 text-sm text-muted-foreground">Password changed. Sign in with your new password.</p> : null}
+        <button
+          type="button"
+          className="self-center text-sm text-primary underline"
+          onClick={() => {
+            clearResetState();
+            setResetStep("login");
+          }}>
+          Back to sign in
+        </button>
+      </AuthLayout>
+    );
+  }
+
   return (
     <>
       <AuthLayout
@@ -62,12 +294,12 @@ export function LoginCard({ errorCode, onErrorDismiss }: LoginCardProps) {
           <FieldGroup className="gap-5 [&_input]:min-w-0">
             <Field data-invalid={!!form.errors.idNumber}>
               <FieldLabel htmlFor={form.fieldProps("idNumber").id}>
-                ID number
+                School ID or Admin email
               </FieldLabel>
               <Input
-                inputMode="numeric"
+                inputMode="text"
                 autoComplete="username"
-                placeholder="2023-0444"
+                placeholder="2023-0444 or admin email"
                 {...form.fieldProps("idNumber")}
               />
               {form.errors.idNumber ? (
@@ -89,6 +321,15 @@ export function LoginCard({ errorCode, onErrorDismiss }: LoginCardProps) {
                 <FieldError {...form.errorProps("password")} />
               ) : null}
             </Field>
+            <button
+              type="button"
+              className="self-start text-sm text-primary underline"
+              onClick={() => {
+                clearResetState();
+                setResetStep("request");
+              }}>
+              Forgot password?
+            </button>
           </FieldGroup>
 
           <Button
@@ -112,6 +353,7 @@ export function LoginCard({ errorCode, onErrorDismiss }: LoginCardProps) {
             {form.notice}
           </p>
         ) : null}
+        {resetNotice ? <p role="status" className="text-sm text-muted-foreground">{resetNotice}</p> : null}
 
         <div className="flex items-center gap-3">
           <Separator className="flex-1" />

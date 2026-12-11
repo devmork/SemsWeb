@@ -61,9 +61,12 @@ export function restoreSession(): Promise<UserResponse | null> {
   return sessionCheck.result;
 }
 
-export async function requireAuth(): Promise<UserResponse> {
+export async function requireAuth(allowMustChange = false): Promise<UserResponse> {
   const user = await restoreSession();
   if (!user) throw redirect({ to: "/login" });
+  if (user.mustChangePassword && !allowMustChange) {
+    throw redirect({ to: "/change-password" });
+  }
   return user;
 }
 
@@ -76,5 +79,5 @@ export async function requireRole(...allowed: UserRole[]): Promise<void> {
 
 export async function redirectIfAuthenticated(): Promise<void> {
   const user = await restoreSession();
-  if (user) throw redirect({ to: homePathFor(user.role) });
+  if (user) throw redirect({ to: user.mustChangePassword ? "/change-password" : homePathFor(user.role) });
 }
