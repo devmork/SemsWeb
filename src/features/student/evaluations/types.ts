@@ -19,6 +19,8 @@ export interface StudentEvaluation {
   sessionId: number | null;
   isCompleted: boolean;
   submittedAtUtc: string | null;
+  /** Session deadline shown on the card footer; null when unset. */
+  closesAtUtc: string | null;
   status: EvaluationStatus;
 
   // Teacher-specific fields
@@ -55,6 +57,8 @@ export interface EvaluationCategory {
 export interface GetStudentEvaluationFormDto {
   sessionId: number;
   closesAtUtc: string | null;
+  /** QA-authored guidance stored on the form ("shown to respondents"). */
+  formDescription?: string | null;
   categories: EvaluationCategoryDto[];
 }
 
@@ -76,6 +80,7 @@ export interface EvaluationQuestionDto {
 export interface GetStudentEvaluationFormResponse {
   sessionId: number;
   closesAtUtc: string | null;
+  formDescription: string | null;
   categories: EvaluationCategory[];
 }
 
@@ -93,6 +98,8 @@ export interface EvaluationDetail {
   formId: number | null;
   evaluationSessionId: number | null;
   teacherId: number | null;
+  /** Stored form description shown as the rating guidance; null when unset. */
+  formDescription: string | null;
   categories: EvaluationCategory[];
 }
 

@@ -2,14 +2,11 @@ import type { ReactNode } from "react";
 import { EvaluationCardSkeleton } from "./EvaluationCardSkeleton";
 
 interface EvaluationPageLayoutProps {
-  title: string;
-  description?: string;
   isLoading: boolean;
   isError: boolean;
   /** The query error, so the message can say what actually failed. */
   error?: unknown;
   count: number;
-  total: number;
   filters: ReactNode;
   children: ReactNode;
 }
@@ -36,13 +33,10 @@ function toErrorMessage(error: unknown): string {
 }
 
 export function EvaluationPageLayout({
-  title,
-  description,
   isLoading,
   isError,
   error,
   count,
-  total,
   filters,
   children,
 }: EvaluationPageLayoutProps) {
@@ -53,7 +47,6 @@ export function EvaluationPageLayout({
         role="status"
         aria-live="polite"
         aria-label="Loading evaluations">
-        <div className="h-10 w-48 bg-muted rounded-md" />
         <div className="grid min-w-0 grid-cols-1 gap-4 lg:grid-cols-2 lg:gap-6">
           {Array.from({ length: 4 }).map((_, i) => (
             <EvaluationCardSkeleton key={i} />
@@ -77,16 +70,7 @@ export function EvaluationPageLayout({
   return (
     <div className="flex min-w-0 flex-col gap-6 w-full py-2 md:py-4">
       {/* Header & Filters */}
-      <div className="flex flex-col xl:flex-row items-start xl:items-end justify-between gap-4">
-        <div className="min-w-0">
-          <h1 className="text-2xl font-bold tracking-tight capitalize break-words">
-            {title}
-          </h1>
-          <p className="text-sm text-muted-foreground mt-1">
-            Showing {count} of {total} records
-            {description && ` • ${description}`}
-          </p>
-        </div>
+      <div className="flex flex-col xl:flex-row items-start xl:items-center justify-end gap-4">
         {filters}
       </div>
 
@@ -96,7 +80,7 @@ export function EvaluationPageLayout({
           <div className="flex flex-col items-center justify-center p-10 text-center">
             <p className="font-medium">No evaluations found</p>
             <p className="text-sm text-muted-foreground mt-1">
-              Try adjusting your filters or check back later.
+              Try adjusting your search or filters, or check back later.
             </p>
           </div>
         ) : (

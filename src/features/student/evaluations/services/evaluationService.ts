@@ -26,6 +26,7 @@ type StudentEvaluationDto = {
   sessionId: number | null;
   isCompleted: boolean;
   submittedAtUtc: string | null;
+  closesAtUtc?: string | null;
   subjectOfferingId: number | null;
   subjectId: number | null;
   subjectCode?: string;
@@ -53,6 +54,7 @@ function toStudentEvaluation(dto: StudentEvaluationDto): StudentEvaluation {
     sessionId: dto.sessionId,
     isCompleted: dto.isCompleted,
     submittedAtUtc: dto.submittedAtUtc,
+    closesAtUtc: dto.closesAtUtc ?? null,
     status: dto.isCompleted ? "completed" : "pending",
     subjectOfferingId: dto.subjectOfferingId,
     subjectId: dto.subjectId,
@@ -86,6 +88,7 @@ export const evaluationService = {
     return {
       sessionId: data.sessionId,
       closesAtUtc: data.closesAtUtc,
+      formDescription: data.formDescription ?? null,
       categories: (data.categories ?? []).map((category) => ({
         categoryId: category.categoryId,
         title: category.categoryName ?? `Category ${category.categoryId}`,

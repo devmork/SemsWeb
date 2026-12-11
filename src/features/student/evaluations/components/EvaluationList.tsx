@@ -1,4 +1,6 @@
 import { useMemo, useState } from "react";
+import { Search } from "lucide-react";
+import { Input } from "@/components/ui/input";
 import {
   Select,
   SelectContent,
@@ -27,6 +29,7 @@ export function EvaluationList() {
   const evaluationsQuery = useStudentEvaluations();
   const typesQuery = useEvaluationTypes();
 
+  const [query, setQuery] = useState("");
   const [typeFilter, setTypeFilter] = useState(ALL);
   const [statusFilter, setStatusFilter] = useState(ALL);
 
@@ -64,9 +67,29 @@ export function EvaluationList() {
     );
   }, [evaluations, typeNames]);
 
+  const trimmedQuery = query.trim().toLowerCase();
+
   const filtered = useMemo(
     () =>
       evaluations.filter((evaluation) => {
+        if (trimmedQuery) {
+          const haystacks = [
+            evaluation.title,
+            evaluation.targetName,
+            evaluation.targetSubtitle,
+            evaluation.teacherName,
+            evaluation.subjectCode,
+            evaluation.subjectDescription,
+            evaluation.section,
+            evaluation.facilityName,
+            evaluation.schoolYear,
+          ]
+            .filter(Boolean)
+            .map((value) => value!.toLowerCase());
+          if (!haystacks.some((value) => value.includes(trimmedQuery))) {
+            return false;
+          }
+        }
         if (
           typeFilter !== ALL &&
           typeFilterValue(evaluation.evaluationTypeId ?? null) !== typeFilter
@@ -78,7 +101,7 @@ export function EvaluationList() {
         }
         return true;
       }),
-    [evaluations, typeFilter, statusFilter],
+    [evaluations, trimmedQuery, typeFilter, statusFilter],
   );
 
   const typeLabel = (evaluation: StudentEvaluation) => {
@@ -89,33 +112,42 @@ export function EvaluationList() {
 
   return (
     <EvaluationPageLayout
-      title="Evaluations"
       isLoading={evaluationsQuery.isPending}
       isError={evaluationsQuery.isError}
       error={evaluationsQuery.error}
       count={filtered.length}
-      total={evaluations.length}
       filters={
-        <div className="flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
-          <div className="flex w-full flex-col gap-1.5 sm:w-[200px]">
-            <label
-              htmlFor="evaluation-type-filter"
-              className="text-xs font-medium text-muted-foreground">
-              Evaluation type
-            </label>
+        <div className="flex w-full flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
+          <div className="relative w-full sm:w-80">
+            <Search
+              className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
+              aria-hidden
+            />
+            <Input
+              type="search"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Search evaluations..."
+              aria-label="Search evaluations"
+              className="pl-9"
+            />
+          </div>
+
+          <div className="flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
+          <div className="w-full sm:w-[200px]">
             <Select value={typeFilter} onValueChange={(v) => setTypeFilter(v ?? ALL)}>
-              <SelectTrigger id="evaluation-type-filter">
-                <SelectValue placeholder="All types">
+              <SelectTrigger id="evaluation-type-filter" aria-label="Evaluation type" className="w-full">
+                <SelectValue placeholder="All Evaluation Types">
                   {(value) =>
                     value === ALL
-                      ? "All types"
+                      ? "All Evaluation Types"
                       : typeOptions.find((option) => option.value === value)
-                          ?.label ?? "All types"
+                          ?.label ?? "All Evaluation Types"
                   }
                 </SelectValue>
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value={ALL}>All types</SelectItem>
+                <SelectItem value={ALL}>All Evaluation Types</SelectItem>
                 {typeOptions.map((option) => (
                   <SelectItem key={option.value} value={option.value}>
                     {option.label}
@@ -125,32 +157,28 @@ export function EvaluationList() {
             </Select>
           </div>
 
-          <div className="flex w-full flex-col gap-1.5 sm:w-[160px]">
-            <label
-              htmlFor="evaluation-status-filter"
-              className="text-xs font-medium text-muted-foreground">
-              Status
-            </label>
+          <div className="w-full sm:w-[200px]">
             <Select
               value={statusFilter}
               onValueChange={(v) => setStatusFilter(v ?? ALL)}>
-              <SelectTrigger id="evaluation-status-filter">
-                <SelectValue placeholder="All status">
+              <SelectTrigger id="evaluation-status-filter" aria-label="Status" className="w-full">
+                <SelectValue placeholder="All Status">
                   {(value) =>
                     value === "pending"
                       ? "Pending"
                       : value === "completed"
                         ? "Completed"
-                        : "All status"
+                        : "All Status"
                   }
                 </SelectValue>
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value={ALL}>All status</SelectItem>
+                <SelectItem value={ALL}>All Status</SelectItem>
                 <SelectItem value="pending">Pending</SelectItem>
                 <SelectItem value="completed">Completed</SelectItem>
               </SelectContent>
             </Select>
+          </div>
           </div>
         </div>
       }>
