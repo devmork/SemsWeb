@@ -21,10 +21,11 @@ export function SetStudentPasswordCard({ token }: { token?: string | undefined }
     const params = new URLSearchParams(window.location.search);
     if (params.has("token")) {
       params.delete("token");
+      const remaining = params.toString();
       window.history.replaceState(
         null,
         "",
-        window.location.pathname + (params.size ? `?${params}` : "") + window.location.hash,
+        window.location.pathname + (remaining ? `?${remaining}` : "") + window.location.hash,
       );
     }
   }, []);
