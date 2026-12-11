@@ -14,6 +14,10 @@ export interface EvaluationTeacherStatus {
   status: EvaluationStatus;
   /** Formatted submission time for this teacher, when the API provides one. */
   submittedAt?: string | null | undefined;
+  /** Student-written Strengths free text, when the API provides it. */
+  strength?: string | null | undefined;
+  /** Student-written Recommendations free text, when the API provides it. */
+  recommendation?: string | null | undefined;
 }
 
 /** One facility inside a facility row's payload, with its evaluation status. */
@@ -23,6 +27,8 @@ export interface EvaluationFacilityStatus {
   status: EvaluationStatus;
   /** Formatted submission time for this facility, when the API provides one. */
   submittedAt?: string | null | undefined;
+  /** Student-written Comment free text, when the API provides it. */
+  comment?: string | null | undefined;
 }
 
 /** Period + kind filters shared by the Evaluation Reports endpoints. */
@@ -66,6 +72,12 @@ export interface EvaluationReportCategory {
   questions: EvaluationReportQuestion[];
 }
 
+/** One student's written feedback entry in a report. */
+export interface ReportFeedbackEntry {
+  text: string;
+  submittedAt: string;
+}
+
 /** Drill-down payload behind a report row's View action. */
 export interface EvaluationReportDetailData {
   evaluationType: EvaluationKind;
@@ -76,6 +88,12 @@ export interface EvaluationReportDetailData {
   schoolYear: string;
   term: number;
   categories: EvaluationReportCategory[];
+  /** Student-written Strengths entries (teacher reports). */
+  strengths: ReportFeedbackEntry[];
+  /** Student-written Recommendations entries (teacher reports). */
+  recommendations: ReportFeedbackEntry[];
+  /** Student-written Comment entries (facility reports). */
+  comments: ReportFeedbackEntry[];
 }
 
 export interface EvaluationResultRow {

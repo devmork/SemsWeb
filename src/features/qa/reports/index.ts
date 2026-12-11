@@ -40,6 +40,7 @@ export type {
   EvaluationReportQuestion,
   EvaluationReportCategory,
   EvaluationReportDetailData,
+  ReportFeedbackEntry,
   EvaluationResultsRow,
   EvaluationResultsFiltersState,
   EvaluationResultsOptions,

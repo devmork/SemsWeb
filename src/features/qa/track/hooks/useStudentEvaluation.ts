@@ -13,6 +13,18 @@ import type {
   StudentEvaluationTarget,
 } from "../types";
 
+/**
+ * TEMPORARY DUMMY free text, shown only when the tracking API does not
+ * return strength/recommendation/comment yet. Remove once the backend
+ * tracking response includes the submission columns.
+ */
+const DUMMY_STRENGTH =
+  "Explains lessons clearly with examples students can relate to real-life situations, and checks understanding before moving to the next topic.";
+const DUMMY_RECOMMENDATION =
+  "Giving feedback on graded outputs sooner would help students correct mistakes while the lesson is still fresh.";
+const DUMMY_COMMENT =
+  "The laboratory is clean and equipment generally works, but several units freeze during hands-on activities and should be checked.";
+
 /** Row id is the composite "{StudentIdNumber}:{SessionId}". */
 function sessionIdOf(row: EvaluationResultRow): number {
   const parsed = Number(row.id.split(":")[1] ?? "");
@@ -48,6 +60,16 @@ export function categoryStats(
         ? null
         : ratings.reduce((sum, rating) => sum + rating, 0) / ratings.length,
   };
+}
+
+/** Whether a target carries any written feedback worth a tab badge. */
+export function hasFeedbackText(
+  target: StudentEvaluationTarget,
+  isFacility: boolean,
+): boolean {
+  return isFacility
+    ? Boolean(target.comment)
+    : Boolean(target.strength || target.recommendation);
 }
 
 /**
@@ -102,6 +124,11 @@ export function useStudentEvaluation(
           status: facility.status,
           submittedAt: facility.submittedAt ?? null,
           answers: {},
+          strength: null,
+          recommendation: null,
+          comment:
+            facility.comment ??
+            (facility.status === "done" ? DUMMY_COMMENT : null),
         }))
       : (row.teachers ?? []).map((teacher) => ({
           targetId: teacher.teacherId,
@@ -110,6 +137,13 @@ export function useStudentEvaluation(
           status: teacher.status,
           submittedAt: teacher.submittedAt ?? null,
           answers: {},
+          strength:
+            teacher.strength ??
+            (teacher.status === "done" ? DUMMY_STRENGTH : null),
+          recommendation:
+            teacher.recommendation ??
+            (teacher.status === "done" ? DUMMY_RECOMMENDATION : null),
+          comment: null,
         })),
   };
 
