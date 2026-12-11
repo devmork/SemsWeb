@@ -11,12 +11,14 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
+import { Route as AuthAcceptQaInvitationRouteImport } from './routes/_auth/accept-qa-invitation'
 import { Route as AuthForbiddenRouteImport } from './routes/_auth/forbidden'
 import { Route as AuthLoginRouteImport } from './routes/_auth/login'
 import { Route as AuthenticatedAdminRouteRouteImport } from './routes/_authenticated/admin/route'
 import { Route as AuthenticatedQaRouteRouteImport } from './routes/_authenticated/qa/route'
 import { Route as AuthenticatedStudentRouteRouteImport } from './routes/_authenticated/student/route'
 import { Route as AuthenticatedAdminIndexRouteImport } from './routes/_authenticated/admin/index'
+import { Route as AuthenticatedAdminInvitationsRouteImport } from './routes/_authenticated/admin/invitations'
 import { Route as AuthenticatedAdminStudentsRouteImport } from './routes/_authenticated/admin/students'
 import { Route as AuthenticatedAdminUsersRouteImport } from './routes/_authenticated/admin/users'
 import { Route as AuthenticatedQaIndexRouteImport } from './routes/_authenticated/qa/index'
@@ -42,6 +44,11 @@ const IndexRoute = IndexRouteImport.update({
 } as any)
 const AuthenticatedRouteRoute = AuthenticatedRouteRouteImport.update({
   id: '/_authenticated',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthAcceptQaInvitationRoute = AuthAcceptQaInvitationRouteImport.update({
+  id: '/_auth/accept-qa-invitation',
+  path: '/accept-qa-invitation',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AuthForbiddenRoute = AuthForbiddenRouteImport.update({
@@ -75,6 +82,12 @@ const AuthenticatedAdminIndexRoute = AuthenticatedAdminIndexRouteImport.update({
   path: '/',
   getParentRoute: () => AuthenticatedAdminRouteRoute,
 } as any)
+const AuthenticatedAdminInvitationsRoute =
+  AuthenticatedAdminInvitationsRouteImport.update({
+    id: '/invitations',
+    path: '/invitations',
+    getParentRoute: () => AuthenticatedAdminRouteRoute,
+  } as any)
 const AuthenticatedAdminStudentsRoute =
   AuthenticatedAdminStudentsRouteImport.update({
     id: '/students',
@@ -178,8 +191,10 @@ export interface FileRoutesByFullPath {
   '/admin': typeof AuthenticatedAdminRouteRouteWithChildren
   '/qa': typeof AuthenticatedQaRouteRouteWithChildren
   '/student': typeof AuthenticatedStudentRouteRouteWithChildren
+  '/accept-qa-invitation': typeof AuthAcceptQaInvitationRoute
   '/forbidden': typeof AuthForbiddenRoute
   '/login': typeof AuthLoginRoute
+  '/admin/invitations': typeof AuthenticatedAdminInvitationsRoute
   '/admin/students': typeof AuthenticatedAdminStudentsRoute
   '/admin/users': typeof AuthenticatedAdminUsersRoute
   '/qa/evaluation-types': typeof AuthenticatedQaEvaluationTypesRoute
@@ -201,8 +216,10 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/accept-qa-invitation': typeof AuthAcceptQaInvitationRoute
   '/forbidden': typeof AuthForbiddenRoute
   '/login': typeof AuthLoginRoute
+  '/admin/invitations': typeof AuthenticatedAdminInvitationsRoute
   '/admin/students': typeof AuthenticatedAdminStudentsRoute
   '/admin/users': typeof AuthenticatedAdminUsersRoute
   '/qa/evaluation-types': typeof AuthenticatedQaEvaluationTypesRoute
@@ -227,8 +244,10 @@ export interface FileRoutesById {
   '/_authenticated/admin': typeof AuthenticatedAdminRouteRouteWithChildren
   '/_authenticated/qa': typeof AuthenticatedQaRouteRouteWithChildren
   '/_authenticated/student': typeof AuthenticatedStudentRouteRouteWithChildren
+  '/_auth/accept-qa-invitation': typeof AuthAcceptQaInvitationRoute
   '/_auth/forbidden': typeof AuthForbiddenRoute
   '/_auth/login': typeof AuthLoginRoute
+  '/_authenticated/admin/invitations': typeof AuthenticatedAdminInvitationsRoute
   '/_authenticated/admin/students': typeof AuthenticatedAdminStudentsRoute
   '/_authenticated/admin/users': typeof AuthenticatedAdminUsersRoute
   '/_authenticated/qa/evaluation-types': typeof AuthenticatedQaEvaluationTypesRoute
@@ -255,8 +274,10 @@ export interface FileRouteTypes {
     | '/admin'
     | '/qa'
     | '/student'
+    | '/accept-qa-invitation'
     | '/forbidden'
     | '/login'
+    | '/admin/invitations'
     | '/admin/students'
     | '/admin/users'
     | '/qa/evaluation-types'
@@ -278,8 +299,10 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/accept-qa-invitation'
     | '/forbidden'
     | '/login'
+    | '/admin/invitations'
     | '/admin/students'
     | '/admin/users'
     | '/qa/evaluation-types'
@@ -303,8 +326,10 @@ export interface FileRouteTypes {
     | '/_authenticated/admin'
     | '/_authenticated/qa'
     | '/_authenticated/student'
+    | '/_auth/accept-qa-invitation'
     | '/_auth/forbidden'
     | '/_auth/login'
+    | '/_authenticated/admin/invitations'
     | '/_authenticated/admin/students'
     | '/_authenticated/admin/users'
     | '/_authenticated/qa/evaluation-types'
@@ -328,6 +353,7 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
+  AuthAcceptQaInvitationRoute: typeof AuthAcceptQaInvitationRoute
   AuthForbiddenRoute: typeof AuthForbiddenRoute
   AuthLoginRoute: typeof AuthLoginRoute
 }
@@ -346,6 +372,13 @@ declare module '@tanstack/react-router' {
       path: ''
       fullPath: '/'
       preLoaderRoute: typeof AuthenticatedRouteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/_auth/accept-qa-invitation': {
+      id: '/_auth/accept-qa-invitation'
+      path: '/accept-qa-invitation'
+      fullPath: '/accept-qa-invitation'
+      preLoaderRoute: typeof AuthAcceptQaInvitationRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_auth/forbidden': {
@@ -388,6 +421,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/admin/'
       preLoaderRoute: typeof AuthenticatedAdminIndexRouteImport
+      parentRoute: typeof AuthenticatedAdminRouteRoute
+    }
+    '/_authenticated/admin/invitations': {
+      id: '/_authenticated/admin/invitations'
+      path: '/invitations'
+      fullPath: '/admin/invitations'
+      preLoaderRoute: typeof AuthenticatedAdminInvitationsRouteImport
       parentRoute: typeof AuthenticatedAdminRouteRoute
     }
     '/_authenticated/admin/students': {
@@ -513,6 +553,7 @@ declare module '@tanstack/react-router' {
 }
 
 interface AuthenticatedAdminRouteRouteChildren {
+  AuthenticatedAdminInvitationsRoute: typeof AuthenticatedAdminInvitationsRoute
   AuthenticatedAdminStudentsRoute: typeof AuthenticatedAdminStudentsRoute
   AuthenticatedAdminUsersRoute: typeof AuthenticatedAdminUsersRoute
   AuthenticatedAdminIndexRoute: typeof AuthenticatedAdminIndexRoute
@@ -520,6 +561,7 @@ interface AuthenticatedAdminRouteRouteChildren {
 
 const AuthenticatedAdminRouteRouteChildren: AuthenticatedAdminRouteRouteChildren =
   {
+    AuthenticatedAdminInvitationsRoute: AuthenticatedAdminInvitationsRoute,
     AuthenticatedAdminStudentsRoute: AuthenticatedAdminStudentsRoute,
     AuthenticatedAdminUsersRoute: AuthenticatedAdminUsersRoute,
     AuthenticatedAdminIndexRoute: AuthenticatedAdminIndexRoute,
@@ -635,6 +677,7 @@ const AuthenticatedRouteRouteWithChildren =
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
+  AuthAcceptQaInvitationRoute: AuthAcceptQaInvitationRoute,
   AuthForbiddenRoute: AuthForbiddenRoute,
   AuthLoginRoute: AuthLoginRoute,
 }
