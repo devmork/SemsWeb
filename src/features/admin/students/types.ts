@@ -12,6 +12,7 @@ export interface StudentRow {
   yearLevel: number;
   status: string;
   hasAccount: boolean;
+  hasPassword: boolean;
 }
 
 export function fullNameOf(row: StudentRow): string {

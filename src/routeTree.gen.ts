@@ -15,6 +15,7 @@ import { Route as ChangePasswordRouteImport } from './routes/change-password'
 import { Route as AuthAcceptQaInvitationRouteImport } from './routes/_auth/accept-qa-invitation'
 import { Route as AuthForbiddenRouteImport } from './routes/_auth/forbidden'
 import { Route as AuthLoginRouteImport } from './routes/_auth/login'
+import { Route as AuthSetPasswordRouteImport } from './routes/_auth/set-password'
 import { Route as AuthenticatedAdminRouteRouteImport } from './routes/_authenticated/admin/route'
 import { Route as AuthenticatedQaRouteRouteImport } from './routes/_authenticated/qa/route'
 import { Route as AuthenticatedStudentRouteRouteImport } from './routes/_authenticated/student/route'
@@ -65,6 +66,11 @@ const AuthForbiddenRoute = AuthForbiddenRouteImport.update({
 const AuthLoginRoute = AuthLoginRouteImport.update({
   id: '/_auth/login',
   path: '/login',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthSetPasswordRoute = AuthSetPasswordRouteImport.update({
+  id: '/_auth/set-password',
+  path: '/set-password',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AuthenticatedAdminRouteRoute = AuthenticatedAdminRouteRouteImport.update({
@@ -201,6 +207,7 @@ export interface FileRoutesByFullPath {
   '/accept-qa-invitation': typeof AuthAcceptQaInvitationRoute
   '/forbidden': typeof AuthForbiddenRoute
   '/login': typeof AuthLoginRoute
+  '/set-password': typeof AuthSetPasswordRoute
   '/admin/invitations': typeof AuthenticatedAdminInvitationsRoute
   '/admin/students': typeof AuthenticatedAdminStudentsRoute
   '/admin/users': typeof AuthenticatedAdminUsersRoute
@@ -227,6 +234,7 @@ export interface FileRoutesByTo {
   '/accept-qa-invitation': typeof AuthAcceptQaInvitationRoute
   '/forbidden': typeof AuthForbiddenRoute
   '/login': typeof AuthLoginRoute
+  '/set-password': typeof AuthSetPasswordRoute
   '/admin/invitations': typeof AuthenticatedAdminInvitationsRoute
   '/admin/students': typeof AuthenticatedAdminStudentsRoute
   '/admin/users': typeof AuthenticatedAdminUsersRoute
@@ -256,6 +264,7 @@ export interface FileRoutesById {
   '/_auth/accept-qa-invitation': typeof AuthAcceptQaInvitationRoute
   '/_auth/forbidden': typeof AuthForbiddenRoute
   '/_auth/login': typeof AuthLoginRoute
+  '/_auth/set-password': typeof AuthSetPasswordRoute
   '/_authenticated/admin/invitations': typeof AuthenticatedAdminInvitationsRoute
   '/_authenticated/admin/students': typeof AuthenticatedAdminStudentsRoute
   '/_authenticated/admin/users': typeof AuthenticatedAdminUsersRoute
@@ -287,6 +296,7 @@ export interface FileRouteTypes {
     | '/accept-qa-invitation'
     | '/forbidden'
     | '/login'
+    | '/set-password'
     | '/admin/invitations'
     | '/admin/students'
     | '/admin/users'
@@ -313,6 +323,7 @@ export interface FileRouteTypes {
     | '/accept-qa-invitation'
     | '/forbidden'
     | '/login'
+    | '/set-password'
     | '/admin/invitations'
     | '/admin/students'
     | '/admin/users'
@@ -341,6 +352,7 @@ export interface FileRouteTypes {
     | '/_auth/accept-qa-invitation'
     | '/_auth/forbidden'
     | '/_auth/login'
+    | '/_auth/set-password'
     | '/_authenticated/admin/invitations'
     | '/_authenticated/admin/students'
     | '/_authenticated/admin/users'
@@ -369,6 +381,7 @@ export interface RootRouteChildren {
   AuthAcceptQaInvitationRoute: typeof AuthAcceptQaInvitationRoute
   AuthForbiddenRoute: typeof AuthForbiddenRoute
   AuthLoginRoute: typeof AuthLoginRoute
+  AuthSetPasswordRoute: typeof AuthSetPasswordRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -413,6 +426,13 @@ declare module '@tanstack/react-router' {
       path: '/login'
       fullPath: '/login'
       preLoaderRoute: typeof AuthLoginRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/_auth/set-password': {
+      id: '/_auth/set-password'
+      path: '/set-password'
+      fullPath: '/set-password'
+      preLoaderRoute: typeof AuthSetPasswordRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_authenticated/admin': {
@@ -701,6 +721,7 @@ const rootRouteChildren: RootRouteChildren = {
   AuthAcceptQaInvitationRoute: AuthAcceptQaInvitationRoute,
   AuthForbiddenRoute: AuthForbiddenRoute,
   AuthLoginRoute: AuthLoginRoute,
+  AuthSetPasswordRoute: AuthSetPasswordRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

@@ -38,6 +38,11 @@ interface LoginCardProps {
 }
 
 export function LoginCard({ errorCode, onErrorDismiss }: LoginCardProps) {
+  const [passwordSetNotice] = useState(() => {
+    const isSet = sessionStorage.getItem("sems.passwordSet") === "true";
+    sessionStorage.removeItem("sems.passwordSet");
+    return isSet;
+  });
   const [passwordChangedNotice] = useState(() => {
     const changed = sessionStorage.getItem("sems.passwordChanged") === "true";
     sessionStorage.removeItem("sems.passwordChanged");
@@ -270,6 +275,7 @@ export function LoginCard({ errorCode, onErrorDismiss }: LoginCardProps) {
         )}
         {resetError ? <p role="alert" className="text-sm text-destructive">{resetError}</p> : null}
         {resetNotice ? <p role="status" className="text-sm text-muted-foreground">{resetNotice}</p> : null}
+        {passwordSetNotice ? <p role="status" className="rounded-md border border-border bg-muted/50 p-3 text-sm text-muted-foreground">Your password is set. Sign in with your school ID and new password.</p> : null}
         {passwordChangedNotice ? <p role="status" className="rounded-md border border-border bg-muted/50 p-3 text-sm text-muted-foreground">Password changed. Sign in with your new password.</p> : null}
         <button
           type="button"

@@ -4,6 +4,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ResponsiveTable } from "@/shared/components/ResponsiveTable";
 import { useCreateStudent } from "../hooks/useCreateStudent";
+import { useResendStudentSetup } from "../hooks/useResendStudentSetup";
 import type { StudentRow } from "../types";
 
 function StatusPill({ status }: { status: string }) {
@@ -39,6 +40,7 @@ interface StudentTableProps {
 
 export function StudentTable({ students, pagination }: StudentTableProps) {
   const createStudent = useCreateStudent();
+  const resendSetup = useResendStudentSetup();
   const [submitting, setSubmitting] = useState<Set<number>>(new Set());
   const isSubmitting = (id: number) => submitting.has(id);
 
@@ -85,8 +87,9 @@ export function StudentTable({ students, pagination }: StudentTableProps) {
   const handleCreateAccount = async (row: StudentRow) => {
     setSubmitting((prev) => new Set([...prev, row.studentId]));
     try {
-      await createStudent.mutateAsync(row.studentId);
-      toast.success(`Account created for ${row.fullName || row.idNumber}`);
+      const result = await createStudent.mutateAsync(row.studentId);
+      if (result.emailSent) toast.success(`Account created and setup email sent for ${row.fullName || row.idNumber}`);
+      else toast.error(result.message);
     } catch (error) {
       const err = error as { response?: { data?: { title?: string; message?: string } }; message?: string } | undefined;
       const message =
@@ -95,6 +98,24 @@ export function StudentTable({ students, pagination }: StudentTableProps) {
         err?.message ??
         "Could not create the account.";
       toast.error(message);
+    } finally {
+      setSubmitting((prev) => {
+        const next = new Set(prev);
+        next.delete(row.studentId);
+        return next;
+      });
+    }
+  };
+
+  const handleResendSetup = async (row: StudentRow) => {
+    setSubmitting((prev) => new Set([...prev, row.studentId]));
+    try {
+      const result = await resendSetup.mutateAsync(row.studentId);
+      if (result.emailSent) toast.success(`Setup email sent to ${row.email ?? "the student's registered email"}`);
+      else toast.error(result.message);
+    } catch (error) {
+      const err = error as { response?: { data?: { title?: string; detail?: string } }; message?: string } | undefined;
+      toast.error(err?.response?.data?.detail ?? err?.response?.data?.title ?? err?.message ?? "Could not resend setup instructions.");
     } finally {
       setSubmitting((prev) => {
         const next = new Set(prev);
@@ -123,6 +144,18 @@ export function StudentTable({ students, pagination }: StudentTableProps) {
             }}>
             {row.hasAccount ? "Registered" : "Create account"}
           </Button>
+          {row.hasAccount && !row.hasPassword ? (
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={isSubmitting(row.studentId)}
+              onClick={(e) => {
+                e.stopPropagation();
+                void handleResendSetup(row);
+              }}>
+              Resend setup
+            </Button>
+          ) : null}
         </div>
       )}
     />
