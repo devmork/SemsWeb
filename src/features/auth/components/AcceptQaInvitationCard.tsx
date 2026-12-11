@@ -117,6 +117,15 @@ export function AcceptQaInvitationCard({
   const status = validation.data?.status;
   const invitedEmail = validation.data?.email ?? null;
   const effectiveErrorCode = errorCode ?? (exchangeFailed ? "signin_expired" : undefined);
+  // A callback `?error=` code (e.g. invitation_not_active) collapses several
+  // token states into one code, so it may only preempt rendering while the
+  // invitation is valid (retry with the invited account) or unknown. Once
+  // validation resolves a concrete non-valid state, that state's own branch
+  // below renders its distinct message and the generic code is suppressed.
+  const errorPreempts =
+    status === "valid" || !status || validation.isError;
+  const layoutErrorCode =
+    effectiveErrorCode && errorPreempts ? effectiveErrorCode : undefined;
 
   // #57: signed in with a different email than the invitation's — sign out
   // and restart Google sign-in exactly once. Never auto-restart when an
@@ -156,6 +165,10 @@ export function AcceptQaInvitationCard({
         return;
       }
       setUser(freshUser);
+      if (freshUser.role !== "qa") {
+        setAcceptError(ACCEPT_ERROR_FALLBACK_MESSAGE);
+        return;
+      }
       window.location.assign(homePathFor("qa"));
     } catch (error) {
       setAcceptError(acceptFailureMessage(error, invitedEmail));
@@ -197,20 +210,24 @@ export function AcceptQaInvitationCard({
         Checking your invitation…
       </p>
     );
-  } else if (effectiveErrorCode) {
-    body = (
-      <>
-        {status === "valid" ? (
+  } else if (effectiveErrorCode && errorPreempts) {
+    body =
+      status === "valid" ? (
+        <>
           <p className="text-sm text-muted-foreground">
             {invitedEmail
               ? `This invitation was sent to ${invitedEmail}.`
               : "This invitation is still valid."}{" "}
             Please try again with that Google account.
           </p>
-        ) : null}
-        {status === "valid" ? googleButton : null}
-      </>
-    );
+          {googleButton}
+        </>
+      ) : (
+        <p className="text-sm text-muted-foreground">
+          This invitation link is invalid. Please check the link in your
+          email, or ask an administrator for a new invitation.
+        </p>
+      );
   } else if (!token || validation.isError || status === "not_found" || !status) {
     body = (
       <p className="text-sm text-muted-foreground">
@@ -310,8 +327,8 @@ export function AcceptQaInvitationCard({
       title="Accept QA invitation"
       description={SYSTEM_NAME}
       error={
-        effectiveErrorCode && !googleAccepted
-          ? acceptErrorMessage(effectiveErrorCode, invitedEmail)
+        layoutErrorCode && !googleAccepted
+          ? acceptErrorMessage(layoutErrorCode, invitedEmail)
           : null
       }>
       <div className="flex flex-col gap-6">{body}</div>
