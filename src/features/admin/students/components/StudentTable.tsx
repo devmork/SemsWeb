@@ -63,6 +63,12 @@ export function StudentTable({ students, pagination }: StudentTableProps) {
       ),
     },
     {
+      header: "Email",
+      cell: (row: StudentRow) => (
+        <span className="min-w-0 break-all text-muted-foreground">{row.email ?? "—"}</span>
+      ),
+    },
+    {
       header: "Program",
       cell: (row: StudentRow) => (
         <span className="min-w-0 break-all text-muted-foreground">
@@ -131,7 +137,7 @@ export function StudentTable({ students, pagination }: StudentTableProps) {
       items={students}
       rowKey={(row) => row.studentId}
       columns={columns}
-      minWidth="900px"
+      minWidth="1080px"
       pagination={pagination}
       actions={(row) => (
         <div className="flex items-center gap-1">
