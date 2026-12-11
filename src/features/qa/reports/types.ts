@@ -7,6 +7,12 @@ export type EvaluationKind = "teacher" | "facility";
  */
 export type EvaluationStatus = "pending" | "done";
 
+/** One rating a student gave, inside a tracking row's per-target payload. */
+export interface EvaluationAnswerStatus {
+  formQuestionId: number;
+  rateValue: number;
+}
+
 /** One assigned teacher inside a teacher row's payload, with per-teacher status. */
 export interface EvaluationTeacherStatus {
   teacherId: number;
@@ -18,6 +24,8 @@ export interface EvaluationTeacherStatus {
   strengthNote?: string | null | undefined;
   /** Student-written Recommendations free text, when the API provides it. */
   recommendationNote?: string | null | undefined;
+  /** The student's ratings on this teacher's submission, when done. */
+  answers?: EvaluationAnswerStatus[] | undefined;
 }
 
 /** One facility inside a facility row's payload, with its evaluation status. */
@@ -29,6 +37,8 @@ export interface EvaluationFacilityStatus {
   submittedAt?: string | null | undefined;
   /** Student-written Comment free text, when the API provides it. */
   comment?: string | null | undefined;
+  /** The student's ratings on this facility's submission, when done. */
+  answers?: EvaluationAnswerStatus[] | undefined;
 }
 export interface EvaluationResultRow {
   id: string;

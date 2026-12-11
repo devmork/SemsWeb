@@ -60,11 +60,19 @@ export function hasFeedbackText(
     : Boolean(target.strengthNote || target.recommendationNote);
 }
 
+/** Joins a target's rating list into the per-questionId lookup the view uses. */
+function answersByQuestion(
+  answers: { formQuestionId: number; rateValue: number }[] | undefined,
+): Record<number, number | null> {
+  return Object.fromEntries(
+    (answers ?? []).map((answer) => [answer.formQuestionId, answer.rateValue]),
+  );
+}
+
 /**
  * View model for the per-student evaluation detail. Categories/questions
  * load live from the session's form (session -> formId -> categories ->
- * questions); per-student ratings render as unanswered until an answers
- * endpoint exists.
+ * questions); per-student ratings come from the tracking row's payload.
  *
  * A failed session never resolves a formId, so `isLoading` is forced off
  * when any query errors — otherwise the disabled categories query stays
@@ -111,7 +119,7 @@ export function useStudentEvaluation(
           subtitle: "Facility",
           status: facility.status,
           submittedAt: facility.submittedAt ?? null,
-          answers: {},
+          answers: answersByQuestion(facility.answers),
           strengthNote: null,
           recommendationNote: null,
           comment: facility.comment ?? null,
@@ -122,7 +130,7 @@ export function useStudentEvaluation(
           subtitle: "",
           status: teacher.status,
           submittedAt: teacher.submittedAt ?? null,
-          answers: {},
+          answers: answersByQuestion(teacher.answers),
           strengthNote: teacher.strengthNote ?? null,
           recommendationNote: teacher.recommendationNote ?? null,
           comment: null,

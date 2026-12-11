@@ -31,6 +31,8 @@ type TrackingRowDto = {
   formTitle: string;
   status: EvaluationStatus;
   submittedAtUtc: string | null;
+  /** The student's ratings on a facility row's Submission; facility rows only. */
+  answers?: { formQuestionId: number; rateValue: number }[] | null | undefined;
   /** Assigned teachers with per-teacher status; teacher rows only, null otherwise. */
   teachers: TrackingTeacherDto[] | null;
   /** The evaluated facility; facility rows only, when the API provides it. */
@@ -50,6 +52,8 @@ type TrackingFacilityDto = {
   submittedAt?: string | null | undefined;
   /** Student-written Comment for this facility submission, when provided. */
   comment?: string | null | undefined;
+  /** The student's ratings on this facility submission, when done. */
+  answers?: { formQuestionId: number; rateValue: number }[] | null | undefined;
 };
 
 type TrackingTeacherDto = {
@@ -63,6 +67,8 @@ type TrackingTeacherDto = {
   strengthNote?: string | null | undefined;
   /** Student-written Recommendations for this teacher submission, when provided. */
   recommendationNote?: string | null | undefined;
+  /** The student's ratings on this teacher submission, when done. */
+  answers?: { formQuestionId: number; rateValue: number }[] | null | undefined;
 };
 
 /** Raw options DTO from `GET /api/evaluation-tracking/options`. */
@@ -158,6 +164,7 @@ function toEvaluationResultRow(dto: TrackingRowDto): EvaluationResultRow {
               ),
               strengthNote: teacher.strengthNote ?? null,
               recommendationNote: teacher.recommendationNote ?? null,
+              answers: teacher.answers ?? [],
             }),
           ),
         }
@@ -174,6 +181,7 @@ function toEvaluationResultRow(dto: TrackingRowDto): EvaluationResultRow {
                 facility.submittedAtUtc ?? facility.submittedAt ?? null,
               ),
               comment: facility.comment ?? null,
+              answers: facility.answers ?? [],
             }),
           ),
         }
@@ -187,6 +195,7 @@ function toEvaluationResultRow(dto: TrackingRowDto): EvaluationResultRow {
                 status: dto.status,
                 submittedAt: formatSubmittedAt(dto.submittedAtUtc),
                 comment: dto.comment ?? null,
+                answers: dto.answers ?? [],
               },
             ],
           }
