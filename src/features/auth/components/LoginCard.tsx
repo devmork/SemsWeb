@@ -112,7 +112,7 @@ export function LoginCard({ errorCode, onErrorDismiss }: LoginCardProps) {
       <AuthLayout
         title={
           resetStep === "request"
-            ? "Set or reset your password"
+            ? "Reset your password"
             : resetStep === "code"
               ? "Check your email"
               : "Choose a password"
