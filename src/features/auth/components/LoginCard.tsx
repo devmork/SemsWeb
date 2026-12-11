@@ -112,7 +112,7 @@ export function LoginCard({ errorCode, onErrorDismiss }: LoginCardProps) {
       <AuthLayout
         title={
           resetStep === "request"
-            ? "Set or reset your password"
+            ? "Reset your password"
             : resetStep === "code"
               ? "Check your email"
               : "Choose a password"
@@ -300,12 +300,12 @@ export function LoginCard({ errorCode, onErrorDismiss }: LoginCardProps) {
           <FieldGroup className="gap-5 [&_input]:min-w-0">
             <Field data-invalid={!!form.errors.idNumber}>
               <FieldLabel htmlFor={form.fieldProps("idNumber").id}>
-                School ID or Admin email
+                School ID
               </FieldLabel>
               <Input
                 inputMode="text"
                 autoComplete="username"
-                placeholder="2023-0444 or admin email"
+                placeholder="2023-0444"
                 {...form.fieldProps("idNumber")}
               />
               {form.errors.idNumber ? (

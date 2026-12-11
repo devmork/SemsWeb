@@ -112,7 +112,7 @@ export function useCredentialForm(mode: CredentialMode) {
       event.preventDefault();
       const next: CredentialErrors = {};
       if (!/^\d{4}-\d{4}$/.test(values.idNumber.trim()) && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(values.idNumber.trim())) {
-        next.idNumber = "Enter your school ID or bootstrap Admin email.";
+        next.idNumber = "Enter your school ID.";
       }
       if (!values.password) {
         next.password = "Password is required.";
