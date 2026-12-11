@@ -138,6 +138,7 @@ export function StudentTable({ students, pagination }: StudentTableProps) {
       rowKey={(row) => row.studentId}
       columns={columns}
       minWidth="1080px"
+      actionsHeader="Action"
       pagination={pagination}
       actions={(row) => (
         <div className="flex items-center gap-1">
