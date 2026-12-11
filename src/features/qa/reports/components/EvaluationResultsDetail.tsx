@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useEvaluationResultsDetail } from "../hooks/useEvaluationResults";
-import type { EvaluationResultsDetail } from "../types";
+import { EvaluationSummaryPanel } from "./EvaluationSummaryPanel";
 import { semesterLabel } from "@/shared/lib/semester";
 import { bandClasses } from "@/shared/lib/ratingBand";
 
@@ -161,6 +161,21 @@ export function EvaluationResultsDetail({
           ))}
         </CardContent>
       </Card>
+
+      {data.schoolYear && data.semester != null ? (
+        <EvaluationSummaryPanel
+          summaryKey={{
+            targetId,
+            evaluationTypeId,
+            schoolYear: data.schoolYear,
+            semester: data.semester,
+          }}
+        />
+      ) : (
+        <p className="text-sm text-muted-foreground">
+          Select a school year and semester to generate a summary.
+        </p>
+      )}
     </div>
   );
 }

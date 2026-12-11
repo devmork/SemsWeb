@@ -1,10 +1,21 @@
+import { isAxiosError } from "axios";
 import { api } from "@/shared/api/client";
 import type {
   EvaluationResultsDetail,
   EvaluationResultsFiltersState,
   EvaluationResultsOptions,
   EvaluationResultsRow,
+  EvaluationSummary,
+  EvaluationSummaryKey,
 } from "../types";
+
+function summaryUrl(key: EvaluationSummaryKey) {
+  return `/api/evaluation-results/${key.targetId}/${key.evaluationTypeId}/summary`;
+}
+
+function summaryParams(key: EvaluationSummaryKey) {
+  return { schoolYear: key.schoolYear, semester: key.semester };
+}
 
 /** Raw row DTO from `GET /api/evaluation-results` (camelCase on the wire). */
 type RowDto = {
@@ -158,4 +169,48 @@ export const evaluationResultsService = {
     );
     return mapDetail(data);
   },
+
+  /** `GET .../summary` — stored summary, or `null` when none has been generated (404). */
+  async getSummary(key: EvaluationSummaryKey): Promise<EvaluationSummary | null> {
+    try {
+      const { data } = await api.get<EvaluationSummary>(summaryUrl(key), {
+        params: summaryParams(key),
+      });
+      return data;
+    } catch (error) {
+      if (isAxiosError(error) && error.response?.status === 404) return null;
+      throw error;
+    }
+  },
+
+  /** `POST .../summary` — generates or regenerates (replaces) the summary. */
+  async generateSummary(key: EvaluationSummaryKey): Promise<EvaluationSummary> {
+    const { data } = await api.post<EvaluationSummary>(summaryUrl(key), null, {
+      params: summaryParams(key),
+    });
+    return data;
+  },
+
+  /** `PUT .../summary` — saves QA edits to both sections. */
+  async saveSummary(
+    key: EvaluationSummaryKey,
+    body: { strengths: string; recommendation: string },
+  ): Promise<EvaluationSummary> {
+    const { data } = await api.put<EvaluationSummary>(summaryUrl(key), body, {
+      params: summaryParams(key),
+    });
+    return data;
+  },
 };
+
+/** Human-readable reason from a summary API error (ProblemDetails `title`, 429, or fallback). */
+export function summaryErrorMessage(error: unknown): string {
+  if (isAxiosError(error)) {
+    if (error.response?.status === 429) {
+      return "Too many generation requests. Wait a few minutes and try again.";
+    }
+    const title = (error.response?.data as { title?: string } | undefined)?.title;
+    if (title) return title;
+  }
+  return "Something went wrong. Try again.";
+}

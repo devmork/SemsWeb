@@ -30,29 +30,6 @@ export interface EvaluationFacilityStatus {
   /** Student-written Comment free text, when the API provides it. */
   comment?: string | null | undefined;
 }
-
-/** Period + kind filters shared by the Evaluation Reports endpoints. */
-export interface EvaluationReportQuery {
-  schoolYear: string;
-  term: number;
-}
-
-/** One teacher row in the Evaluation Reports (teacher) table. */
-export interface TeacherRatingRow {
-  teacherId: string;
-  teacherName: string;
-  rating: number | null;
-  responseCount: number;
-}
-
-/** One facility row in the Evaluation Reports (facility) table. */
-export interface FacilityRatingRow {
-  facilityId: string;
-  facilityName: string;
-  rating: number | null;
-  responseCount: number;
-}
-
 /** One question row inside a report detail's category. */
 export interface EvaluationReportQuestion {
   questionId: string;
@@ -190,4 +167,28 @@ export interface EvaluationResultsDetail {
       averageRating: number;
     }[];
   }[];
+}
+
+/** Stored AI-generated Strengths/Recommendation summary for one target + type + term. */
+export interface EvaluationSummary {
+  targetId: number;
+  evaluationTypeId: number;
+  schoolYear: string;
+  semester: number;
+  /** Newline-separated bullets, each line `- text`. */
+  strengths: string;
+  recommendation: string;
+  model: string;
+  generatedByUserId: string;
+  generatedAtUtc: string;
+  editedByUserId: string | null;
+  editedAtUtc: string | null;
+}
+
+/** Target + type + term a summary is keyed by. */
+export interface EvaluationSummaryKey {
+  targetId: number;
+  evaluationTypeId: number;
+  schoolYear: string;
+  semester: number;
 }
