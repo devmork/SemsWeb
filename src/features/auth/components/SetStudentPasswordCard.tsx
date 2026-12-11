@@ -8,6 +8,10 @@ import { completeStudentPasswordSetup, logout, passwordResetErrorMessage } from 
 
 export function SetStudentPasswordCard({ token }: { token?: string | undefined }) {
   const navigate = useNavigate();
+  // Capture the token before the effect below strips it from the URL:
+  // TanStack patches history.replaceState and re-renders this route with
+  // token=undefined, so reading the prop on later renders would lose it.
+  const [setupToken] = useState(() => token);
   const [password, setPassword] = useState("");
   const [confirmation, setConfirmation] = useState("");
   const [error, setError] = useState("");
@@ -28,7 +32,7 @@ export function SetStudentPasswordCard({ token }: { token?: string | undefined }
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setError("");
-    if (!token) {
+    if (!setupToken) {
       setError("This setup link is invalid. Ask an administrator to resend setup instructions.");
       return;
     }
@@ -42,7 +46,7 @@ export function SetStudentPasswordCard({ token }: { token?: string | undefined }
     }
     setBusy(true);
     try {
-      await completeStudentPasswordSetup(token, password);
+      await completeStudentPasswordSetup(setupToken, password);
       try {
         await logout();
       } catch {
@@ -59,7 +63,7 @@ export function SetStudentPasswordCard({ token }: { token?: string | undefined }
 
   return (
     <AuthLayout title="Set your password" description="Choose a password for your SEMS account">
-      {!token ? (
+      {!setupToken ? (
         <p role="alert" className="text-sm text-destructive">
           This setup link is invalid. Ask an administrator to resend setup instructions.
         </p>
