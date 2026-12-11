@@ -247,6 +247,11 @@ export async function completePasswordReset(resetSession: string, newPassword: s
   await api.post("/api/auth/password-reset-completions", { resetSession, newPassword }, { skipAuthRedirect: true });
 }
 
+/** Sets a password from the emailed, single-use student setup link. */
+export async function completeStudentPasswordSetup(token: string, newPassword: string): Promise<void> {
+  await api.post("/api/auth/password-setups", { token, newPassword }, { skipAuthRedirect: true });
+}
+
 export async function changePassword(currentPassword: string, newPassword: string): Promise<void> {
   await api.post("/api/auth/change-password", { currentPassword, newPassword });
 }

@@ -37,8 +37,19 @@ export const studentService = {
   },
 
   /** `POST /api/auth/students/{id}/register` — provisions an account (admin only). */
-  async createStudent(studentId: number): Promise<void> {
-    await api.post(`/api/auth/students/${studentId}/register`);
+  async createStudent(studentId: number): Promise<{ emailAccepted: boolean; message: string }> {
+    const { data } = await api.post<{ emailAccepted: boolean; message: string }>(
+      `/api/auth/students/${studentId}/register`,
+    );
+    return data;
+  },
+
+  /** Resends setup email only for passwordless accounts. */
+  async resendStudentSetup(studentId: number): Promise<{ emailAccepted: boolean; message: string }> {
+    const { data } = await api.post<{ emailAccepted: boolean; message: string }>(
+      `/api/auth/students/${studentId}/setup-emails`,
+    );
+    return data;
   },
 
 };
