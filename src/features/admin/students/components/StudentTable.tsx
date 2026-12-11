@@ -138,19 +138,21 @@ export function StudentTable({ students, pagination }: StudentTableProps) {
       rowKey={(row) => row.studentId}
       columns={columns}
       minWidth="1080px"
+      actionsHeader="Action"
       pagination={pagination}
       actions={(row) => (
         <div className="flex items-center gap-1">
-          <Button
-            size="sm"
-            disabled={row.hasAccount || isSubmitting(row.studentId)}
-            onClick={(e) => {
-              e.stopPropagation();
-              void handleCreateAccount(row);
-            }}>
-            {row.hasAccount ? "Registered" : "Create account"}
-          </Button>
-          {row.hasAccount && !row.hasPassword ? (
+          {!row.hasAccount ? (
+            <Button
+              size="sm"
+              disabled={isSubmitting(row.studentId)}
+              onClick={(e) => {
+                e.stopPropagation();
+                void handleCreateAccount(row);
+              }}>
+              Register
+            </Button>
+          ) : !row.hasPassword ? (
             <Button
               size="sm"
               variant="outline"
@@ -159,7 +161,7 @@ export function StudentTable({ students, pagination }: StudentTableProps) {
                 e.stopPropagation();
                 void handleResendSetup(row);
               }}>
-              Resend setup
+              Re-invite
             </Button>
           ) : null}
         </div>

@@ -20,6 +20,8 @@ interface ResponsiveTableProps<T> {
   rowKey: (row: T) => string | number;
   /** Appended as an action column on desktop and an action row on mobile. */
   actions?: (row: T) => ReactNode;
+  /** Visible desktop heading for the action column. Defaults to a screen-reader-only "Actions". */
+  actionsHeader?: string;
   onRowClick?: (row: T) => void;
   isRowSelected?: (row: T) => boolean;
   /** Accessible name for the desktop table. */
@@ -40,6 +42,7 @@ export function ResponsiveTable<T>({
   columns,
   rowKey,
   actions,
+  actionsHeader,
   onRowClick,
   isRowSelected,
   ariaLabel,
@@ -73,9 +76,17 @@ export function ResponsiveTable<T>({
                   </th>
                 ))}
                 {actions ? (
-                  <th scope="col" className="px-4 py-3">
-                    <span className="sr-only">Actions</span>
-                  </th>
+                  actionsHeader ? (
+                    <th
+                      scope="col"
+                      className="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                      {actionsHeader}
+                    </th>
+                  ) : (
+                    <th scope="col" className="px-4 py-3">
+                      <span className="sr-only">Actions</span>
+                    </th>
+                  )
                 ) : null}
               </tr>
             </thead>
