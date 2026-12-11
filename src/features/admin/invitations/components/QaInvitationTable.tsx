@@ -10,7 +10,6 @@ import type { QaInvitationRow } from "../types";
 import { QaInvitationStatusBadge } from "./QaInvitationStatusBadge";
 
 function ExpiresCell({ row }: { row: QaInvitationRow }) {
-  if (row.status !== "pending") return <span className="text-muted-foreground">—</span>;
   const expires = new Date(row.expiresAtUtc);
   if (Number.isNaN(expires.getTime())) return <span className="text-muted-foreground">—</span>;
   const formatted = new Intl.DateTimeFormat(undefined, { dateStyle: "medium" }).format(expires);
@@ -18,7 +17,7 @@ function ExpiresCell({ row }: { row: QaInvitationRow }) {
   return (
     <span className="text-muted-foreground">
       {formatted}
-      {daysLeft > 0 ? ` · ${daysLeft}d left` : ""}
+      {row.status === "pending" && daysLeft > 0 ? ` · ${daysLeft}d left` : ""}
     </span>
   );
 }
@@ -99,7 +98,7 @@ export function QaInvitationTable({ invitations, pagination }: QaInvitationTable
               <Ban className="size-3.5" /> Revoke
             </Button>
           )}
-          {(row.status === "expired" || row.status === "revoked") && (
+          {row.status !== "accepted" && (
             <Button
               variant="ghost"
               size="sm"
