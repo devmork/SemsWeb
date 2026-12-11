@@ -20,6 +20,45 @@ import {
   matchesPeriod,
 } from "../hooks/useStudentEvaluation";
 
+/**
+ * Clickable heading tab in the Questions card ("Questions" beside
+ * "Strength and Recommendation" / "Comment"). Selected = dark with a
+ * primary underline; a dot marks written feedback worth opening.
+ */
+export function QuestionTabHeading({
+  label,
+  selected,
+  showDot,
+  onClick,
+}: {
+  label: string;
+  selected: boolean;
+  showDot?: boolean;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      role="tab"
+      aria-selected={selected}
+      onClick={onClick}
+      className={cn(
+        "inline-flex cursor-pointer items-center gap-2 text-sm font-bold tracking-tight transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
+        selected
+          ? "text-foreground underline decoration-primary decoration-2 underline-offset-4"
+          : "text-muted-foreground hover:text-foreground",
+      )}>
+      {label}
+      {showDot ? (
+        <span
+          className="size-2 rounded-full bg-success"
+          aria-label="Has written feedback"
+        />
+      ) : null}
+    </button>
+  );
+}
+
 export function SectionTitle({
   children,
   right,
@@ -207,11 +246,14 @@ export function CategoryPicker({
   target,
   category,
   onCategoryChange,
+  hideSelection = false,
 }: {
   data: StudentEvaluationData;
   target: StudentEvaluationTarget | null;
   category: StudentEvaluationCategory;
   onCategoryChange: (categoryId: number) => void;
+  /** When true, no category renders as selected (e.g. feedback tab open). */
+  hideSelection?: boolean;
 }) {
   const columnsClass = [
     "sm:grid-cols-1",
@@ -222,7 +264,8 @@ export function CategoryPicker({
   return (
     <div className={cn("grid gap-2", columnsClass)}>
       {data.categories.map((candidate) => {
-        const selected = candidate.categoryId === category.categoryId;
+        const selected =
+          !hideSelection && candidate.categoryId === category.categoryId;
         const stats = target
           ? categoryStats(target, candidate)
           : {

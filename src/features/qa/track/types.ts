@@ -46,6 +46,12 @@ export interface StudentEvaluationTarget {
    * this empty until one exists.
    */
   answers: Record<number, number | null>;
+  /** Student-written Strengths (teacher targets; null when absent). */
+  strength: string | null;
+  /** Student-written Recommendations (teacher targets; null when absent). */
+  recommendation: string | null;
+  /** Student-written Comment (facility targets; null when absent). */
+  comment: string | null;
 }
 
 /** View model behind the per-student evaluation detail page. */

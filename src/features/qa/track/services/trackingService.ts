@@ -46,6 +46,8 @@ type TrackingFacilityDto = {
   /** Real submission time for this facility, when the API returns one. */
   submittedAtUtc?: string | null | undefined;
   submittedAt?: string | null | undefined;
+  /** Student-written Comment for this facility submission, when provided. */
+  comment?: string | null | undefined;
 };
 
 type TrackingTeacherDto = {
@@ -55,6 +57,10 @@ type TrackingTeacherDto = {
   /** Real submission time for this teacher, when the API returns one. */
   submittedAtUtc?: string | null | undefined;
   submittedAt?: string | null | undefined;
+  /** Student-written Strengths for this teacher submission, when provided. */
+  strength?: string | null | undefined;
+  /** Student-written Recommendations for this teacher submission, when provided. */
+  recommendation?: string | null | undefined;
 };
 
 /** Raw options DTO from `GET /api/evaluation-tracking/options`. */
@@ -148,6 +154,8 @@ function toEvaluationResultRow(dto: TrackingRowDto): EvaluationResultRow {
                   teacher.submittedAt ??
                   (teacher.status === "done" ? dto.submittedAtUtc : null),
               ),
+              strength: teacher.strength ?? null,
+              recommendation: teacher.recommendation ?? null,
             }),
           ),
         }
@@ -163,6 +171,7 @@ function toEvaluationResultRow(dto: TrackingRowDto): EvaluationResultRow {
               submittedAt: formatSubmittedAt(
                 facility.submittedAtUtc ?? facility.submittedAt ?? null,
               ),
+              comment: facility.comment ?? null,
             }),
           ),
         }

@@ -11,7 +11,11 @@ import {
   useTeacherReportDetail,
 } from "../hooks/useEvaluationReports";
 import { EVALUATION_TYPE_LABELS } from "../constants";
-import type { EvaluationKind, EvaluationReportQuery } from "../types";
+import type {
+  EvaluationKind,
+  EvaluationReportQuery,
+  ReportFeedbackEntry,
+} from "../types";
 import { RatingBar, RemarksPill } from "./RatingBar";
 import { EvaluationReportExportDialog } from "./EvaluationReportExportDialog";
 import { downloadReportWord } from "../utils/downloadReportWord";
@@ -49,8 +53,80 @@ function ReadOnlyField({ label, value }: { label: string; value: string }) {
 }
 
 /**
+ * Clickable heading tab in the Questions card ("Questions" beside
+ * "Strength and Recommendation" / "Comment"). Selected = dark with a
+ * primary underline.
+ */
+function QuestionTabHeading({
+  label,
+  selected,
+  onClick,
+}: {
+  label: string;
+  selected: boolean;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      role="tab"
+      aria-selected={selected}
+      onClick={onClick}
+      className={cn(
+        "inline-flex cursor-pointer items-center gap-2 text-sm font-bold tracking-tight transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
+        selected
+          ? "text-foreground underline decoration-primary decoration-2 underline-offset-4"
+          : "text-muted-foreground hover:text-foreground",
+      )}>
+      {label}
+    </button>
+  );
+}
+
+/** Scrollable list of students' written feedback entries, with a count. */
+function EntriesList({
+  title,
+  entries,
+}: {
+  title: string;
+  entries: ReportFeedbackEntry[];
+}) {
+  return (
+    <div className="flex min-w-0 flex-col gap-2">
+      <h4 className="text-sm font-bold text-foreground">
+        {title}{" "}
+        <span className="font-medium text-muted-foreground tabular-nums">
+          ({entries.length} {entries.length === 1 ? "entry" : "entries"})
+        </span>
+      </h4>
+      {entries.length === 0 ? (
+        <p className="rounded-lg border border-dashed border-border bg-muted/30 px-3 py-6 text-center text-sm text-muted-foreground">
+          No written entries recorded.
+        </p>
+      ) : (
+        <ul className="max-h-[380px] space-y-3 overflow-y-auto rounded-lg border border-border p-3 pr-4">
+          {entries.map((entry, index) => (
+            <li key={index} className="space-y-0.5">
+              <p className="text-sm whitespace-pre-wrap break-words text-foreground">
+                {entry.text}
+              </p>
+              <p className="text-xs text-muted-foreground">
+                {entry.submittedAt}
+              </p>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+/**
  * Report drill-down in the form-builder layout: Form Details and Overall
- * Rating on top, Categories and Questions below.
+ * Rating on top, Categories and Questions below. The Questions card has
+ * clickable Questions / Strength and Recommendation (or Comment)
+ * headings; feedback is not per-category, so opening it drops the
+ * Categories selection highlight.
  */
 export function EvaluationReportDetail({
   kind,
@@ -68,6 +144,9 @@ export function EvaluationReportDetail({
   // Categories card; its questions are paged.
   const [selectedCategoryId, setSelectedCategoryId] = useState<string | null>(null);
   const [questionPage, setQuestionPage] = useState(1);
+  const [activeTab, setActiveTab] = useState<"questions" | "feedback">(
+    "questions",
+  );
   const [previewOpen, setPreviewOpen] = useState(false);
   const selectedCategory =
     detail?.categories.find((c) => c.categoryId === selectedCategoryId) ??
@@ -169,17 +248,20 @@ export function EvaluationReportDetail({
           </div>
 
           <div className="grid items-start gap-6 lg:grid-cols-3">
-            <Card>
-              <CardContent className="flex flex-col gap-5 p-5">
-                <div className="flex items-center justify-between gap-2">
-                  <SectionTitle>Categories</SectionTitle>
-                  <span className="rounded-full bg-muted px-2.5 py-0.5 text-xs font-medium whitespace-nowrap text-muted-foreground">
-                    {detail.categories.reduce((sum, c) => sum + c.weight, 0)}% allocated
-                  </span>
-                </div>
+            {/* Same plain section + spacing as the Create Form card. */}
+            <section className="min-w-0 rounded-xl border border-border bg-card p-4 shadow-sm">
+              <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
+                <h2 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">
+                  Categories
+                </h2>
+                <span className="rounded-full bg-muted px-2.5 py-0.5 text-xs font-medium whitespace-nowrap text-muted-foreground">
+                  {detail.categories.reduce((sum, c) => sum + c.weight, 0)}% allocated
+                </span>
+              </div>
                 <div className="flex flex-col gap-2">
                   {detail.categories.map((category) => {
                     const isSelected =
+                      activeTab !== "feedback" &&
                       selectedCategory?.categoryId === category.categoryId;
                     return (
                       <button
@@ -189,6 +271,7 @@ export function EvaluationReportDetail({
                         onClick={() => {
                           setSelectedCategoryId(category.categoryId);
                           setQuestionPage(1);
+                          setActiveTab("questions");
                         }}
                         className={cn(
                           "flex w-full cursor-pointer flex-col gap-1.5 rounded-lg px-2.5 py-2 text-left transition-colors hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
@@ -215,15 +298,50 @@ export function EvaluationReportDetail({
                       </button>
                     );
                   })}
-                </div>
-              </CardContent>
-            </Card>
+              </div>
+            </section>
 
-            <Card className="lg:col-span-2">
-              <CardContent className="flex flex-col gap-5 p-5">
-                <SectionTitle>Questions</SectionTitle>
-                {selectedCategory ? (
-                  <div className="flex flex-col gap-1">
+            {/* Same plain section style as the Track detail Questions card. */}
+            <section className="min-w-0 rounded-xl border border-border bg-card p-4 shadow-sm lg:col-span-2">
+              <div
+                role="tablist"
+                aria-label="Questions and written feedback"
+                className="mb-4 flex flex-wrap items-baseline gap-x-6 gap-y-2">
+                <QuestionTabHeading
+                  label="Questions"
+                  selected={activeTab === "questions"}
+                  onClick={() => setActiveTab("questions")}
+                />
+                <QuestionTabHeading
+                  label={
+                    kind === "facility"
+                      ? "Comment"
+                      : "Strength and Recommendation"
+                  }
+                  selected={activeTab === "feedback"}
+                  onClick={() => setActiveTab("feedback")}
+                />
+              </div>
+              <div role="tabpanel">
+                {activeTab === "feedback" ? (
+                  kind === "facility" ? (
+                    <EntriesList title="Comments" entries={detail.comments} />
+                  ) : (
+                    <div className="space-y-5">
+                      <EntriesList
+                        title="Strengths"
+                        entries={detail.strengths}
+                      />
+                      <EntriesList
+                        title="Recommendations"
+                        entries={detail.recommendations}
+                      />
+                    </div>
+                  )
+                ) : (
+                  <>
+                    {selectedCategory ? (
+                      <div className="flex flex-col gap-1">
                     <h4 className="pb-1 text-xs font-semibold tracking-wide text-muted-foreground uppercase">
                       {selectedCategory.categoryName}
                     </h4>
@@ -250,20 +368,22 @@ export function EvaluationReportDetail({
                       </ul>
                     )}
                   </div>
-                ) : null}
-                <TablePagination
-                  meta={{
-                    total: totalQuestions,
-                    page: safeQuestionPage,
-                    pageSize: QUESTIONS_PAGE_SIZE,
-                    totalPages: totalQuestionPages,
-                  }}
-                  onPageChange={setQuestionPage}
-                  showPageSize={false}
-                  className="px-0"
-                />
-              </CardContent>
-            </Card>
+                    ) : null}
+                    <TablePagination
+                      meta={{
+                        total: totalQuestions,
+                        page: safeQuestionPage,
+                        pageSize: QUESTIONS_PAGE_SIZE,
+                        totalPages: totalQuestionPages,
+                      }}
+                      onPageChange={setQuestionPage}
+                      showPageSize={false}
+                      className="px-0"
+                    />
+                  </>
+                )}
+              </div>
+            </section>
           </div>
         </>
       )}

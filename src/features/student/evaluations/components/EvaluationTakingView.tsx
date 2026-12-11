@@ -17,6 +17,9 @@ import { semesterLabel } from "@/shared/lib/semester";
 import { Progress } from "@/components/ui/progress";
 import type { SubmitEvaluationInput } from "../types";
 
+const TEXTAREA_CLASS =
+  "w-full min-w-0 resize-y rounded-md border border-input bg-transparent px-2.5 py-2 text-sm shadow-xs outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-50";
+
 export function EvaluationTakingView() {
   const { evaluateId } = useParams({
     from: "/_authenticated/student/evaluate/$evaluateId",
@@ -36,6 +39,10 @@ export function EvaluationTakingView() {
   // keyed by questionId — question ids are unique across categories.
   const [answers, setAnswers] = useState<Record<number, number>>({});
   const [currentCategoryIndex, setCurrentCategoryIndex] = useState(0);
+  const [isFeedbackStep, setIsFeedbackStep] = useState(false);
+  const [strength, setStrength] = useState("");
+  const [recommendation, setRecommendation] = useState("");
+  const [comment, setComment] = useState("");
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [submitSuccess, setSubmitSuccess] = useState(false);
 
@@ -118,15 +125,28 @@ export function EvaluationTakingView() {
     setAnswers((prev) => ({ ...prev, [questionId]: rating }));
   };
 
+  const scrollToTop = () => {
+    if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    } else {
+      window.scrollTo({ top: 0 });
+    }
+  };
+
   const handleNext = () => {
     if (!isLastCategory) {
       setCurrentCategoryIndex((prev) => prev + 1);
-      if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-        window.scrollTo({ top: 0, behavior: "smooth" });
-      } else {
-        window.scrollTo({ top: 0 });
-      }
+      scrollToTop();
+    } else {
+      // Last category's Next opens the optional feedback step.
+      setIsFeedbackStep(true);
+      scrollToTop();
     }
+  };
+
+  const handleBackToQuestions = () => {
+    setIsFeedbackStep(false);
+    scrollToTop();
   };
 
   const handlePrev = () => {
@@ -175,9 +195,20 @@ export function EvaluationTakingView() {
       return;
     }
 
+    const optionalText = (value: string) => {
+      const trimmed = value.trim();
+      return trimmed ? trimmed : null;
+    };
+
     const input: SubmitEvaluationInput = {
       answers: payloadAnswers,
       teacherId: evaluation.type === "teacher" ? evaluation.teacherId : null,
+      ...(evaluation.type === "teacher"
+        ? {
+            strength: optionalText(strength),
+            recommendation: optionalText(recommendation),
+          }
+        : { comment: optionalText(comment) }),
     };
 
     submitEvaluation(
@@ -273,7 +304,105 @@ export function EvaluationTakingView() {
           </div>
         </div>
 
-        {/* Category & Questions Section */}
+        {/* Category & Questions Section — or the final feedback step */}
+        {isFeedbackStep ? (
+          <>
+            <div className="border-b border-hairline pb-4">
+              <span className="text-xs font-semibold tracking-wider text-muted-foreground uppercase">
+                Final step · after {categories.length} categories
+              </span>
+              <h2 className="text-xl font-bold text-foreground mt-1">
+                Additional feedback{" "}
+                <span className="text-sm font-medium text-muted-foreground">
+                  (optional)
+                </span>
+              </h2>
+              <p className="text-sm text-muted-foreground mt-1">
+                Share anything about {evaluation.targetName} that the ratings
+                did not capture.
+              </p>
+            </div>
+
+            <div className="space-y-4 rounded-xl border border-hairline bg-card p-4 md:p-6 shadow-sm">
+              {evaluation.type === "teacher" ? (
+                <>
+                  <div className="flex min-w-0 flex-col gap-1.5">
+                    <label
+                      htmlFor="taking-strengths"
+                      className="text-base leading-relaxed font-bold text-foreground">
+                      Strengths
+                    </label>
+                    <p className="text-xs text-muted-foreground">
+                      What does this teacher do well? (optional)
+                    </p>
+                    <textarea
+                      id="taking-strengths"
+                      rows={4}
+                      maxLength={1000}
+                      disabled={isSubmitting}
+                      placeholder="e.g. Explains difficult topics with clear, relatable examples…"
+                      value={strength}
+                      onChange={(e) => setStrength(e.target.value)}
+                      className={TEXTAREA_CLASS}
+                    />
+                    <p className="text-xs text-muted-foreground text-right tabular-nums">
+                      {strength.length}/1000
+                    </p>
+                  </div>
+                  <div className="flex min-w-0 flex-col gap-1.5">
+                    <label
+                      htmlFor="taking-recommendations"
+                      className="text-base leading-relaxed font-bold text-foreground">
+                      Recommendations
+                    </label>
+                    <p className="text-xs text-muted-foreground">
+                      What should this teacher improve or do differently?
+                      (optional)
+                    </p>
+                    <textarea
+                      id="taking-recommendations"
+                      rows={4}
+                      maxLength={1000}
+                      disabled={isSubmitting}
+                      placeholder="e.g. Gives feedback on graded work sooner so we can adjust…"
+                      value={recommendation}
+                      onChange={(e) => setRecommendation(e.target.value)}
+                      className={TEXTAREA_CLASS}
+                    />
+                    <p className="text-xs text-muted-foreground text-right tabular-nums">
+                      {recommendation.length}/1000
+                    </p>
+                  </div>
+                </>
+              ) : (
+                <div className="flex min-w-0 flex-col gap-1.5">
+                  <label
+                    htmlFor="taking-comment"
+                    className="text-base leading-relaxed font-bold text-foreground">
+                    Comment
+                  </label>
+                  <p className="text-xs text-muted-foreground">
+                    Anything about this facility the ratings did not capture?
+                    (optional)
+                  </p>
+                  <textarea
+                    id="taking-comment"
+                    rows={4}
+                    maxLength={1000}
+                    disabled={isSubmitting}
+                    placeholder="e.g. The lab is clean, but several units freeze during exams…"
+                    value={comment}
+                    onChange={(e) => setComment(e.target.value)}
+                    className={TEXTAREA_CLASS}
+                  />
+                  <p className="text-xs text-muted-foreground text-right tabular-nums">
+                    {comment.length}/1000
+                  </p>
+                </div>
+              )}
+            </div>
+          </>
+        ) : (
         <div className="space-y-6">
           {/* Category Header */}
           <div className="border-b border-hairline pb-4 flex flex-col sm:flex-row sm:items-end justify-between gap-2">
@@ -351,6 +480,7 @@ export function EvaluationTakingView() {
             ))}
           </div>
         </div>
+        )}
 
         {/* Submit status (inline, announced to assistive tech) */}
         {(submitError || submitSuccess) && (
@@ -371,10 +501,13 @@ export function EvaluationTakingView() {
         <div className="flex flex-col items-stretch gap-3 border-t border-hairline pt-6 mt-8 sm:flex-row sm:items-center sm:justify-between">
           <Button
             variant="outline"
-            onClick={handlePrev}
-            disabled={safeCategoryIndex === 0 || isSubmitting}
+            onClick={isFeedbackStep ? handleBackToQuestions : handlePrev}
+            disabled={
+              (!isFeedbackStep && safeCategoryIndex === 0) || isSubmitting
+            }
             className="w-full sm:w-32 sm:flex-none">
-            <ChevronLeft data-icon="inline-start" aria-hidden="true" /> Previous
+            <ChevronLeft data-icon="inline-start" aria-hidden="true" />{" "}
+            {isFeedbackStep ? "Back" : "Previous"}
           </Button>
 
           <div className="order-first w-full text-center text-sm text-muted-foreground sm:order-none sm:w-auto sm:text-left">
@@ -394,7 +527,7 @@ export function EvaluationTakingView() {
             )}
           </div>
 
-          {isLastCategory ? (
+          {isFeedbackStep ? (
             <Button
               onClick={handleSubmit}
               disabled={isSubmitting}
