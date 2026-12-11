@@ -113,10 +113,10 @@ export interface EvaluationAnswer {
 export interface SubmitEvaluationInput {
   answers: EvaluationAnswer[];
   teacherId: number | null;
-  /** Optional free text for teacher evaluations; null when blank. */
+  /** Required Strength/Recommendation note for teacher evaluations (max 2000). */
   strength?: string | null;
-  /** Optional free text for teacher evaluations; null when blank. */
+  /** Required Strength/Recommendation note for teacher evaluations (max 2000). */
   recommendation?: string | null;
-  /** Optional free text for facility evaluations; null when blank. */
+  /** Optional Comment for facility evaluations (max 2000); null when blank. */
   comment?: string | null;
 }

@@ -35,6 +35,8 @@ type TrackingRowDto = {
   teachers: TrackingTeacherDto[] | null;
   /** The evaluated facility; facility rows only, when the API provides it. */
   facilityName?: string | null | undefined;
+  /** Student-written Comment on a facility row's Submission; facility rows only. */
+  comment?: string | null | undefined;
   /** Evaluated facilities with per-facility status; facility rows only. */
   facilities?: TrackingFacilityDto[] | null | undefined;
 };
@@ -175,7 +177,20 @@ function toEvaluationResultRow(dto: TrackingRowDto): EvaluationResultRow {
             }),
           ),
         }
-      : {}),
+      : dto.evaluationType === "facility"
+        ? {
+            // The API returns a facility row's Submission inline; expose it as
+            // the single evaluated facility target.
+            facilities: [
+              {
+                facilityName: dto.facilityName ?? dto.formTitle,
+                status: dto.status,
+                submittedAt: formatSubmittedAt(dto.submittedAtUtc),
+                comment: dto.comment ?? null,
+              },
+            ],
+          }
+        : {}),
   };
 }
 

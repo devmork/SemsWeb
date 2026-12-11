@@ -2,7 +2,7 @@
 export type EvaluationKind = "teacher" | "facility";
 
 /**
- * Tracking status vocabulary (see GLOSSARY.md): pending (not submitted yet)
+ * Tracking status vocabulary (see the shared Sems/GLOSSARY.md): pending (not submitted yet)
  * or done (submitted). Derived by the API — the client never computes it.
  */
 export type EvaluationStatus = "pending" | "done";

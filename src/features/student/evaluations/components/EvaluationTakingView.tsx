@@ -16,6 +16,9 @@ import { semesterLabel } from "@/shared/lib/semester";
 import { Progress } from "@/components/ui/progress";
 import type { SubmitEvaluationInput } from "../types";
 
+/** Matches the 2000-char Submission text columns enforced server-side. */
+const NOTE_MAX_LENGTH = 2000;
+
 const TEXTAREA_CLASS =
   "w-full min-w-0 resize-y rounded-md border border-input bg-transparent px-2.5 py-2 text-sm shadow-xs outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-50";
 
@@ -143,7 +146,7 @@ export function EvaluationTakingView() {
       setCurrentCategoryIndex((prev) => prev + 1);
       scrollToTop();
     } else {
-      // Last category's Next opens the optional feedback step.
+      // Last category's Next opens the notes/comment step.
       setIsFeedbackStep(true);
       scrollToTop();
     }
@@ -197,6 +200,14 @@ export function EvaluationTakingView() {
 
     if (evaluation.type === "facility" && evaluation.evaluationSessionId == null) {
       setSubmitError("Evaluation session is missing for this facility evaluation.");
+      return;
+    }
+
+    if (
+      evaluation.type === "teacher" &&
+      (!strength.trim() || !recommendation.trim())
+    ) {
+      setSubmitError("Please write both a Strength note and a Recommendation note.");
       return;
     }
 
@@ -315,15 +326,16 @@ export function EvaluationTakingView() {
                     <label
                       htmlFor="taking-strengths"
                       className="text-base leading-relaxed font-bold text-foreground">
-                      Strengths
+                      Strength note
                     </label>
                     <p className="text-xs text-muted-foreground">
-                      What does this teacher do well? (optional)
+                      What does this teacher do well? (required)
                     </p>
                     <textarea
                       id="taking-strengths"
                       rows={4}
-                      maxLength={1000}
+                      maxLength={NOTE_MAX_LENGTH}
+                      required
                       disabled={isSubmitting}
                       placeholder="e.g. Explains difficult topics with clear, relatable examples…"
                       value={strength}
@@ -331,23 +343,24 @@ export function EvaluationTakingView() {
                       className={TEXTAREA_CLASS}
                     />
                     <p className="text-xs text-muted-foreground text-right tabular-nums">
-                      {strength.length}/1000
+                      {strength.length}/{NOTE_MAX_LENGTH}
                     </p>
                   </div>
                   <div className="flex min-w-0 flex-col gap-1.5">
                     <label
                       htmlFor="taking-recommendations"
                       className="text-base leading-relaxed font-bold text-foreground">
-                      Recommendations
+                      Recommendation note
                     </label>
                     <p className="text-xs text-muted-foreground">
                       What should this teacher improve or do differently?
-                      (optional)
+                      (required)
                     </p>
                     <textarea
                       id="taking-recommendations"
                       rows={4}
-                      maxLength={1000}
+                      maxLength={NOTE_MAX_LENGTH}
+                      required
                       disabled={isSubmitting}
                       placeholder="e.g. Gives feedback on graded work sooner so we can adjust…"
                       value={recommendation}
@@ -355,7 +368,7 @@ export function EvaluationTakingView() {
                       className={TEXTAREA_CLASS}
                     />
                     <p className="text-xs text-muted-foreground text-right tabular-nums">
-                      {recommendation.length}/1000
+                      {recommendation.length}/{NOTE_MAX_LENGTH}
                     </p>
                   </div>
                 </>
@@ -372,7 +385,7 @@ export function EvaluationTakingView() {
                   <textarea
                     id="taking-comment"
                     rows={4}
-                    maxLength={1000}
+                    maxLength={NOTE_MAX_LENGTH}
                     disabled={isSubmitting}
                     placeholder="e.g. The lab is clean, but several units freeze during exams…"
                     value={comment}
@@ -380,7 +393,7 @@ export function EvaluationTakingView() {
                     className={TEXTAREA_CLASS}
                   />
                   <p className="text-xs text-muted-foreground text-right tabular-nums">
-                    {comment.length}/1000
+                    {comment.length}/{NOTE_MAX_LENGTH}
                   </p>
                 </div>
               )}

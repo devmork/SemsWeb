@@ -235,13 +235,13 @@ export function StudentEvaluationDetail({
                     <div className="space-y-4">
                       {target.strength ? (
                         <FeedbackText
-                          label="Strengths"
+                          label="Strength note"
                           text={target.strength}
                         />
                       ) : null}
                       {target.recommendation ? (
                         <FeedbackText
-                          label="Recommendations"
+                          label="Recommendation note"
                           text={target.recommendation}
                         />
                       ) : null}

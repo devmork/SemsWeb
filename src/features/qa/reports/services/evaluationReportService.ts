@@ -3,7 +3,6 @@ import type {
   EvaluationReportDetailData,
   EvaluationReportQuery,
   FacilityRatingRow,
-  ReportFeedbackEntry,
   TeacherRatingRow,
 } from "../types";
 
@@ -16,58 +15,6 @@ import type {
  * only depend on these signatures.
  */
 
-/**
- * Demo written-feedback entries (the service is demo-backed until the
- * reports endpoint lands). Swap for API-sourced entries with the endpoint.
- */
-const DEMO_STRENGTHS: ReportFeedbackEntry[] = [
-  {
-    text: "Explains difficult topics step by step and checks understanding before moving on.",
-    submittedAt: "Dec 1, 2025",
-  },
-  {
-    text: "Always prepared — lessons start on time and objectives are clear from the first slide.",
-    submittedAt: "Dec 2, 2025",
-  },
-  {
-    text: "Gives examples from real life that make abstract lessons easy to remember.",
-    submittedAt: "Dec 3, 2025",
-  },
-  {
-    text: "Approachable after class; answers questions patiently even outside consultation hours.",
-    submittedAt: "Dec 4, 2025",
-  },
-];
-
-const DEMO_RECOMMENDATIONS: ReportFeedbackEntry[] = [
-  {
-    text: "Return graded outputs sooner so we can correct mistakes while the lesson is fresh.",
-    submittedAt: "Dec 1, 2025",
-  },
-  {
-    text: "Summarize the lesson at the end of each meeting to help review before exams.",
-    submittedAt: "Dec 3, 2025",
-  },
-  {
-    text: "Less seatwork repetition on Fridays would leave more time for discussion.",
-    submittedAt: "Dec 4, 2025",
-  },
-];
-
-const DEMO_COMMENTS: ReportFeedbackEntry[] = [
-  {
-    text: "Clean and organized, but several units freeze during hands-on activities.",
-    submittedAt: "Dec 1, 2025",
-  },
-  {
-    text: "Restrooms are well maintained; bins should be emptied more often during peak hours.",
-    submittedAt: "Dec 2, 2025",
-  },
-  {
-    text: "Lighting is good, though the air-conditioning makes the back rows too cold.",
-    submittedAt: "Dec 4, 2025",
-  },
-];
 
 type TeacherDemoRow = TeacherRatingRow & { schoolYear: string; term: number };
 type FacilityDemoRow = FacilityRatingRow & { schoolYear: string; term: number };
@@ -263,8 +210,8 @@ export const evaluationReportService = {
       schoolYear: query.schoolYear,
       term: query.term,
       categories: teacherCategories(row.responseCount),
-      strengths: DEMO_STRENGTHS,
-      recommendations: DEMO_RECOMMENDATIONS,
+      strengths: [],
+      recommendations: [],
       comments: [],
     };
   },
@@ -286,7 +233,7 @@ export const evaluationReportService = {
       categories: facilityCategories(row.responseCount),
       strengths: [],
       recommendations: [],
-      comments: DEMO_COMMENTS,
+      comments: [],
     };
   },
 };
