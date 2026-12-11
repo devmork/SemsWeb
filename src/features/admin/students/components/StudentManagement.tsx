@@ -78,16 +78,8 @@ export function StudentManagement() {
 
   return (
     <div className="flex flex-col gap-6">
-      <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-        <div className="space-y-1">
-          <h1 className="text-2xl font-semibold tracking-tight text-foreground">
-            Students
-          </h1>
-          <p className="text-sm text-muted-foreground">
-            {meta?.total ?? 0} enrolled student{(meta?.total ?? 0) !== 1 ? "s" : ""}.
-          </p>
-        </div>
-        <div className="relative w-full sm:max-w-xs">
+      <header className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="relative w-full sm:w-80">
           <Search
             className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground max-[320px]:hidden"
             aria-hidden
