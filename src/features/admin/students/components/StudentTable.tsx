@@ -88,7 +88,7 @@ export function StudentTable({ students, pagination }: StudentTableProps) {
     setSubmitting((prev) => new Set([...prev, row.studentId]));
     try {
       const result = await createStudent.mutateAsync(row.studentId);
-      if (result.emailSent) toast.success(`Account created and setup email sent for ${row.fullName || row.idNumber}`);
+      if (result.emailAccepted) toast.success(`Account created; setup email accepted by provider for ${row.fullName || row.idNumber}`);
       else toast.error(result.message);
     } catch (error) {
       const err = error as { response?: { data?: { title?: string; message?: string } }; message?: string } | undefined;
@@ -111,7 +111,7 @@ export function StudentTable({ students, pagination }: StudentTableProps) {
     setSubmitting((prev) => new Set([...prev, row.studentId]));
     try {
       const result = await resendSetup.mutateAsync(row.studentId);
-      if (result.emailSent) toast.success(`Setup email sent to ${row.email ?? "the student's registered email"}`);
+      if (result.emailAccepted) toast.success(`Setup email accepted by provider for ${row.email ?? "the student's registered email"}`);
       else toast.error(result.message);
     } catch (error) {
       const err = error as { response?: { data?: { title?: string; detail?: string } }; message?: string } | undefined;
