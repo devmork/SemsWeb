@@ -1,10 +1,9 @@
 import { useState, type ReactNode } from "react";
-import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ResponsiveTable } from "@/shared/components/ResponsiveTable";
-import { studentService, studentsQueryKey } from "../index";
+import { useCreateStudent } from "../hooks/useCreateStudent";
 import type { StudentRow } from "../types";
 
 function StatusPill({ status }: { status: string }) {
@@ -39,7 +38,7 @@ interface StudentTableProps {
 }
 
 export function StudentTable({ students, pagination }: StudentTableProps) {
-  const queryClient = useQueryClient();
+  const createStudent = useCreateStudent();
   const [submitting, setSubmitting] = useState<Set<number>>(new Set());
   const isSubmitting = (id: number) => submitting.has(id);
 
@@ -86,10 +85,8 @@ export function StudentTable({ students, pagination }: StudentTableProps) {
   const handleCreateAccount = async (row: StudentRow) => {
     setSubmitting((prev) => new Set([...prev, row.studentId]));
     try {
-      await studentService.createStudent(row.studentId);
+      await createStudent.mutateAsync(row.studentId);
       toast.success(`Account created for ${row.fullName || row.idNumber}`);
-      // Refresh so the row flips to Registered and the button disables.
-      await queryClient.invalidateQueries({ queryKey: studentsQueryKey });
     } catch (error) {
       const err = error as { response?: { data?: { title?: string; message?: string } }; message?: string } | undefined;
       const message =

@@ -51,6 +51,7 @@ export function LoginCard({ errorCode, onErrorDismiss }: LoginCardProps) {
   const [code, setCode] = useState("");
   const [resetSession, setResetSession] = useState("");
   const [newPassword, setNewPassword] = useState("");
+  const [confirmNewPassword, setConfirmNewPassword] = useState("");
   const [resetError, setResetError] = useState("");
   const [resetNotice, setResetNotice] = useState("");
   const [resetBusy, setResetBusy] = useState(false);
@@ -66,6 +67,9 @@ export function LoginCard({ errorCode, onErrorDismiss }: LoginCardProps) {
     setCode("");
     setResetSession("");
     setNewPassword("");
+    setConfirmNewPassword("");
+    setResetNotice("");
+    setResetError("");
     setResendSeconds(0);
   };
   const runResetAction = async (action: () => Promise<void>, success?: string) => {
@@ -225,6 +229,9 @@ export function LoginCard({ errorCode, onErrorDismiss }: LoginCardProps) {
                 if (!isPasswordPolicyValid(newPassword)) {
                   throw new Error(PASSWORD_POLICY_MESSAGE);
                 }
+                if (newPassword !== confirmNewPassword) {
+                  throw new Error("Passwords do not match.");
+                }
                 await passwordReset.complete.mutateAsync({ resetSession, newPassword });
                 clearResetState();
                 setResetStep("login");
@@ -245,6 +252,19 @@ export function LoginCard({ errorCode, onErrorDismiss }: LoginCardProps) {
               value={newPassword}
               onChange={(e) => setNewPassword(e.target.value)}
             />
+            <label htmlFor="reset-confirm-password" className="text-sm font-medium">
+              Confirm new password
+            </label>
+            <Input
+              id="reset-confirm-password"
+              name="confirmNewPassword"
+              required
+              type="password"
+              autoComplete="new-password"
+              placeholder="Confirm new password"
+              value={confirmNewPassword}
+              onChange={(e) => setConfirmNewPassword(e.target.value)}
+            />
             <Button disabled={resetBusy}>{resetBusy ? "Saving…" : "Set password"}</Button>
           </form>
         )}
@@ -257,8 +277,6 @@ export function LoginCard({ errorCode, onErrorDismiss }: LoginCardProps) {
           onClick={() => {
             clearResetState();
             setResetStep("login");
-            setResetNotice("");
-            setResetError("");
           }}>
           Back to sign in
         </button>
@@ -309,7 +327,6 @@ export function LoginCard({ errorCode, onErrorDismiss }: LoginCardProps) {
               onClick={() => {
                 clearResetState();
                 setResetStep("request");
-                setResetNotice("");
               }}>
               Forgot password?
             </button>
