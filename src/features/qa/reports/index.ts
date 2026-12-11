@@ -1,4 +1,3 @@
-export { EvaluationReportExportDialog } from "./components/EvaluationReportExportDialog";
 export { EvaluationResults } from "./components/EvaluationResults";
 export { EvaluationResultsFilters } from "./components/EvaluationResultsFilters";
 export { ResultsTable } from "./components/ResultsTable";
@@ -27,10 +26,6 @@ export type {
   EvaluationTeacherStatus,
   EvaluationFacilityStatus,
   EvaluationResultRow,
-  EvaluationReportQuestion,
-  EvaluationReportCategory,
-  EvaluationReportDetailData,
-  ReportFeedbackEntry,
   EvaluationResultsRow,
   EvaluationResultsFiltersState,
   EvaluationResultsOptions,

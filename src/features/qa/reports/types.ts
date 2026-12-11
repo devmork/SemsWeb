@@ -30,49 +30,6 @@ export interface EvaluationFacilityStatus {
   /** Student-written Comment free text, when the API provides it. */
   comment?: string | null | undefined;
 }
-/** One question row inside a report detail's category. */
-export interface EvaluationReportQuestion {
-  questionId: string;
-  questionName: string;
-  averageRating: number | null;
-  responseCount: number;
-}
-
-/** One category of a report detail, with its questions. */
-export interface EvaluationReportCategory {
-  categoryId: string;
-  categoryName: string;
-  /** Weight as a percentage (e.g. 40 for 40%). */
-  weight: number;
-  averageRating: number | null;
-  responseCount: number;
-  questions: EvaluationReportQuestion[];
-}
-
-/** One student's written feedback entry in a report. */
-export interface ReportFeedbackEntry {
-  text: string;
-  submittedAt: string;
-}
-
-/** Drill-down payload behind a report row's View action. */
-export interface EvaluationReportDetailData {
-  evaluationType: EvaluationKind;
-  formTitle: string;
-  description: string;
-  overallRating: number | null;
-  responseCount: number;
-  schoolYear: string;
-  term: number;
-  categories: EvaluationReportCategory[];
-  /** Student-written Strengths entries (teacher reports). */
-  strengths: ReportFeedbackEntry[];
-  /** Student-written Recommendations entries (teacher reports). */
-  recommendations: ReportFeedbackEntry[];
-  /** Student-written Comment entries (facility reports). */
-  comments: ReportFeedbackEntry[];
-}
-
 export interface EvaluationResultRow {
   id: string;
   studentId: string;
