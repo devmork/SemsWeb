@@ -1,4 +1,5 @@
 import { EVALUATION_TYPE_LABELS, type EvaluationKind } from "@/features/qa/reports";
+import { GRADE_LEVEL_OPTIONS } from "@/features/qa/sessions";
 import { SEMESTERS, semesterLabel } from "@/shared/lib/semester";
 
 /** Sentinel for an unset filter axis; the service omits it from the query. */
@@ -29,21 +30,18 @@ export const SEMESTER_VALUES: Record<string, number> = Object.fromEntries(
   SEMESTERS.map(({ value }) => [semesterLabel(value), value]),
 );
 
-const YEAR_LEVELS: { label: string; value: number }[] = [
-  { label: "1st Year", value: 1 },
-  { label: "2nd Year", value: 2 },
-  { label: "3rd Year", value: 3 },
-  { label: "4th Year", value: 4 },
-];
+/**
+ * Year-level options backed by the sessions grade scale (Nursery, Kinder,
+ * Grade 1–12) so the values match session creation and the student roster.
+ * Labels double as the filter values; YEAR_LEVEL_VALUES maps them back.
+ */
+export const YEAR_LEVEL_OPTIONS: FilterOption[] = GRADE_LEVEL_OPTIONS.map(
+  ({ label }) => ({ value: label, label }),
+);
 
-export const YEAR_LEVEL_OPTIONS: FilterOption[] = YEAR_LEVELS.map(({ label }) => ({
-  value: label,
-  label,
-}));
-
-/** Year-level option label -> enrollment year level. */
+/** Year-level option label -> enrollment year level (grade scale). */
 export const YEAR_LEVEL_VALUES: Record<string, number> = Object.fromEntries(
-  YEAR_LEVELS.map(({ label, value }) => [label, value]),
+  GRADE_LEVEL_OPTIONS.map(({ label, value }) => [label, value]),
 );
 
 /** Education-stage filter — backed by the same enrollment year level. */

@@ -1,8 +1,11 @@
+import { IconEye } from "@tabler/icons-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ResponsiveTable } from "@/shared/components/ResponsiveTable";
+import { TablePagination } from "@/shared/components/TablePagination";
+import type { PageMeta } from "@/shared/types/pagination";
 import { Link } from "@tanstack/react-router";
 import type { EvaluationResultsRow } from "@/features/qa/reports";
 import { bandClasses } from "@/shared/lib/ratingBand";
@@ -10,6 +13,10 @@ import { bandClasses } from "@/shared/lib/ratingBand";
 interface ResultsTableProps {
   rows: EvaluationResultsRow[];
   isLoading: boolean;
+  /** Pagination meta for the full (unpaged) result set. */
+  meta: PageMeta;
+  onPageChange: (page: number) => void;
+  onPageSizeChange: (pageSize: number) => void;
 }
 
 function targetColumnHeader(evaluationTypeName: string): string {
@@ -19,7 +26,13 @@ function targetColumnHeader(evaluationTypeName: string): string {
   return "Target";
 }
 
-export function ResultsTable({ rows, isLoading }: ResultsTableProps) {
+export function ResultsTable({
+  rows,
+  isLoading,
+  meta,
+  onPageChange,
+  onPageSizeChange,
+}: ResultsTableProps) {
   if (isLoading) {
     return (
       <div className="space-y-2 rounded-xl border border-border bg-card p-4 shadow-sm">
@@ -60,6 +73,13 @@ export function ResultsTable({ rows, isLoading }: ResultsTableProps) {
         minWidth="1240px"
         items={rows}
         rowKey={(row) => row.id}
+        pagination={
+          <TablePagination
+            meta={meta}
+            onPageChange={onPageChange}
+            onPageSizeChange={onPageSizeChange}
+          />
+        }
         columns={[
           {
             header,
@@ -72,7 +92,10 @@ export function ResultsTable({ rows, isLoading }: ResultsTableProps) {
             header: "Rating",
             cell: (row) => (
               <div className="flex flex-col gap-1">
-                <Progress value={(row.overallRating / 5) * 100} className="h-1.5 w-32" />
+                <Progress
+                  value={(row.overallRating / 5) * 100}
+                  className="h-1.5 w-32 [&_[data-slot=progress-indicator]]:bg-brand-accent [&_[data-slot=progress-track]]:bg-primary/10"
+                />
                 <span className="text-sm font-medium text-foreground tabular-nums">
                   {row.overallRating.toFixed(2)}
                 </span>
@@ -99,14 +122,16 @@ export function ResultsTable({ rows, isLoading }: ResultsTableProps) {
               }}
               search={search}
             >
-              <Button variant="outline" size="sm">View</Button>
+              <Button
+                variant="ghost"
+                size="sm"
+                aria-label={`View evaluation for ${row.targetName}`}>
+                <IconEye /> View
+              </Button>
             </Link>
           );
         }}
       />
-      <div className="flex flex-col gap-2 rounded-b-xl border border-t-0 border-border bg-card px-4 py-3 text-sm text-muted-foreground shadow-sm sm:flex-row sm:items-center sm:justify-between">
-        <span>{rows.length} result{rows.length === 1 ? "" : "s"}</span>
-      </div>
     </div>
   );
 }

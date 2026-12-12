@@ -1,4 +1,5 @@
 import { api } from "@/shared/api/client";
+import { formatGradeLevel } from "@/features/qa/sessions";
 import { semesterLabel } from "@/shared/lib/semester";
 import type {
   EvaluationFacilityStatus,
@@ -97,33 +98,10 @@ function toQueryParams(
   return params;
 }
 
-/** "1st", "2nd", "3rd", "4th", "11th", "21st", ... */
-function ordinal(value: number): string {
-  const remainder = Math.abs(value) % 100;
-  if (remainder >= 11 && remainder <= 13) return `${value}th`;
-  switch (Math.abs(value) % 10) {
-    case 1:
-      return `${value}st`;
-    case 2:
-      return `${value}nd`;
-    case 3:
-      return `${value}rd`;
-    default:
-      return `${value}th`;
-  }
-}
-
-/** "4th Year / 1st Semester"; a missing year level renders the term alone. */
+/** "Grade 12 / 1st Semester" (sessions grade scale); missing level renders the term alone. */
 function formatStageAndTerm(yearLevel: number | null, semester: number): string {
   const term = semesterLabel(semester);
-  return yearLevel == null ? term : `${ordinal(yearLevel)} Year / ${term}`;
-}
-
-/** "BSIT - Bachelor of Science in Information Technology", degrading gracefully. */
-function formatProgram(code: string, name: string): string {
-  if (!code) return name;
-  if (!name) return code;
-  return `${code} - ${name}`;
+  return yearLevel == null ? term : `${formatGradeLevel(yearLevel)} / ${term}`;
 }
 
 /** "May 10, 2026, 9:14 AM"; null and unparseable values render as null. */
@@ -139,7 +117,9 @@ function toEvaluationResultRow(dto: TrackingRowDto): EvaluationResultRow {
     id: dto.id,
     studentId: dto.studentIdNumber,
     studentName: dto.studentName,
-    programCode: formatProgram(dto.programCode, dto.programName),
+    // Code only: names like "Senior High School - STEM" already end with the
+    // code's track suffix, so "SHS-STEM - Senior High School - STEM" repeats it.
+    programCode: dto.programCode || dto.programName,
     stageAndTerm: formatStageAndTerm(dto.yearLevel, dto.semester),
     schoolYear: dto.schoolYear ?? "",
     semester: dto.semester,

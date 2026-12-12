@@ -2,6 +2,7 @@
 export interface EvaluationType {
   evaluationTypeId: number;
   evaluationTypeName: string;
+  isActive: boolean;
 }
 
 export interface CreateEvaluationTypeInput {

@@ -1,11 +1,13 @@
 import { useState } from "react";
 import { Link } from "@tanstack/react-router";
+import { ArrowLeft, CalendarDays } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useEvaluationResultsDetail } from "../hooks/useEvaluationResults";
 import { EvaluationSummaryPanel } from "./EvaluationSummaryPanel";
+import { CategoriesPanel } from "./CategoriesPanel";
 import { ReportPreviewDialog } from "./ReportPreviewDialog";
 import { semesterLabel } from "@/shared/lib/semester";
 import { bandClasses } from "@/shared/lib/ratingBand";
@@ -34,9 +36,6 @@ export function EvaluationResultsDetail({
   if (isPending) {
     return (
       <div className="flex flex-col gap-4">
-        <h1 className="text-2xl font-semibold tracking-tight text-foreground">
-          Evaluation Result
-        </h1>
         <div className="rounded-xl border border-border bg-card p-4 shadow-sm">
           {Array.from({ length: 5 }).map((_, i) => (
             <Skeleton key={i} className="h-12 w-full" />
@@ -56,129 +55,83 @@ export function EvaluationResultsDetail({
 
   const yearLabel = data.schoolYear || "—";
   const termLabel = data.semester != null ? semesterLabel(data.semester) : "—";
+  const summaryKind = data.evaluationTypeName.toLowerCase().includes("facility")
+    ? "facility"
+    : "teacher";
+  const summarySlot =
+    data.schoolYear && data.semester != null ? (
+      <EvaluationSummaryPanel
+        kind={summaryKind}
+        summaryKey={{
+          targetId,
+          evaluationTypeId,
+          schoolYear: data.schoolYear,
+          semester: data.semester,
+        }}
+      />
+    ) : (
+      <p className="text-sm text-muted-foreground">
+        Select a school year and semester to generate a summary.
+      </p>
+    );
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
-        <div className="space-y-1">
-          <h1 className="text-2xl font-semibold tracking-tight text-foreground">
-            Evaluation Result
+      <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2">
+        <Button
+          variant="outline"
+          size="sm"
+          className="w-32 justify-self-start"
+          render={
+            <Link to="/qa/reports/results">
+              <ArrowLeft data-icon="inline-start" aria-hidden="true" />
+              Back
+            </Link>
+          }
+        />
+        <div className="flex min-w-0 flex-col items-center gap-1.5">
+          <h1 className="max-w-[40vw] truncate text-center text-xl font-semibold tracking-tight text-foreground">
+            {data.targetName}
           </h1>
-          <p className="text-sm text-muted-foreground">{data.targetName}</p>
+          {data.schoolYear ? (
+            <Badge variant="secondary" className="gap-1.5">
+              <CalendarDays className="size-3" aria-hidden="true" />
+              {yearLabel} · {termLabel}
+            </Badge>
+          ) : null}
         </div>
-        <div className="flex items-center gap-2">
-          <Button variant="outline" size="sm" render={<Link to="/qa/reports/results">Back to results</Link>} />
-          <Button onClick={() => setPreviewOpen(true)}>Export Report</Button>
-        </div>
+        <Button onClick={() => setPreviewOpen(true)} className="justify-self-end">
+          Export Report
+        </Button>
       </div>
-
-      {/* Form Details */}
-      <Card>
-        <CardHeader>
-          <CardTitle>Form Details</CardTitle>
-          <CardDescription>
-            {data.evaluationTypeName} &bull;{" "}
-            {data.forms.length} form{data.forms.length === 1 ? "" : "s"} included
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-3">
-          {data.forms.map((f) => (
-            <div
-              key={f.formId}
-              className="border-b border-border pb-4 last:border-0 last:pb-0">
-              <h3 className="text-sm font-semibold text-foreground">{f.title}</h3>
-              {f.description ? (
-                <p className="text-sm text-muted-foreground">{f.description}</p>
-              ) : null}
-            </div>
-          ))}
-        </CardContent>
-      </Card>
 
       {/* Overall Rating */}
       <Card>
-        <CardHeader className="flex flex-row items-center justify-between">
-          <CardTitle>Overall Rating</CardTitle>
-          <CardDescription>{data.ratingBand}</CardDescription>
-        </CardHeader>
-        <CardContent className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
-          <div className="flex flex-col gap-1">
-            <span className="text-5xl font-bold tabular-nums text-foreground">
+        <CardContent className="space-y-3 p-5">
+          <p className="text-xs font-semibold tracking-wider text-muted-foreground uppercase">
+            Overall Rating
+          </p>
+          <div className="flex items-baseline gap-1">
+            <span className="text-[32px] leading-none font-bold tabular-nums text-foreground">
               {data.overallRating.toFixed(2)}
             </span>
-            <span className="text-xs uppercase tracking-wider text-muted-foreground">
-              Overall rating (1 – 5)
-            </span>
           </div>
-          <div className="flex flex-col gap-1">
-            <Badge className={bandClasses(data.ratingBand)}>
-              {data.ratingBand}
-            </Badge>
-            <div className="text-sm text-muted-foreground space-y-1">
-              <p>{yearLabel}</p>
-              <p>{termLabel}</p>
-            </div>
-          </div>
-        </CardContent>
-      </Card>
-
-      {/* Categories + Questions */}
-      <Card>
-        <CardHeader>
-          <CardTitle>Categories</CardTitle>
-          <CardDescription>Weighted category averages and question breakdown</CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          {data.categories.map((category) => (
+          <div className="h-2 overflow-hidden rounded-full bg-primary/10">
             <div
-              key={category.categoryId}
-              className="border-b border-border pb-4 last:border-0 last:pb-0">
-              <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-2 mb-3">
-                <div>
-                  <p className="text-sm font-semibold text-foreground">
-                    {category.categoryName}
-                  </p>
-                  <p className="text-xs text-muted-foreground">
-                    Weight {category.weight.toFixed(0)}%
-                  </p>
-                </div>
-                <span className="text-sm font-medium text-foreground tabular-nums">
-                  {category.averageRating.toFixed(2)}
-                </span>
-              </div>
-              <div className="grid gap-2 text-sm">
-                {category.questions.map((question) => (
-                  <div
-                    key={question.questionId}
-                    className="flex justify-between text-sm">
-                    <span className="text-muted-foreground">
-                      {question.questionText}
-                    </span>
-                    <span className="text-foreground tabular-nums">
-                      {question.averageRating.toFixed(2)}
-                    </span>
-                  </div>
-                ))}
-              </div>
-            </div>
-          ))}
+              className="h-full rounded-full bg-brand-accent"
+              style={{ width: `${Math.min(100, (data.overallRating / 5) * 100)}%` }}
+            />
+          </div>
+          <div
+            className={`flex items-center gap-2 rounded-lg px-3 py-1.5 text-sm font-medium ${bandClasses(data.ratingBand)}`}>
+            <span className="size-1.5 shrink-0 rounded-full bg-current" aria-hidden="true" />
+            {data.ratingBand}
+          </div>
         </CardContent>
       </Card>
 
-      {data.schoolYear && data.semester != null ? (
-        <EvaluationSummaryPanel
-          summaryKey={{
-            targetId,
-            evaluationTypeId,
-            schoolYear: data.schoolYear,
-            semester: data.semester,
-          }}
-        />
-      ) : (
-        <p className="text-sm text-muted-foreground">
-          Select a school year and semester to generate a summary.
-        </p>
-      )}
+      {/* Categories tabs + Questions / Summary */}
+      <CategoriesPanel categories={data.categories} summarySlot={summarySlot} />
 
       <ReportPreviewDialog
         open={previewOpen}

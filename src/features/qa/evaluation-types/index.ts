@@ -1,12 +1,14 @@
 export { EvaluationTypeManagement } from "./components/EvaluationTypeManagement";
 export { EvaluationTypeDialog } from "./components/EvaluationTypeDialog";
-export { DeleteEvaluationTypeDialog } from "./components/DeleteEvaluationTypeDialog";
+export { DeactivateEvaluationTypeDialog } from "./components/DeactivateEvaluationTypeDialog";
+export { ActivateEvaluationTypeDialog } from "./components/ActivateEvaluationTypeDialog";
 
 export {
   useEvaluationTypes,
   useCreateEvaluationType,
   useUpdateEvaluationType,
-  useDeleteEvaluationType,
+  useDeactivateEvaluationType,
+  useActivateEvaluationType,
   evaluationTypeKeys,
 } from "./hooks/useEvaluationTypes";
 

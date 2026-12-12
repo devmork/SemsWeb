@@ -9,7 +9,7 @@ import {
 } from "@/components/ui/dialog";
 import type { EvaluationType } from "../types";
 
-interface DeleteEvaluationTypeDialogProps {
+interface ActivateEvaluationTypeDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   evaluationType?: EvaluationType | null;
@@ -18,31 +18,27 @@ interface DeleteEvaluationTypeDialogProps {
   error?: string | null;
 }
 
-export function DeleteEvaluationTypeDialog({
+export function ActivateEvaluationTypeDialog({
   open,
   onOpenChange,
   evaluationType = null,
   onConfirm,
   isPending = false,
   error = null,
-}: DeleteEvaluationTypeDialogProps) {
+}: ActivateEvaluationTypeDialogProps) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Delete Evaluation Type</DialogTitle>
+          <DialogTitle>Activate Evaluation Type</DialogTitle>
           <DialogDescription>
-            Are you sure you want to delete{" "}
+            Are you sure you want to activate{" "}
             <span className="font-medium text-foreground">
               {evaluationType?.evaluationTypeName ?? "this evaluation type"}
             </span>
-            ? This action can't be undone.
+            ? It will become available for new forms again.
           </DialogDescription>
         </DialogHeader>
-        <p className="text-xs text-muted-foreground">
-          Evaluation types used by categories, forms, or comments can't be
-          deleted — the server will reject the request in that case.
-        </p>
         {error ? (
           <p role="alert" className="text-sm text-destructive">{error}</p>
         ) : null}
@@ -56,12 +52,12 @@ export function DeleteEvaluationTypeDialog({
           </Button>
           <Button
             type="button"
-            variant="destructive"
+            className="bg-emerald-700 font-medium text-white hover:bg-emerald-800"
             disabled={isPending || !evaluationType}
             onClick={() =>
               evaluationType && onConfirm(evaluationType.evaluationTypeId)
             }>
-            {isPending ? "Deleting…" : "Delete Evaluation Type"}
+            {isPending ? "Activating…" : "Activate"}
           </Button>
         </DialogFooter>
       </DialogContent>

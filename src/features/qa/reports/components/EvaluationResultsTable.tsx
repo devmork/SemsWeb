@@ -4,6 +4,8 @@ import { IconEye, IconInbox } from "@tabler/icons-react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ResponsiveTable } from "@/shared/components/ResponsiveTable";
+import { TablePagination } from "@/shared/components/TablePagination";
+import type { PageMeta } from "@/shared/types/pagination";
 import { cn } from "@/shared/lib/utils";
 import { EVALUATION_TYPE_LABELS } from "../constants";
 import type { EvaluationResultRow, EvaluationStatus } from "../types";
@@ -16,6 +18,10 @@ interface EvaluationResultsTableProps {
   schoolYears: string[];
   /** When given, View hands the row to the caller instead of opening the dialog. */
   onView?: (row: EvaluationResultRow) => void;
+  /** Pagination meta for the full (unpaged) row set. */
+  meta: PageMeta;
+  onPageChange: (page: number) => void;
+  onPageSizeChange: (pageSize: number) => void;
 }
 
 export function StatusPill({ status }: { status: EvaluationStatus }) {
@@ -62,6 +68,9 @@ export function EvaluationResultsTable({
   isLoading,
   schoolYears,
   onView,
+  meta,
+  onPageChange,
+  onPageSizeChange,
 }: EvaluationResultsTableProps) {
   const [viewRow, setViewRow] = useState<EvaluationResultRow | null>(null);
 
@@ -86,6 +95,13 @@ export function EvaluationResultsTable({
             minWidth="900px"
             items={rows}
             rowKey={(row) => row.id}
+            pagination={
+              <TablePagination
+                meta={meta}
+                onPageChange={onPageChange}
+                onPageSizeChange={onPageSizeChange}
+              />
+            }
             columns={[
               {
                 header: "Student ID",
@@ -128,9 +144,6 @@ export function EvaluationResultsTable({
               },
             ]}
           />
-          <div className="rounded-b-xl border border-t-0 border-border bg-card px-4 py-3 text-sm text-muted-foreground shadow-sm">
-            {rows.length} record{rows.length === 1 ? "" : "s"}
-          </div>
         </div>
       )}
       {/* Keyed by row so the dialog's period filters reset per opening. */}

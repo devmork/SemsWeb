@@ -83,14 +83,14 @@ export interface EvaluationResultsRow {
 }
 
 /**
- * Filter state for the Evaluation Results page. Values are what the selects show;
- * "all" means the axis is not narrowed. The service maps the numeric axes to
- * query parameters and omits unset ones.
+ * Filter state for the Evaluation Results page. Every axis always carries a
+ * concrete selection (no "all"); "" means the options have not loaded yet
+ * and the page fills in the first option as the default.
  */
 export interface EvaluationResultsFiltersState {
-  evaluationTypeId: string; // "all" or an evaluation type id
-  schoolYear: string; // "all" or a school year
-  semester: string; // "all" or "1" | "2"
+  evaluationTypeId: string; // an evaluation type id
+  schoolYear: string; // a school year
+  semester: string; // "1" | "2"
 }
 
 /** Options returned by `GET /api/evaluation-results/options`. */

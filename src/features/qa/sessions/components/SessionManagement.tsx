@@ -140,12 +140,12 @@ export function SessionManagement() {
   );
   const selectedTypeLabel =
     typeOptions.find((option) => option.value === typeFilter)?.label ??
-    "All evaluation types";
+    "All Evaluation Types";
   const selectedSchoolYearLabel =
-    schoolYearFilter === ALL ? "All school years" : schoolYearFilter;
+    schoolYearFilter === ALL ? "All School Years" : schoolYearFilter;
   const selectedSemesterLabel =
     SEMESTERS.find((s) => String(s.value) === semesterFilter)?.label ??
-    "All semesters";
+    "All Semesters";
 
   const sessions = useMemo(() => data?.data ?? [], [data]);
 
@@ -300,7 +300,7 @@ export function SessionManagement() {
               </SelectValue>
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value={ALL}>All evaluation types</SelectItem>
+              <SelectItem value={ALL}>All Evaluation Types</SelectItem>
               {typeOptions.map((option) => (
                 <SelectItem key={option.value} value={option.value}>
                   {option.label}
@@ -319,7 +319,7 @@ export function SessionManagement() {
               </SelectValue>
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value={ALL}>All school years</SelectItem>
+              <SelectItem value={ALL}>All School Years</SelectItem>
               {schoolYears.map((year) => (
                 <SelectItem key={year} value={year}>
                   {year}
@@ -338,7 +338,7 @@ export function SessionManagement() {
               </SelectValue>
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value={ALL}>All semesters</SelectItem>
+              <SelectItem value={ALL}>All Semesters</SelectItem>
               {SEMESTERS.map((semester) => (
                 <SelectItem key={semester.value} value={String(semester.value)}>
                   {semester.label}

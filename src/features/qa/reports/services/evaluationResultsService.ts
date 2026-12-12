@@ -65,19 +65,13 @@ type DetailDto = {
   }[];
 };
 
-/** Maps the UI's "all"-sentinel filter values to query parameters; unset axes are omitted. */
+/** Maps the (always concrete) filter values to query parameters. */
 function toQueryParams(filters: EvaluationResultsFiltersState): Record<string, string | number> {
-  const params: Record<string, string | number> = {};
-  if (filters.evaluationTypeId !== "all") {
-    params.evaluationTypeId = Number(filters.evaluationTypeId);
-  }
-  if (filters.schoolYear !== "all") {
-    params.schoolYear = filters.schoolYear;
-  }
-  if (filters.semester !== "all") {
-    params.semester = Number(filters.semester);
-  }
-  return params;
+  return {
+    evaluationTypeId: Number(filters.evaluationTypeId),
+    schoolYear: filters.schoolYear,
+    semester: Number(filters.semester),
+  };
 }
 
 function mapRow(dto: RowDto): EvaluationResultsRow {

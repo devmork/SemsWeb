@@ -17,7 +17,13 @@ interface SessionTableProps {
 function formatDate(value: string | null): string {
   if (!value) return "—";
   const parsed = new Date(value);
-  return Number.isNaN(parsed.getTime()) ? "—" : parsed.toLocaleDateString();
+  return Number.isNaN(parsed.getTime())
+    ? "—"
+    : parsed.toLocaleDateString(undefined, {
+        month: "long",
+        day: "numeric",
+        year: "numeric",
+      });
 }
 
 export function SessionTable({
@@ -94,16 +100,24 @@ export function SessionTable({
         {
           header: "Phase",
           cell: (session) => (
-            <Badge variant={sessionPhaseVariant(session.phase)}>
+            <Badge
+              variant={sessionPhaseVariant(session.phase)}
+              className={
+                session.phase === "Ongoing"
+                  ? "border-none bg-success/10 text-success hover:bg-success/20"
+                  : session.phase === "Ended"
+                    ? "border-none bg-muted text-muted-foreground"
+                    : undefined
+              }>
+              {session.phase === "Ended" ? (
+                <span
+                  className="size-1.5 rounded-full bg-muted-foreground"
+                  aria-hidden="true"
+                />
+              ) : null}
               {session.phase}
             </Badge>
           ),
-        },
-        {
-          header: "Created",
-          mobileHidden: true,
-          className: "text-muted-foreground",
-          cell: (session) => formatDate(session.createdOn),
         },
       ]}
       actions={(session) => (

@@ -42,6 +42,7 @@ export function useCreateEvaluationType() {
       const optimistic: EvaluationType = {
         evaluationTypeId: -Date.now(),
         evaluationTypeName: input.evaluationTypeName,
+        isActive: true,
       };
       queryClient.setQueriesData<PagedEvaluationTypes>(
         { queryKey: evaluationTypeKeys.lists() },
@@ -92,11 +93,11 @@ export function useUpdateEvaluationType() {
   });
 }
 
-export function useDeleteEvaluationType() {
+export function useActivateEvaluationType() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (id: number) =>
-      evaluationTypeAdminService.deleteEvaluationType(id),
+      evaluationTypeAdminService.activateEvaluationType(id),
     onMutate: async (id) => {
       await queryClient.cancelQueries({ queryKey: evaluationTypeKeys.all });
       const previous = queryClient.getQueriesData<PagedEvaluationTypes>({
@@ -108,8 +109,40 @@ export function useDeleteEvaluationType() {
           old
             ? {
                 ...old,
-                data: old.data.filter((t) => t.evaluationTypeId !== id),
-                meta: { ...old.meta, total: Math.max(0, old.meta.total - 1) },
+                data: old.data.map((t) =>
+                  t.evaluationTypeId === id ? { ...t, isActive: true } : t,
+                ),
+              }
+            : old,
+      );
+      return { previous } satisfies Context;
+    },
+    onError: (_err, _id, ctx) =>
+      ctx?.previous.forEach(([key, data]) => queryClient.setQueryData(key, data)),
+    onSettled: () =>
+      queryClient.invalidateQueries({ queryKey: evaluationTypeKeys.all }),
+  });
+}
+
+export function useDeactivateEvaluationType() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (id: number) =>
+      evaluationTypeAdminService.deactivateEvaluationType(id),
+    onMutate: async (id) => {
+      await queryClient.cancelQueries({ queryKey: evaluationTypeKeys.all });
+      const previous = queryClient.getQueriesData<PagedEvaluationTypes>({
+        queryKey: evaluationTypeKeys.lists(),
+      });
+      queryClient.setQueriesData<PagedEvaluationTypes>(
+        { queryKey: evaluationTypeKeys.lists() },
+        (old) =>
+          old
+            ? {
+                ...old,
+                data: old.data.map((t) =>
+                  t.evaluationTypeId === id ? { ...t, isActive: false } : t,
+                ),
               }
             : old,
       );

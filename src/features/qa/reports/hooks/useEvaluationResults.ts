@@ -37,6 +37,12 @@ export function useEvaluationResultsRows(filters: EvaluationResultsFiltersState)
   return useQuery({
     queryKey: evaluationResultsKeys.rows(filters),
     queryFn: () => evaluationResultsService.getRows(filters),
+    // No "all" filter: rows only load once every axis has a concrete value
+    // (defaults are filled in when the options arrive).
+    enabled:
+      filters.evaluationTypeId !== "" &&
+      filters.schoolYear !== "" &&
+      filters.semester !== "",
   });
 }
 

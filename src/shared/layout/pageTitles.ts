@@ -11,7 +11,7 @@ const PAGE_TITLES: Record<string, string> = {
   "/qa/forms": "Forms",
   "/qa/sessions": "Evaluation Sessions",
   "/qa/reports/track": "Track Evaluation",
-  "/qa/reports/results": "Evaluation Reports",
+  "/qa/reports/results": "Evaluation Results",
   "/admin/users": "Users",
   "/admin/invitations": "Invitations",
   "/admin/students": "Students",

@@ -41,10 +41,18 @@ export function useUpdateForm() {
   });
 }
 
-export function useDeleteForm() {
+export function useDeactivateForm() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (id: number) => formService.deleteForm(id),
+    mutationFn: (id: number) => formService.deactivateForm(id),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: formKeys.all }),
+  });
+}
+
+export function useActivateForm() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (id: number) => formService.activateForm(id),
     onSettled: () => queryClient.invalidateQueries({ queryKey: formKeys.all }),
   });
 }

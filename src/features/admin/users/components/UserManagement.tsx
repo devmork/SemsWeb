@@ -87,12 +87,14 @@ export function UserManagement() {
           />
           <Input
             type="search"
+            name="user-search"
+            autoComplete="off"
             value={query}
             onChange={(e) => {
               setQuery(e.target.value);
               setPage(1);
             }}
-            placeholder="Search by name or email..."
+            placeholder="Search by name or email…"
             aria-label="Search users"
             className="pl-9 max-[320px]:pl-3"
           />
