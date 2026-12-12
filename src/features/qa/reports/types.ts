@@ -20,9 +20,9 @@ export interface EvaluationTeacherStatus {
   status: EvaluationStatus;
   /** Formatted submission time for this teacher, when the API provides one. */
   submittedAt?: string | null | undefined;
-  /** Student-written Strengths free text, when the API provides it. */
+  /** Student-written Strength note free text, when the API provides it. */
   strengthNote?: string | null | undefined;
-  /** Student-written Recommendations free text, when the API provides it. */
+  /** Student-written Recommendation note free text, when the API provides it. */
   recommendationNote?: string | null | undefined;
   /** The student's ratings on this teacher's submission, when done. */
   answers?: EvaluationAnswerStatus[] | undefined;
@@ -152,6 +152,10 @@ export interface EvaluationSummary {
   generatedAtUtc: string;
   editedByUserId: number | null;
   editedAtUtc: string | null;
+  /** Submissions in the term's pool; below five, generation is refused. */
+  submissionCount: number;
+  /** Student texts in the term's pool; zero refuses generation even at ≥5 submissions. */
+  textCount: number;
 }
 
 /** The two QA-editable sections of a summary. */

@@ -63,9 +63,9 @@ type TrackingTeacherDto = {
   /** Real submission time for this teacher, when the API returns one. */
   submittedAtUtc?: string | null | undefined;
   submittedAt?: string | null | undefined;
-  /** Student-written Strengths for this teacher submission, when provided. */
+  /** Student-written Strength note for this teacher submission, when provided. */
   strengthNote?: string | null | undefined;
-  /** Student-written Recommendations for this teacher submission, when provided. */
+  /** Student-written Recommendation note for this teacher submission, when provided. */
   recommendationNote?: string | null | undefined;
   /** The student's ratings on this teacher submission, when done. */
   answers?: { formQuestionId: number; rateValue: number }[] | null | undefined;

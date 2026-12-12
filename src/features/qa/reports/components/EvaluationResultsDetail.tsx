@@ -6,8 +6,11 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-import { evaluationResultsKeys, useEvaluationResultsDetail } from "../hooks/useEvaluationResults";
-import { evaluationResultsService, summaryErrorMessage } from "../services/evaluationResultsService";
+import {
+  fetchEvaluationSummaryForExport,
+  useEvaluationResultsDetail,
+} from "../hooks/useEvaluationResults";
+import { summaryErrorMessage } from "../services/evaluationResultsService";
 import { downloadReportWord } from "../utils/downloadReportWord";
 import { EvaluationSummaryPanel } from "./EvaluationSummaryPanel";
 import { semesterLabel } from "@/shared/lib/semester";
@@ -42,20 +45,11 @@ export function EvaluationResultsDetail({
       // Reuses the summary panel's cache (saved edits); null when none exists.
       const summary =
         data.schoolYear && data.semester != null
-          ? await queryClient.fetchQuery({
-              queryKey: evaluationResultsKeys.summary({
-                targetId,
-                evaluationTypeId,
-                schoolYear: data.schoolYear,
-                semester: data.semester,
-              }),
-              queryFn: () =>
-                evaluationResultsService.getSummary({
-                  targetId,
-                  evaluationTypeId,
-                  schoolYear: data.schoolYear,
-                  semester: data.semester!,
-                }),
+          ? await fetchEvaluationSummaryForExport(queryClient, {
+              targetId,
+              evaluationTypeId,
+              schoolYear: data.schoolYear,
+              semester: data.semester,
             })
           : null;
       await downloadReportWord(data, summary);

@@ -173,7 +173,7 @@ export const evaluationResultsService = {
     return mapDetail(data);
   },
 
-  /** `GET .../summary` — stored summary, or `null` when none has been generated (404). */
+  /** `GET .../summary` — stored summary with term counts; empty sections when none has been generated yet. */
   async getSummary(key: EvaluationSummaryKey): Promise<EvaluationSummary | null> {
     try {
       const { data } = await api.get<EvaluationSummary>(summaryUrl(key), {

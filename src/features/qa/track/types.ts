@@ -45,9 +45,9 @@ export interface StudentEvaluationTarget {
    * questions absent from the map were not answered.
    */
   answers: Record<number, number | null>;
-  /** Student-written Strengths (teacher targets; null when absent). */
+  /** Student-written Strength note (teacher targets; null when absent). */
   strengthNote: string | null;
-  /** Student-written Recommendations (teacher targets; null when absent). */
+  /** Student-written Recommendation note (teacher targets; null when absent). */
   recommendationNote: string | null;
   /** Student-written Comment (facility targets; null when absent). */
   comment: string | null;

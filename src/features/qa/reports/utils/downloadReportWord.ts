@@ -4,11 +4,11 @@ import type { EvaluationResultsDetail, EvaluationSummary } from "../types";
 import { strengthLines } from "./strengthLines";
 
 const RATING_SCALE_ROWS: { scale: number; remarks: string; range: string }[] = [
-  { scale: 5, remarks: "Excellent", range: "5-4.21" },
-  { scale: 4, remarks: "Good", range: "4.20-3.41" },
-  { scale: 3, remarks: "Fair", range: "3.40-2.61" },
-  { scale: 2, remarks: "Poor", range: "2.60-1.81" },
-  { scale: 1, remarks: "Very Poor", range: "1.80-1.00" },
+  { scale: 5, remarks: "Excellent", range: "5.00-4.50" },
+  { scale: 4, remarks: "Good", range: "4.49-4.00" },
+  { scale: 3, remarks: "Fair", range: "3.99-3.00" },
+  { scale: 2, remarks: "Poor", range: "2.99-2.00" },
+  { scale: 1, remarks: "Very Poor", range: "1.99-1.00" },
 ];
 
 function formatRating(rating: number | null): string {
@@ -55,7 +55,7 @@ export async function downloadReportWord(
     day: "numeric",
     year: "numeric",
   });
-  const overallRemarks = remarksForRating(detail.overallRating) ?? "—";
+  const overallRemarks = detail.ratingBand || remarksForRating(detail.overallRating) || "—";
   const cell = "border:1px solid black;padding:4px 8px;";
   const center = `${cell}text-align:center;`;
   const scaleRows = RATING_SCALE_ROWS.map(
@@ -74,10 +74,6 @@ export async function downloadReportWord(
       const rows = category.questions.map((q, i) => questionRow(q, i)).join("");
       return header + rows;
     })
-    .join("");
-  const facilityRows = detail.categories
-    .flatMap((category) => category.questions)
-    .map((question, index) => questionRow(question, index))
     .join("");
   const resultsHeader = isTeacher
     ? ""
@@ -115,7 +111,7 @@ export async function downloadReportWord(
     "</table>",
     `<table width="100%" style="border-collapse:collapse;margin-top:24px;">`,
     resultsHeader,
-    isTeacher ? categoryRows : facilityRows,
+    categoryRows,
     `<tr><td style="${cell}text-align:right;font-weight:bold;">OVERALL RATING</td><td style="${center}font-weight:bold;">${formatRating(detail.overallRating)}</td><td style="${center}font-weight:bold;text-transform:uppercase;">${escapeHtml(overallRemarks)}</td></tr>`,
     "</table>",
     closingSections,

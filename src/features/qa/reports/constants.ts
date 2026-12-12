@@ -13,15 +13,15 @@ export const EVALUATION_TYPE_LABELS: Record<EvaluationKind, string> = {
 export type RatingRemarks = "Excellent" | "Good" | "Fair" | "Poor" | "Very Poor";
 
 /**
- * Remark band for an average rating:
- * Excellent 4.21–5.00 · Good 3.41–4.20 · Fair 2.61–3.40 ·
- * Poor 1.81–2.60 · Very Poor 1.00–1.80. Null ratings have no remark.
+ * Remark band for an average rating, aligned with the server's Rating band
+ * thresholds: Excellent ≥4.50 · Good ≥4.00 · Fair ≥3.00 · Poor ≥2.00 ·
+ * Very Poor below. Null ratings have no remark.
  */
 export function remarksForRating(rating: number | null): RatingRemarks | null {
   if (rating === null) return null;
-  if (rating >= 4.21) return "Excellent";
-  if (rating >= 3.41) return "Good";
-  if (rating >= 2.61) return "Fair";
-  if (rating >= 1.81) return "Poor";
+  if (rating >= 4.5) return "Excellent";
+  if (rating >= 4) return "Good";
+  if (rating >= 3) return "Fair";
+  if (rating >= 2) return "Poor";
   return "Very Poor";
 }

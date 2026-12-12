@@ -35,6 +35,15 @@ export function EvaluationSummaryPanel({ summaryKey }: EvaluationSummaryPanelPro
   const [draft, setDraft] = useState<EvaluationSummarySections | null>(null);
 
   const summary = summaryQuery.data;
+  // The API returns counts with empty sections until a summary is generated.
+  const stored = summary && summary.strengths ? summary : null;
+  const blockedReason = !summary
+    ? null
+    : summary.submissionCount < 5
+      ? `Only ${summary.submissionCount} submission${summary.submissionCount === 1 ? "" : "s"} so far — at least 5 are needed to generate a summary.`
+      : summary.textCount === 0
+        ? "This term has no student texts to summarize yet."
+        : null;
 
   function startEdit(current: EvaluationSummary) {
     save.reset();
@@ -55,7 +64,7 @@ export function EvaluationSummaryPanel({ summaryKey }: EvaluationSummaryPanelPro
     generate.mutate(undefined, {
       onSuccess: () => {
         setDraft(null);
-        toast.success(summary ? "Summary regenerated" : "Summary generated");
+        toast.success(stored ? "Summary regenerated" : "Summary generated");
       },
     });
   }
@@ -69,7 +78,7 @@ export function EvaluationSummaryPanel({ summaryKey }: EvaluationSummaryPanelPro
         <div className="space-y-1.5">
           <CardTitle className="flex items-center gap-2">
             Summary
-            {summary ? <Badge variant="secondary">AI-generated</Badge> : null}
+            {stored ? <Badge variant="secondary">AI-generated</Badge> : null}
           </CardTitle>
           <CardDescription>
             Strengths and Recommendation synthesized from this term&apos;s student
@@ -78,13 +87,13 @@ export function EvaluationSummaryPanel({ summaryKey }: EvaluationSummaryPanelPro
         </div>
         {summaryQuery.isSuccess && !draft ? (
           <div className="flex items-center gap-2">
-            {summary ? (
-              <Button variant="outline" size="sm" onClick={() => startEdit(summary)} disabled={generate.isPending}>
+            {stored ? (
+              <Button variant="outline" size="sm" onClick={() => startEdit(stored)} disabled={generate.isPending}>
                 Edit
               </Button>
             ) : null}
-            <Button size="sm" onClick={handleGenerate} disabled={generate.isPending}>
-              {generate.isPending ? "Generating…" : summary ? "Regenerate" : "Generate"}
+            <Button size="sm" onClick={handleGenerate} disabled={generate.isPending || !!blockedReason}>
+              {generate.isPending ? "Generating…" : stored ? "Regenerate" : "Generate"}
             </Button>
           </div>
         ) : null}
@@ -105,10 +114,13 @@ export function EvaluationSummaryPanel({ summaryKey }: EvaluationSummaryPanelPro
           <p role="alert" className="text-sm text-destructive">
             Couldn&apos;t load the summary. {summaryErrorMessage(summaryQuery.error)}
           </p>
-        ) : !summary ? (
+        ) : !stored ? (
           <p className="text-sm text-muted-foreground">
-            No summary yet. Generate one once this term has at least five
-            submissions with student texts.
+            {blockedReason ??
+              "No summary yet. Generate one once this term has at least five submissions with student texts."}
+            {summary
+              ? ` This term: ${summary.submissionCount} submission${summary.submissionCount === 1 ? "" : "s"}, ${summary.textCount} student text${summary.textCount === 1 ? "" : "s"}.`
+              : ""}
           </p>
         ) : draft ? (
           <div className="space-y-4">
@@ -160,19 +172,19 @@ export function EvaluationSummaryPanel({ summaryKey }: EvaluationSummaryPanelPro
             <section className="space-y-1.5">
               <h3 className="text-sm font-semibold text-foreground">Strengths</h3>
               <ul className="list-disc space-y-1 pl-5 text-sm text-foreground">
-                {strengthLines(summary.strengths).map((line, i) => (
+                {strengthLines(stored.strengths).map((line, i) => (
                   <li key={i}>{line}</li>
                 ))}
               </ul>
             </section>
             <section className="space-y-1.5">
               <h3 className="text-sm font-semibold text-foreground">Recommendation</h3>
-              <p className="whitespace-pre-line text-sm text-foreground">{summary.recommendation}</p>
+              <p className="whitespace-pre-line text-sm text-foreground">{stored.recommendation}</p>
             </section>
             <p className="text-xs text-muted-foreground">
-              Generated {formatTimestamp(summary.generatedAtUtc)} by user {summary.generatedByUserId} ({summary.model})
-              {summary.editedAtUtc
-                ? ` · Edited ${formatTimestamp(summary.editedAtUtc)} by user ${summary.editedByUserId ?? "unknown"}`
+              Generated {formatTimestamp(stored.generatedAtUtc)} by user {stored.generatedByUserId} ({stored.model})
+              {stored.editedAtUtc
+                ? ` · Edited ${formatTimestamp(stored.editedAtUtc)} by user ${stored.editedByUserId ?? "unknown"}`
                 : ""}
             </p>
           </div>

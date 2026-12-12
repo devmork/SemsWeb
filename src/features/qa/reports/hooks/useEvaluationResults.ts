@@ -1,9 +1,10 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { evaluationResultsService } from "../services/evaluationResultsService";
 import type {
   EvaluationResultsFiltersState,
   EvaluationResultsOptions,
   EvaluationResultsRow,
+  EvaluationSummary,
   EvaluationSummaryKey,
   EvaluationSummarySections,
 } from "../types";
@@ -83,6 +84,21 @@ export function useGenerateEvaluationSummary(key: EvaluationSummaryKey) {
     mutationFn: () => evaluationResultsService.generateSummary(key),
     onSuccess: (data) => queryClient.setQueryData(evaluationResultsKeys.summary(key), data),
   });
+}
+
+/**
+ * Fetches the stored summary for export through the panel's query cache
+ * (saved edits included); `null` when none has been generated yet.
+ */
+export async function fetchEvaluationSummaryForExport(
+  queryClient: QueryClient,
+  key: EvaluationSummaryKey,
+): Promise<EvaluationSummary | null> {
+  const data = await queryClient.fetchQuery({
+    queryKey: evaluationResultsKeys.summary(key),
+    queryFn: () => evaluationResultsService.getSummary(key),
+  });
+  return data && data.strengths ? data : null;
 }
 
 /** Save QA edits to both sections. */
