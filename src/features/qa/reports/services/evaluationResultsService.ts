@@ -1,10 +1,22 @@
+import { isAxiosError } from "axios";
 import { api } from "@/shared/api/client";
 import type {
   EvaluationResultsDetail,
   EvaluationResultsFiltersState,
   EvaluationResultsOptions,
   EvaluationResultsRow,
+  EvaluationSummary,
+  EvaluationSummaryKey,
+  EvaluationSummarySections,
 } from "../types";
+
+function summaryUrl(key: EvaluationSummaryKey) {
+  return `/api/evaluation-results/${key.targetId}/${key.evaluationTypeId}/summary`;
+}
+
+function summaryParams(key: EvaluationSummaryKey) {
+  return { schoolYear: key.schoolYear, semester: key.semester };
+}
 
 /** Raw row DTO from `GET /api/evaluation-results` (camelCase on the wire). */
 type RowDto = {
@@ -29,6 +41,7 @@ type OptionsDto = {
 type DetailDto = {
   targetId: number;
   targetName: string;
+  isTeacher: boolean;
   evaluationTypeId: number;
   evaluationTypeName: string;
   schoolYear: string;
@@ -84,6 +97,7 @@ function mapDetail(dto: DetailDto): EvaluationResultsDetail {
   return {
     targetId: dto.targetId,
     targetName: dto.targetName,
+    isTeacher: dto.isTeacher,
     evaluationTypeId: dto.evaluationTypeId,
     evaluationTypeName: dto.evaluationTypeName,
     schoolYear: dto.schoolYear,
@@ -158,4 +172,56 @@ export const evaluationResultsService = {
     );
     return mapDetail(data);
   },
+
+  /** `GET .../summary` — stored summary with term counts; empty sections when none has been generated yet. */
+  async getSummary(key: EvaluationSummaryKey): Promise<EvaluationSummary | null> {
+    try {
+      const { data } = await api.get<EvaluationSummary>(summaryUrl(key), {
+        params: summaryParams(key),
+      });
+      return data;
+    } catch (error) {
+      if (isAxiosError(error) && error.response?.status === 404) return null;
+      throw error;
+    }
+  },
+
+  /** `POST .../summary` — generates or regenerates (replaces) the summary. */
+  async generateSummary(key: EvaluationSummaryKey): Promise<EvaluationSummary> {
+    const { data } = await api.post<EvaluationSummary>(summaryUrl(key), null, {
+      params: summaryParams(key),
+    });
+    return data;
+  },
+
+  /** `PUT .../summary` — saves QA edits to both sections. */
+  async saveSummary(
+    key: EvaluationSummaryKey,
+    body: EvaluationSummarySections,
+  ): Promise<EvaluationSummary> {
+    const { data } = await api.put<EvaluationSummary>(summaryUrl(key), body, {
+      params: summaryParams(key),
+    });
+    return data;
+  },
 };
+
+/**
+ * Human-readable reason from a summary API error. GlobalExceptionHandler puts the reason
+ * (e.g. the submission threshold / no-texts refusals) in ProblemDetails `title`; request
+ * validation failures come as ValidationProblemDetails with messages in `errors`.
+ */
+export function summaryErrorMessage(error: unknown): string {
+  if (isAxiosError(error)) {
+    if (error.response?.status === 429) {
+      return "Too many generation requests. Wait a few minutes and try again.";
+    }
+    const data = error.response?.data as
+      | { title?: string; errors?: Record<string, string[]> }
+      | undefined;
+    const firstError = data?.errors && Object.values(data.errors).flat()[0];
+    if (firstError) return firstError;
+    if (data?.title) return data.title;
+  }
+  return "Something went wrong. Try again.";
+}

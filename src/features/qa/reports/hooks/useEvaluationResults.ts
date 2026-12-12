@@ -1,9 +1,12 @@
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { evaluationResultsService } from "../services/evaluationResultsService";
 import type {
   EvaluationResultsFiltersState,
   EvaluationResultsOptions,
   EvaluationResultsRow,
+  EvaluationSummary,
+  EvaluationSummaryKey,
+  EvaluationSummarySections,
 } from "../types";
 
 export const evaluationResultsKeys = {
@@ -25,6 +28,8 @@ export const evaluationResultsKeys = {
       schoolYear,
       semester,
     ] as const,
+  summary: (key: EvaluationSummaryKey) =>
+    [...evaluationResultsKeys.all, "summary", key] as const,
 };
 
 /** Results rows for the server-side filters; every axis is server-side. */
@@ -61,6 +66,48 @@ export function useEvaluationResultsDetail(
     queryFn: () =>
       evaluationResultsService.getDetail(targetId, evaluationTypeId, schoolYear, semester),
     enabled: targetId > 0 && evaluationTypeId > 0,
+  });
+}
+
+/** Stored AI summary for the term; `null` when none has been generated yet. */
+export function useEvaluationSummary(key: EvaluationSummaryKey) {
+  return useQuery({
+    queryKey: evaluationResultsKeys.summary(key),
+    queryFn: () => evaluationResultsService.getSummary(key),
+  });
+}
+
+/** Generate or regenerate; the stored summary stays cached on failure. */
+export function useGenerateEvaluationSummary(key: EvaluationSummaryKey) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: () => evaluationResultsService.generateSummary(key),
+    onSuccess: (data) => queryClient.setQueryData(evaluationResultsKeys.summary(key), data),
+  });
+}
+
+/**
+ * Fetches the stored summary for export through the panel's query cache
+ * (saved edits included); `null` when none has been generated yet.
+ */
+export async function fetchEvaluationSummaryForExport(
+  queryClient: QueryClient,
+  key: EvaluationSummaryKey,
+): Promise<EvaluationSummary | null> {
+  const data = await queryClient.fetchQuery({
+    queryKey: evaluationResultsKeys.summary(key),
+    queryFn: () => evaluationResultsService.getSummary(key),
+  });
+  return data && data.strengths ? data : null;
+}
+
+/** Save QA edits to both sections. */
+export function useSaveEvaluationSummary(key: EvaluationSummaryKey) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (body: EvaluationSummarySections) =>
+      evaluationResultsService.saveSummary(key, body),
+    onSuccess: (data) => queryClient.setQueryData(evaluationResultsKeys.summary(key), data),
   });
 }
 

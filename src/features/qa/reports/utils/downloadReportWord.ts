@@ -1,13 +1,14 @@
 import { semesterLabel } from "@/shared/lib/semester";
 import { remarksForRating } from "../constants";
-import type { EvaluationReportDetailData } from "../types";
+import type { EvaluationResultsDetail, EvaluationSummary } from "../types";
+import { strengthLines } from "./strengthLines";
 
 const RATING_SCALE_ROWS: { scale: number; remarks: string; range: string }[] = [
-  { scale: 5, remarks: "Excellent", range: "5-4.21" },
-  { scale: 4, remarks: "Good", range: "4.20-3.41" },
-  { scale: 3, remarks: "Fair", range: "3.40-2.61" },
-  { scale: 2, remarks: "Poor", range: "2.60-1.81" },
-  { scale: 1, remarks: "Very Poor", range: "1.80-1.00" },
+  { scale: 5, remarks: "Excellent", range: "5.00-4.50" },
+  { scale: 4, remarks: "Good", range: "4.49-4.00" },
+  { scale: 3, remarks: "Fair", range: "3.99-3.00" },
+  { scale: 2, remarks: "Poor", range: "2.99-2.00" },
+  { scale: 1, remarks: "Very Poor", range: "1.99-1.00" },
 ];
 
 function formatRating(rating: number | null): string {
@@ -39,30 +40,34 @@ async function loadLogoDataUrl(): Promise<string> {
   }
 }
 
-/** Downloads the report as a Word (.doc) document mirroring the preview. */
+/**
+ * Downloads the report as a Word (.doc) document built from the live detail.
+ * Closes with the saved AI summary when one exists; never includes student text.
+ */
 export async function downloadReportWord(
-  detail: EvaluationReportDetailData,
-  targetName: string,
+  detail: EvaluationResultsDetail,
+  summary: EvaluationSummary | null,
 ) {
+  const targetName = detail.targetName;
   const logo = await loadLogoDataUrl();
   const today = new Date().toLocaleDateString("en-US", {
     month: "long",
     day: "numeric",
     year: "numeric",
   });
-  const overallRemarks = remarksForRating(detail.overallRating) ?? "—";
+  const overallRemarks = detail.ratingBand || remarksForRating(detail.overallRating) || "—";
   const cell = "border:1px solid black;padding:4px 8px;";
   const center = `${cell}text-align:center;`;
   const scaleRows = RATING_SCALE_ROWS.map(
     (row) =>
       `<tr><td style="${center}">${row.scale}</td><td style="${center}">${row.remarks}</td><td style="${center}">${row.range}</td></tr>`,
   ).join("");
-  const isTeacher = detail.evaluationType === "teacher";
+  const isTeacher = detail.isTeacher;
   const questionRow = (
-    question: EvaluationReportDetailData["categories"][number]["questions"][number],
+    question: EvaluationResultsDetail["categories"][number]["questions"][number],
     index: number,
   ) =>
-    `<tr><td style="${cell}">${index + 1}. ${escapeHtml(question.questionName)}</td><td style="${center}">${formatRating(question.averageRating)}</td><td style="${center}">${escapeHtml(remarksForRating(question.averageRating) ?? "—")}</td></tr>`;
+    `<tr><td style="${cell}">${index + 1}. ${escapeHtml(question.questionText)}</td><td style="${center}">${formatRating(question.averageRating)}</td><td style="${center}">${escapeHtml(remarksForRating(question.averageRating) ?? "—")}</td></tr>`;
   const categoryRows = detail.categories
     .map((category) => {
       const header = `<tr style="background-color:#92d050;"><th style="${cell}text-align:left;">${escapeHtml(category.categoryName)}</th><th style="${center}">Rating Scale</th><th style="${center}">Verbal Description</th></tr>`;
@@ -70,40 +75,18 @@ export async function downloadReportWord(
       return header + rows;
     })
     .join("");
-  const facilityRows = detail.categories
-    .flatMap((category) => category.questions)
-    .map((question, index) => questionRow(question, index))
-    .join("");
   const resultsHeader = isTeacher
     ? ""
     : `<tr style="background-color:#92d050;"><th style="${cell}text-align:left;">${escapeHtml(targetName)}</th><th style="${center}">Rating Scale</th><th style="${center}">Verbal Description</th></tr>`;
-  const rankedQuestions = detail.categories
-    .flatMap((category) => category.questions)
-    .filter((question) => question.averageRating !== null);
-  const sectionHtml = (
-    title: string,
-    items: typeof rankedQuestions,
-  ) =>
-    `<p style="margin-top:16px;margin-bottom:4px;"><b>${title}</b></p><p style="margin-top:0;">${items.length > 0 ? items.map((q) => `• ${escapeHtml(q.questionName)} (${formatRating(q.averageRating)})`).join("<br />") : "No rated questions recorded."}</p>`;
-  const closingSections = isTeacher
-    ? sectionHtml(
-        "Strengths:",
-        [...rankedQuestions]
-          .sort((a, b) => (b.averageRating ?? 0) - (a.averageRating ?? 0))
-          .slice(0, 3),
-      ) +
-      sectionHtml(
-        "Recommendations:",
-        [...rankedQuestions]
-          .sort((a, b) => (a.averageRating ?? 0) - (b.averageRating ?? 0))
-          .slice(0, 3),
-      )
-    : `<table width="100%" style="border-collapse:collapse;margin-top:16px;"><tr style="background-color:#92d050;"><td style="${cell}font-weight:bold;">Unedited Comment(s):</td></tr><tr><td style="${cell}">No comments recorded.</td></tr></table>`;
+  const closingSections = summary
+    ? `<p style="margin-top:16px;margin-bottom:4px;"><b>Strengths:</b></p><p style="margin-top:0;">${strengthLines(summary.strengths).map((line) => `• ${escapeHtml(line)}`).join("<br />") || "—"}</p>` +
+      `<p style="margin-top:16px;margin-bottom:4px;"><b>Recommendation:</b></p><p style="margin-top:0;">${escapeHtml(summary.recommendation).replaceAll("\n", "<br />") || "—"}</p>`
+    : "";
   const logoImg = logo
     ? `<img src="${logo}" width="140" height="140" alt="" />`
     : "";
   const teacherStrip =
-    detail.evaluationType === "teacher"
+    isTeacher
       ? `<table width="100%" style="border-collapse:collapse;margin-top:16px;"><tr><td style="padding:4px 8px;">Teacher Name: <b>${escapeHtml(targetName)}</b></td><td style="padding:4px 8px;text-align:center;">Overall Rating: <b>${formatRating(detail.overallRating)}</b></td><td style="padding:4px 8px;text-align:right;">Remarks: <b>${escapeHtml(overallRemarks)}</b></td></tr></table>`
       : "";
   const html = [
@@ -118,7 +101,7 @@ export async function downloadReportWord(
     `<td style="${cell}width:180px;text-align:center;">DMC-GCO-0010</td>`,
     "</tr>",
     "<tr>",
-    `<td style="${cell}">Document Title:<br /><div align="center"><b>Students Satisfaction Survey Result</b><br /><b>${escapeHtml(semesterLabel(detail.term))} S.Y ${escapeHtml(detail.schoolYear)}</b></div></td>`,
+    `<td style="${cell}">Document Title:<br /><div align="center"><b>Students Satisfaction Survey Result</b><br /><b>${escapeHtml(semesterLabel(detail.semester))} S.Y ${escapeHtml(detail.schoolYear)}</b></div></td>`,
     `<td style="${cell}">Date:<br />${escapeHtml(today)}</td>`,
     "</tr></table>",
     teacherStrip,
@@ -128,7 +111,7 @@ export async function downloadReportWord(
     "</table>",
     `<table width="100%" style="border-collapse:collapse;margin-top:24px;">`,
     resultsHeader,
-    isTeacher ? categoryRows : facilityRows,
+    categoryRows,
     `<tr><td style="${cell}text-align:right;font-weight:bold;">OVERALL RATING</td><td style="${center}font-weight:bold;">${formatRating(detail.overallRating)}</td><td style="${center}font-weight:bold;text-transform:uppercase;">${escapeHtml(overallRemarks)}</td></tr>`,
     "</table>",
     closingSections,
@@ -144,7 +127,7 @@ export async function downloadReportWord(
     .replace(/^-+|-+$/g, "");
   const link = document.createElement("a");
   link.href = url;
-  link.download = `evaluation-report-${slug || "report"}-${detail.schoolYear}-term${detail.term}.doc`;
+  link.download = `evaluation-report-${slug || "report"}-${detail.schoolYear}-term${detail.semester ?? ""}.doc`;
   link.click();
   URL.revokeObjectURL(url);
 }

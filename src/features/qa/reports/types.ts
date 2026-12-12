@@ -2,10 +2,16 @@
 export type EvaluationKind = "teacher" | "facility";
 
 /**
- * Tracking status vocabulary (see GLOSSARY.md): pending (not submitted yet)
+ * Tracking status vocabulary (see the shared Sems/GLOSSARY.md): pending (not submitted yet)
  * or done (submitted). Derived by the API — the client never computes it.
  */
 export type EvaluationStatus = "pending" | "done";
+
+/** One rating a student gave, inside a tracking row's per-target payload. */
+export interface EvaluationAnswerStatus {
+  formQuestionId: number;
+  rateValue: number;
+}
 
 /** One assigned teacher inside a teacher row's payload, with per-teacher status. */
 export interface EvaluationTeacherStatus {
@@ -14,10 +20,12 @@ export interface EvaluationTeacherStatus {
   status: EvaluationStatus;
   /** Formatted submission time for this teacher, when the API provides one. */
   submittedAt?: string | null | undefined;
-  /** Student-written Strengths free text, when the API provides it. */
-  strength?: string | null | undefined;
-  /** Student-written Recommendations free text, when the API provides it. */
-  recommendation?: string | null | undefined;
+  /** Student-written Strength note free text, when the API provides it. */
+  strengthNote?: string | null | undefined;
+  /** Student-written Recommendation note free text, when the API provides it. */
+  recommendationNote?: string | null | undefined;
+  /** The student's ratings on this teacher's submission, when done. */
+  answers?: EvaluationAnswerStatus[] | undefined;
 }
 
 /** One facility inside a facility row's payload, with its evaluation status. */
@@ -29,73 +37,9 @@ export interface EvaluationFacilityStatus {
   submittedAt?: string | null | undefined;
   /** Student-written Comment free text, when the API provides it. */
   comment?: string | null | undefined;
+  /** The student's ratings on this facility's submission, when done. */
+  answers?: EvaluationAnswerStatus[] | undefined;
 }
-
-/** Period + kind filters shared by the Evaluation Reports endpoints. */
-export interface EvaluationReportQuery {
-  schoolYear: string;
-  term: number;
-}
-
-/** One teacher row in the Evaluation Reports (teacher) table. */
-export interface TeacherRatingRow {
-  teacherId: string;
-  teacherName: string;
-  rating: number | null;
-  responseCount: number;
-}
-
-/** One facility row in the Evaluation Reports (facility) table. */
-export interface FacilityRatingRow {
-  facilityId: string;
-  facilityName: string;
-  rating: number | null;
-  responseCount: number;
-}
-
-/** One question row inside a report detail's category. */
-export interface EvaluationReportQuestion {
-  questionId: string;
-  questionName: string;
-  averageRating: number | null;
-  responseCount: number;
-}
-
-/** One category of a report detail, with its questions. */
-export interface EvaluationReportCategory {
-  categoryId: string;
-  categoryName: string;
-  /** Weight as a percentage (e.g. 40 for 40%). */
-  weight: number;
-  averageRating: number | null;
-  responseCount: number;
-  questions: EvaluationReportQuestion[];
-}
-
-/** One student's written feedback entry in a report. */
-export interface ReportFeedbackEntry {
-  text: string;
-  submittedAt: string;
-}
-
-/** Drill-down payload behind a report row's View action. */
-export interface EvaluationReportDetailData {
-  evaluationType: EvaluationKind;
-  formTitle: string;
-  description: string;
-  overallRating: number | null;
-  responseCount: number;
-  schoolYear: string;
-  term: number;
-  categories: EvaluationReportCategory[];
-  /** Student-written Strengths entries (teacher reports). */
-  strengths: ReportFeedbackEntry[];
-  /** Student-written Recommendations entries (teacher reports). */
-  recommendations: ReportFeedbackEntry[];
-  /** Student-written Comment entries (facility reports). */
-  comments: ReportFeedbackEntry[];
-}
-
 export interface EvaluationResultRow {
   id: string;
   studentId: string;
@@ -163,6 +107,8 @@ export interface EvaluationResultsOptions {
 export interface EvaluationResultsDetail {
   targetId: number;
   targetName: string;
+  /** True for a Teacher target (Subject Teacher type); false for a Form target. */
+  isTeacher: boolean;
   evaluationTypeId: number;
   evaluationTypeName: string;
   /** School year the result is scoped to; empty when unscoped. */
@@ -190,4 +136,35 @@ export interface EvaluationResultsDetail {
       averageRating: number;
     }[];
   }[];
+}
+
+/** Stored AI-generated Strengths/Recommendation summary for one target + type + term. */
+export interface EvaluationSummary {
+  targetId: number;
+  evaluationTypeId: number;
+  schoolYear: string;
+  semester: number;
+  /** Newline-separated bullets, each line `- text`. */
+  strengths: string;
+  recommendation: string;
+  model: string;
+  generatedByUserId: number;
+  generatedAtUtc: string;
+  editedByUserId: number | null;
+  editedAtUtc: string | null;
+  /** Submissions in the term's pool; below five, generation is refused. */
+  submissionCount: number;
+  /** Student texts in the term's pool; zero refuses generation even at ≥5 submissions. */
+  textCount: number;
+}
+
+/** The two QA-editable sections of a summary. */
+export type EvaluationSummarySections = Pick<EvaluationSummary, "strengths" | "recommendation">;
+
+/** Target + type + term a summary is keyed by. */
+export interface EvaluationSummaryKey {
+  targetId: number;
+  evaluationTypeId: number;
+  schoolYear: string;
+  semester: number;
 }

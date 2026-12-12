@@ -1,10 +1,18 @@
+import { useState } from "react";
 import { Link } from "@tanstack/react-router";
+import { useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-import { useEvaluationResultsDetail } from "../hooks/useEvaluationResults";
-import type { EvaluationResultsDetail } from "../types";
+import {
+  fetchEvaluationSummaryForExport,
+  useEvaluationResultsDetail,
+} from "../hooks/useEvaluationResults";
+import { summaryErrorMessage } from "../services/evaluationResultsService";
+import { downloadReportWord } from "../utils/downloadReportWord";
+import { EvaluationSummaryPanel } from "./EvaluationSummaryPanel";
 import { semesterLabel } from "@/shared/lib/semester";
 import { bandClasses } from "@/shared/lib/ratingBand";
 
@@ -27,6 +35,30 @@ export function EvaluationResultsDetail({
     schoolYear,
     semester,
   );
+  const queryClient = useQueryClient();
+  const [exporting, setExporting] = useState(false);
+
+  async function handleExport() {
+    if (!data) return;
+    setExporting(true);
+    try {
+      // Reuses the summary panel's cache (saved edits); null when none exists.
+      const summary =
+        data.schoolYear && data.semester != null
+          ? await fetchEvaluationSummaryForExport(queryClient, {
+              targetId,
+              evaluationTypeId,
+              schoolYear: data.schoolYear,
+              semester: data.semester,
+            })
+          : null;
+      await downloadReportWord(data, summary);
+    } catch (err) {
+      toast.error(`Export failed: ${summaryErrorMessage(err)}`);
+    } finally {
+      setExporting(false);
+    }
+  }
 
   if (isPending) {
     return (
@@ -65,7 +97,9 @@ export function EvaluationResultsDetail({
         </div>
         <div className="flex items-center gap-2">
           <Button variant="outline" size="sm" render={<Link to="/qa/reports/results">Back to results</Link>} />
-          <Button>Export Report</Button>
+          <Button onClick={() => void handleExport()} disabled={exporting}>
+            {exporting ? "Exporting…" : "Export Report"}
+          </Button>
         </div>
       </div>
 
@@ -161,6 +195,21 @@ export function EvaluationResultsDetail({
           ))}
         </CardContent>
       </Card>
+
+      {data.schoolYear && data.semester != null ? (
+        <EvaluationSummaryPanel
+          summaryKey={{
+            targetId,
+            evaluationTypeId,
+            schoolYear: data.schoolYear,
+            semester: data.semester,
+          }}
+        />
+      ) : (
+        <p className="text-sm text-muted-foreground">
+          Select a school year and semester to generate a summary.
+        </p>
+      )}
     </div>
   );
 }

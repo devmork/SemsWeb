@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { EvaluationReports } from "@/features/qa/reports";
+import { EvaluationResults } from "@/features/qa/reports";
 
 export const Route = createFileRoute("/_authenticated/qa/reports/results")({
-  component: EvaluationReports,
+  component: EvaluationResults,
 });

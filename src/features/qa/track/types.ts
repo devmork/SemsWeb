@@ -41,15 +41,14 @@ export interface StudentEvaluationTarget {
   status: "done" | "pending";
   submittedAt: string | null;
   /**
-   * This student's rating (1–5) per questionId; null = not answered.
-   * The tracking API exposes no answers endpoint yet, so adapters leave
-   * this empty until one exists.
+   * This student's rating (1–5) per questionId from the tracking payload;
+   * questions absent from the map were not answered.
    */
   answers: Record<number, number | null>;
-  /** Student-written Strengths (teacher targets; null when absent). */
-  strength: string | null;
-  /** Student-written Recommendations (teacher targets; null when absent). */
-  recommendation: string | null;
+  /** Student-written Strength note (teacher targets; null when absent). */
+  strengthNote: string | null;
+  /** Student-written Recommendation note (teacher targets; null when absent). */
+  recommendationNote: string | null;
   /** Student-written Comment (facility targets; null when absent). */
   comment: string | null;
 }

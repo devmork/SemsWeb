@@ -19,6 +19,8 @@ export interface StudentEvaluation {
   sessionId: number | null;
   isCompleted: boolean;
   submittedAtUtc: string | null;
+  /** Session deadline shown on the card footer; null when unset. */
+  closesAtUtc: string | null;
   status: EvaluationStatus;
 
   // Teacher-specific fields
@@ -55,6 +57,8 @@ export interface EvaluationCategory {
 export interface GetStudentEvaluationFormDto {
   sessionId: number;
   closesAtUtc: string | null;
+  /** QA-authored guidance stored on the form ("shown to respondents"). */
+  formDescription?: string | null;
   categories: EvaluationCategoryDto[];
 }
 
@@ -76,6 +80,7 @@ export interface EvaluationQuestionDto {
 export interface GetStudentEvaluationFormResponse {
   sessionId: number;
   closesAtUtc: string | null;
+  formDescription: string | null;
   categories: EvaluationCategory[];
 }
 
@@ -93,6 +98,8 @@ export interface EvaluationDetail {
   formId: number | null;
   evaluationSessionId: number | null;
   teacherId: number | null;
+  /** Stored form description shown as the rating guidance; null when unset. */
+  formDescription: string | null;
   categories: EvaluationCategory[];
 }
 
@@ -106,10 +113,10 @@ export interface EvaluationAnswer {
 export interface SubmitEvaluationInput {
   answers: EvaluationAnswer[];
   teacherId: number | null;
-  /** Optional free text for teacher evaluations; null when blank. */
-  strength?: string | null;
-  /** Optional free text for teacher evaluations; null when blank. */
-  recommendation?: string | null;
-  /** Optional free text for facility evaluations; null when blank. */
+  /** Required Strength/Recommendation note for teacher evaluations (max 2000). */
+  strengthNote?: string | null;
+  /** Required Strength/Recommendation note for teacher evaluations (max 2000). */
+  recommendationNote?: string | null;
+  /** Optional Comment for facility evaluations (max 2000); null when blank. */
   comment?: string | null;
 }

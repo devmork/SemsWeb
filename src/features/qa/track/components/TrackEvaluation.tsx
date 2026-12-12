@@ -39,9 +39,12 @@ function groupFacilityRows(rows: EvaluationResultRow[]): EvaluationResultRow[] {
     }
     const byFacility = facilityMaps.get(key)!;
     const entry: EvaluationFacilityStatus = {
+      facilityId: row.facilities?.[0]?.facilityId,
       facilityName: row.facilityName || row.formTitle || "Facility",
       status: row.status,
       submittedAt: row.submittedAt,
+      comment: row.facilities?.[0]?.comment ?? null,
+      answers: row.facilities?.[0]?.answers ?? [],
     };
     const existing = byFacility.get(entry.facilityName);
     if (

@@ -12,10 +12,12 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { Rating } from "./Rating";
 import { useSubmitEvaluation, useEvaluationDetail } from "../hooks/useEvaluations";
-import { useAuthStore } from "@/features/auth";
 import { semesterLabel } from "@/shared/lib/semester";
 import { Progress } from "@/components/ui/progress";
 import type { SubmitEvaluationInput } from "../types";
+
+/** Matches the 2000-char Submission text columns enforced server-side. */
+const NOTE_MAX_LENGTH = 2000;
 
 const TEXTAREA_CLASS =
   "w-full min-w-0 resize-y rounded-md border border-input bg-transparent px-2.5 py-2 text-sm shadow-xs outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-50";
@@ -28,7 +30,6 @@ export function EvaluationTakingView() {
     from: "/_authenticated/student/evaluate/$evaluateId",
   });
   const navigate = useNavigate();
-  const userEmail = useAuthStore((s) => s.user?.email) || "student@dmc.edu.ph";
 
   const { data: evaluation, isPending } = useEvaluationDetail(
     Number(evaluateId),
@@ -120,6 +121,13 @@ export function EvaluationTakingView() {
   );
   const activeCategory = categories[safeCategoryIndex]!;
   const isLastCategory = safeCategoryIndex === categories.length - 1;
+  // The facility subtitle arrives as "2026-2027 · Term 1" from the API;
+  // render the semester name ("1st Semester") from the typed fields instead.
+  // Teacher subtitles carry subject/grade/section and pass through unchanged.
+  const subtitleDisplay =
+    evaluation.type === "facility" && evaluation.schoolYear
+      ? `${evaluation.schoolYear} · ${semesterLabel(evaluation.term)}`
+      : evaluation.targetSubtitle;
 
   const handleRatingChange = (questionId: number, rating: number) => {
     setAnswers((prev) => ({ ...prev, [questionId]: rating }));
@@ -138,7 +146,7 @@ export function EvaluationTakingView() {
       setCurrentCategoryIndex((prev) => prev + 1);
       scrollToTop();
     } else {
-      // Last category's Next opens the optional feedback step.
+      // Last category's Next opens the notes/comment step.
       setIsFeedbackStep(true);
       scrollToTop();
     }
@@ -195,6 +203,14 @@ export function EvaluationTakingView() {
       return;
     }
 
+    if (
+      evaluation.type === "teacher" &&
+      (!strength.trim() || !recommendation.trim())
+    ) {
+      setSubmitError("Please write both a Strength note and a Recommendation note.");
+      return;
+    }
+
     const optionalText = (value: string) => {
       const trimmed = value.trim();
       return trimmed ? trimmed : null;
@@ -205,8 +221,8 @@ export function EvaluationTakingView() {
       teacherId: evaluation.type === "teacher" ? evaluation.teacherId : null,
       ...(evaluation.type === "teacher"
         ? {
-            strength: optionalText(strength),
-            recommendation: optionalText(recommendation),
+            strengthNote: optionalText(strength),
+            recommendationNote: optionalText(recommendation),
           }
         : { comment: optionalText(comment) }),
     };
@@ -274,55 +290,35 @@ export function EvaluationTakingView() {
               </div>
             </div>
 
-            <div className="flex flex-wrap items-center gap-3 text-sm">
-              <span className="font-semibold text-foreground">
-                {evaluation.targetName}
-              </span>
-              {evaluation.targetSubtitle ? (
-                <>
-                  <span className="text-muted-foreground">·</span>
-                  <span className="text-brand-accent font-medium">
-                    {evaluation.targetSubtitle}
+            {evaluation.targetName !== evaluation.title || subtitleDisplay ? (
+              <div className="flex flex-wrap items-center gap-3 text-sm">
+                {/* targetName repeats the title for facility evaluations —
+                    only show it when it adds information (e.g. teacher name). */}
+                {evaluation.targetName &&
+                evaluation.targetName !== evaluation.title ? (
+                  <span className="font-semibold text-foreground">
+                    {evaluation.targetName}
                   </span>
-                </>
-              ) : null}
-            </div>
-          </div>
-
-          <div className="bg-surface-card px-4 py-4 md:px-6 border-t border-hairline flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-sm">
-            <div className="flex min-w-0 flex-wrap items-center gap-2">
-              <span className="min-w-0 break-all font-medium text-foreground">
-                {userEmail}
-              </span>
-              <span className="text-success flex shrink-0 items-center text-xs font-medium">
-                <CheckCircle2 className="size-3.5 mr-1" aria-hidden="true" /> Verified
-              </span>
-            </div>
-            <p className="text-xs text-muted-foreground">
-              Your email is recorded for tracking.
-            </p>
+                ) : null}
+                {subtitleDisplay ? (
+                  <>
+                    {evaluation.targetName &&
+                    evaluation.targetName !== evaluation.title ? (
+                      <span className="text-muted-foreground">·</span>
+                    ) : null}
+                    <span className="text-brand-accent font-medium">
+                      {subtitleDisplay}
+                    </span>
+                  </>
+                ) : null}
+              </div>
+            ) : null}
           </div>
         </div>
 
         {/* Category & Questions Section — or the final feedback step */}
         {isFeedbackStep ? (
           <>
-            <div className="border-b border-hairline pb-4">
-              <span className="text-xs font-semibold tracking-wider text-muted-foreground uppercase">
-                Final step · after {categories.length} categories
-              </span>
-              <h2 className="text-xl font-bold text-foreground mt-1">
-                Additional feedback{" "}
-                <span className="text-sm font-medium text-muted-foreground">
-                  (optional)
-                </span>
-              </h2>
-              <p className="text-sm text-muted-foreground mt-1">
-                Share anything about {evaluation.targetName} that the ratings
-                did not capture.
-              </p>
-            </div>
-
             <div className="space-y-4 rounded-xl border border-hairline bg-card p-4 md:p-6 shadow-sm">
               {evaluation.type === "teacher" ? (
                 <>
@@ -330,15 +326,16 @@ export function EvaluationTakingView() {
                     <label
                       htmlFor="taking-strengths"
                       className="text-base leading-relaxed font-bold text-foreground">
-                      Strengths
+                      Strength note
                     </label>
                     <p className="text-xs text-muted-foreground">
-                      What does this teacher do well? (optional)
+                      What does this teacher do well? (required)
                     </p>
                     <textarea
                       id="taking-strengths"
                       rows={4}
-                      maxLength={1000}
+                      maxLength={NOTE_MAX_LENGTH}
+                      required
                       disabled={isSubmitting}
                       placeholder="e.g. Explains difficult topics with clear, relatable examples…"
                       value={strength}
@@ -346,23 +343,24 @@ export function EvaluationTakingView() {
                       className={TEXTAREA_CLASS}
                     />
                     <p className="text-xs text-muted-foreground text-right tabular-nums">
-                      {strength.length}/1000
+                      {strength.length}/{NOTE_MAX_LENGTH}
                     </p>
                   </div>
                   <div className="flex min-w-0 flex-col gap-1.5">
                     <label
                       htmlFor="taking-recommendations"
                       className="text-base leading-relaxed font-bold text-foreground">
-                      Recommendations
+                      Recommendation note
                     </label>
                     <p className="text-xs text-muted-foreground">
                       What should this teacher improve or do differently?
-                      (optional)
+                      (required)
                     </p>
                     <textarea
                       id="taking-recommendations"
                       rows={4}
-                      maxLength={1000}
+                      maxLength={NOTE_MAX_LENGTH}
+                      required
                       disabled={isSubmitting}
                       placeholder="e.g. Gives feedback on graded work sooner so we can adjust…"
                       value={recommendation}
@@ -370,7 +368,7 @@ export function EvaluationTakingView() {
                       className={TEXTAREA_CLASS}
                     />
                     <p className="text-xs text-muted-foreground text-right tabular-nums">
-                      {recommendation.length}/1000
+                      {recommendation.length}/{NOTE_MAX_LENGTH}
                     </p>
                   </div>
                 </>
@@ -379,16 +377,15 @@ export function EvaluationTakingView() {
                   <label
                     htmlFor="taking-comment"
                     className="text-base leading-relaxed font-bold text-foreground">
-                    Comment
+                    Comment{" "}
+                    <span className="text-sm font-medium text-muted-foreground">
+                      (optional)
+                    </span>
                   </label>
-                  <p className="text-xs text-muted-foreground">
-                    Anything about this facility the ratings did not capture?
-                    (optional)
-                  </p>
                   <textarea
                     id="taking-comment"
                     rows={4}
-                    maxLength={1000}
+                    maxLength={NOTE_MAX_LENGTH}
                     disabled={isSubmitting}
                     placeholder="e.g. The lab is clean, but several units freeze during exams…"
                     value={comment}
@@ -396,7 +393,7 @@ export function EvaluationTakingView() {
                     className={TEXTAREA_CLASS}
                   />
                   <p className="text-xs text-muted-foreground text-right tabular-nums">
-                    {comment.length}/1000
+                    {comment.length}/{NOTE_MAX_LENGTH}
                   </p>
                 </div>
               )}
@@ -404,47 +401,26 @@ export function EvaluationTakingView() {
           </>
         ) : (
         <div className="space-y-6">
-          {/* Category Header */}
-          <div className="border-b border-hairline pb-4 flex flex-col sm:flex-row sm:items-end justify-between gap-2">
-            <div>
-              <span className="text-xs font-semibold tracking-wider text-muted-foreground uppercase">
-                Category {safeCategoryIndex + 1} of{" "}
-                {categories.length}
-              </span>
-              <h2 className="text-xl font-bold text-foreground mt-1 scroll-mt-20">
-                {activeCategory.title}
-              </h2>
-            </div>
+          {/* Category Header — centered bar, same as QA forms (FormBuilder) */}
+          <h2 className="w-full scroll-mt-20 rounded-lg border border-primary/20 bg-primary/5 px-4 py-2 text-center">
+            <span className="text-sm font-semibold text-foreground">
+              {activeCategory.title}
+            </span>
             {activeCategory.weightPercentage != null ? (
-              <span className="text-sm font-medium text-muted-foreground bg-muted px-3 py-1 rounded-full self-start sm:self-auto">
-                Weight: {activeCategory.weightPercentage}%
+              <span className="text-sm text-muted-foreground">
+                {" "}
+                ({activeCategory.weightPercentage}%)
               </span>
             ) : null}
-          </div>
+          </h2>
 
-          {/* Instructions */}
-          <div className="bg-surface-card rounded-lg p-4 text-sm text-foreground/80 border border-hairline">
-            <p className="mb-2">
-              Please rate the following based on a five-scale rating:
-            </p>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2 font-medium">
-              <div>
-                <strong>5</strong> Outstanding
-              </div>
-              <div>
-                <strong>4</strong> Well-demonstrated
-              </div>
-              <div>
-                <strong>3</strong> Satisfactory
-              </div>
-              <div>
-                <strong>2</strong> Needs Development
-              </div>
-              <div>
-                <strong>1</strong> Not Demonstrated
-              </div>
+          {/* Instructions — the form's stored description, QA-authored in
+              the form builder. Hidden when the form has none. */}
+          {evaluation.formDescription ? (
+            <div className="bg-surface-card rounded-lg p-4 text-sm text-foreground/80 border border-hairline">
+              <p className="whitespace-pre-line">{evaluation.formDescription}</p>
             </div>
-          </div>
+          ) : null}
 
           {/* Question List */}
           <div className="grid gap-4">

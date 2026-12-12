@@ -31,10 +31,14 @@ type TrackingRowDto = {
   formTitle: string;
   status: EvaluationStatus;
   submittedAtUtc: string | null;
+  /** The student's ratings on a facility row's Submission; facility rows only. */
+  answers?: { formQuestionId: number; rateValue: number }[] | null | undefined;
   /** Assigned teachers with per-teacher status; teacher rows only, null otherwise. */
   teachers: TrackingTeacherDto[] | null;
   /** The evaluated facility; facility rows only, when the API provides it. */
   facilityName?: string | null | undefined;
+  /** Student-written Comment on a facility row's Submission; facility rows only. */
+  comment?: string | null | undefined;
   /** Evaluated facilities with per-facility status; facility rows only. */
   facilities?: TrackingFacilityDto[] | null | undefined;
 };
@@ -48,6 +52,8 @@ type TrackingFacilityDto = {
   submittedAt?: string | null | undefined;
   /** Student-written Comment for this facility submission, when provided. */
   comment?: string | null | undefined;
+  /** The student's ratings on this facility submission, when done. */
+  answers?: { formQuestionId: number; rateValue: number }[] | null | undefined;
 };
 
 type TrackingTeacherDto = {
@@ -57,10 +63,12 @@ type TrackingTeacherDto = {
   /** Real submission time for this teacher, when the API returns one. */
   submittedAtUtc?: string | null | undefined;
   submittedAt?: string | null | undefined;
-  /** Student-written Strengths for this teacher submission, when provided. */
-  strength?: string | null | undefined;
-  /** Student-written Recommendations for this teacher submission, when provided. */
-  recommendation?: string | null | undefined;
+  /** Student-written Strength note for this teacher submission, when provided. */
+  strengthNote?: string | null | undefined;
+  /** Student-written Recommendation note for this teacher submission, when provided. */
+  recommendationNote?: string | null | undefined;
+  /** The student's ratings on this teacher submission, when done. */
+  answers?: { formQuestionId: number; rateValue: number }[] | null | undefined;
 };
 
 /** Raw options DTO from `GET /api/evaluation-tracking/options`. */
@@ -154,8 +162,9 @@ function toEvaluationResultRow(dto: TrackingRowDto): EvaluationResultRow {
                   teacher.submittedAt ??
                   (teacher.status === "done" ? dto.submittedAtUtc : null),
               ),
-              strength: teacher.strength ?? null,
-              recommendation: teacher.recommendation ?? null,
+              strengthNote: teacher.strengthNote ?? null,
+              recommendationNote: teacher.recommendationNote ?? null,
+              answers: teacher.answers ?? [],
             }),
           ),
         }
@@ -172,10 +181,25 @@ function toEvaluationResultRow(dto: TrackingRowDto): EvaluationResultRow {
                 facility.submittedAtUtc ?? facility.submittedAt ?? null,
               ),
               comment: facility.comment ?? null,
+              answers: facility.answers ?? [],
             }),
           ),
         }
-      : {}),
+      : dto.evaluationType === "facility"
+        ? {
+            // The API returns a facility row's Submission inline; expose it as
+            // the single evaluated facility target.
+            facilities: [
+              {
+                facilityName: dto.facilityName ?? dto.formTitle,
+                status: dto.status,
+                submittedAt: formatSubmittedAt(dto.submittedAtUtc),
+                comment: dto.comment ?? null,
+                answers: dto.answers ?? [],
+              },
+            ],
+          }
+        : {}),
   };
 }
 

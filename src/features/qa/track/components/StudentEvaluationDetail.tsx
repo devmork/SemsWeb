@@ -36,8 +36,8 @@ function FeedbackText({ label, text }: { label: string; text: string }) {
  * the sidebar on the left; on the right, Categories runs horizontally
  * above the Questions card, which lists the selected category's
  * questions with this student's rating on each. Categories/questions
- * load live from the session's form; per-student ratings render as
- * unanswered until an answers endpoint exists.
+ * load live from the session's form; per-student ratings come from the
+ * tracking payload.
  */
 export function StudentEvaluationDetail({
   row,
@@ -231,18 +231,18 @@ export function StudentEvaluationDetail({
                         No written feedback for {target.name} yet.
                       </p>
                     )
-                  ) : target.strength || target.recommendation ? (
+                  ) : target.strengthNote || target.recommendationNote ? (
                     <div className="space-y-4">
-                      {target.strength ? (
+                      {target.strengthNote ? (
                         <FeedbackText
-                          label="Strengths"
-                          text={target.strength}
+                          label="Strength note"
+                          text={target.strengthNote}
                         />
                       ) : null}
-                      {target.recommendation ? (
+                      {target.recommendationNote ? (
                         <FeedbackText
-                          label="Recommendations"
-                          text={target.recommendation}
+                          label="Recommendation note"
+                          text={target.recommendationNote}
                         />
                       ) : null}
                     </div>
@@ -258,7 +258,7 @@ export function StudentEvaluationDetail({
                             (value) => value !== null,
                           )
                         ? `Ratings this student gave ${target.name}.`
-                        : "This student's ratings aren't exposed by the API yet — questions are loaded live from the form."}
+                        : "No ratings recorded for this submission yet."}
                   </p>
                 </>
               )}

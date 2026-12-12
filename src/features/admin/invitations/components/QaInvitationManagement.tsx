@@ -80,34 +80,25 @@ export function QaInvitationManagement() {
 
   return (
     <div className="flex flex-col gap-6">
-      <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-        <div className="space-y-1">
-          <h1 className="text-2xl font-semibold tracking-tight text-foreground">Invitations</h1>
-          <p className="text-sm text-muted-foreground">
-            Invite QA members by email. Sending an invitation replaces the invitee’s role with QA
-            once they accept.
-          </p>
+      <header className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="relative w-full sm:w-80">
+          <Search
+            className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground max-[320px]:hidden"
+            aria-hidden
+          />
+          <Input
+            type="search"
+            value={query}
+            onChange={(e) => {
+              setQuery(e.target.value);
+              setPage(1);
+            }}
+            placeholder="Search by email..."
+            aria-label="Search invitations"
+            className="pl-9 max-[320px]:pl-3"
+          />
         </div>
-        <div className="flex w-full items-center gap-2 sm:w-auto">
-          <div className="relative w-full sm:max-w-xs">
-            <Search
-              className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground max-[320px]:hidden"
-              aria-hidden
-            />
-            <Input
-              type="search"
-              value={query}
-              onChange={(e) => {
-                setQuery(e.target.value);
-                setPage(1);
-              }}
-              placeholder="Search by email..."
-              aria-label="Search invitations"
-              className="pl-9 max-[320px]:pl-3"
-            />
-          </div>
-          <InviteQaDialog />
-        </div>
+        <InviteQaDialog />
       </header>
 
       {isPending ? (
