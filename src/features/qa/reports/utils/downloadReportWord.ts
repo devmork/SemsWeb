@@ -41,13 +41,14 @@ async function loadLogoDataUrl(): Promise<string> {
 }
 
 /**
- * Downloads the report as a Word (.doc) document built from the live detail.
- * Closes with the saved AI summary when one exists; never includes student text.
+ * Builds the report's Word HTML template from the live detail. Closes with
+ * the saved AI summary when one exists; never includes student text. Shared
+ * by the download and the preview dialog so both render identically.
  */
-export async function downloadReportWord(
+export async function buildReportHtml(
   detail: EvaluationResultsDetail,
   summary: EvaluationSummary | null,
-) {
+): Promise<string> {
   const targetName = detail.targetName;
   const logo = await loadLogoDataUrl();
   const today = new Date().toLocaleDateString("en-US", {
@@ -117,11 +118,20 @@ export async function downloadReportWord(
     closingSections,
     "</body></html>",
   ].join("\n");
+  return html;
+}
+
+/** Downloads the report as a Word (.doc) document built from the live detail. */
+export async function downloadReportWord(
+  detail: EvaluationResultsDetail,
+  summary: EvaluationSummary | null,
+) {
+  const html = await buildReportHtml(detail, summary);
   const blob = new Blob(["\ufeff", html], {
     type: "application/msword;charset=utf-8",
   });
   const url = URL.createObjectURL(blob);
-  const slug = targetName
+  const slug = detail.targetName
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-+|-+$/g, "");
