@@ -98,6 +98,8 @@ export interface EvaluationDetail {
   formId: number | null;
   evaluationSessionId: number | null;
   teacherId: number | null;
+  /** Subject offering for specialist evaluations; null for homeroom/facility. */
+  subjectOfferingId: number | null;
   /** Stored form description shown as the rating guidance; null when unset. */
   formDescription: string | null;
   categories: EvaluationCategory[];
@@ -113,6 +115,8 @@ export interface EvaluationAnswer {
 export interface SubmitEvaluationInput {
   answers: EvaluationAnswer[];
   teacherId: number | null;
+  /** Required for specialist teacher evaluations; null for homeroom/facility. */
+  subjectOfferingId?: number | null;
   /** Required Strength/Recommendation note for teacher evaluations (max 2000). */
   strengthNote?: string | null;
   /** Required Strength/Recommendation note for teacher evaluations (max 2000). */
