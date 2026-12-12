@@ -37,6 +37,7 @@ import { Route as AuthenticatedQaReportsIndexRouteImport } from './routes/_authe
 import { Route as AuthenticatedQaReportsResultsRouteImport } from './routes/_authenticated/qa/reports.results'
 import { Route as AuthenticatedQaReportsTrackRouteImport } from './routes/_authenticated/qa/reports.track'
 import { Route as AuthenticatedStudentEvaluateEvaluateIdRouteImport } from './routes/_authenticated/student/evaluate.$evaluateId'
+import { Route as AuthenticatedQaReportsResultsIndexRouteImport } from './routes/_authenticated/qa/reports.results.index'
 import { Route as AuthenticatedQaReportsResultsTargetIdEvaluationTypeIdRouteImport } from './routes/_authenticated/qa/reports.results.$targetId.$evaluationTypeId'
 
 const IndexRoute = IndexRouteImport.update({
@@ -191,6 +192,12 @@ const AuthenticatedStudentEvaluateEvaluateIdRoute =
     path: '/evaluate/$evaluateId',
     getParentRoute: () => AuthenticatedStudentRouteRoute,
   } as any)
+const AuthenticatedQaReportsResultsIndexRoute =
+  AuthenticatedQaReportsResultsIndexRouteImport.update({
+    id: '/',
+    path: '/',
+    getParentRoute: () => AuthenticatedQaReportsResultsRoute,
+  } as any)
 const AuthenticatedQaReportsResultsTargetIdEvaluationTypeIdRoute =
   AuthenticatedQaReportsResultsTargetIdEvaluationTypeIdRouteImport.update({
     id: '/$targetId/$evaluationTypeId',
@@ -226,6 +233,7 @@ export interface FileRoutesByFullPath {
   '/student/evaluate/$evaluateId': typeof AuthenticatedStudentEvaluateEvaluateIdRoute
   '/qa/forms/': typeof AuthenticatedQaFormsIndexRoute
   '/qa/reports/': typeof AuthenticatedQaReportsIndexRoute
+  '/qa/reports/results/': typeof AuthenticatedQaReportsResultsIndexRoute
   '/qa/reports/results/$targetId/$evaluationTypeId': typeof AuthenticatedQaReportsResultsTargetIdEvaluationTypeIdRoute
 }
 export interface FileRoutesByTo {
@@ -246,11 +254,11 @@ export interface FileRoutesByTo {
   '/student': typeof AuthenticatedStudentIndexRoute
   '/qa/forms/$formId': typeof AuthenticatedQaFormsFormIdRoute
   '/qa/forms/create': typeof AuthenticatedQaFormsCreateRoute
-  '/qa/reports/results': typeof AuthenticatedQaReportsResultsRouteWithChildren
   '/qa/reports/track': typeof AuthenticatedQaReportsTrackRoute
   '/student/evaluate/$evaluateId': typeof AuthenticatedStudentEvaluateEvaluateIdRoute
   '/qa/forms': typeof AuthenticatedQaFormsIndexRoute
   '/qa/reports': typeof AuthenticatedQaReportsIndexRoute
+  '/qa/reports/results': typeof AuthenticatedQaReportsResultsIndexRoute
   '/qa/reports/results/$targetId/$evaluationTypeId': typeof AuthenticatedQaReportsResultsTargetIdEvaluationTypeIdRoute
 }
 export interface FileRoutesById {
@@ -283,6 +291,7 @@ export interface FileRoutesById {
   '/_authenticated/student/evaluate/$evaluateId': typeof AuthenticatedStudentEvaluateEvaluateIdRoute
   '/_authenticated/qa/forms/': typeof AuthenticatedQaFormsIndexRoute
   '/_authenticated/qa/reports/': typeof AuthenticatedQaReportsIndexRoute
+  '/_authenticated/qa/reports/results/': typeof AuthenticatedQaReportsResultsIndexRoute
   '/_authenticated/qa/reports/results/$targetId/$evaluationTypeId': typeof AuthenticatedQaReportsResultsTargetIdEvaluationTypeIdRoute
 }
 export interface FileRouteTypes {
@@ -315,6 +324,7 @@ export interface FileRouteTypes {
     | '/student/evaluate/$evaluateId'
     | '/qa/forms/'
     | '/qa/reports/'
+    | '/qa/reports/results/'
     | '/qa/reports/results/$targetId/$evaluationTypeId'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -335,11 +345,11 @@ export interface FileRouteTypes {
     | '/student'
     | '/qa/forms/$formId'
     | '/qa/forms/create'
-    | '/qa/reports/results'
     | '/qa/reports/track'
     | '/student/evaluate/$evaluateId'
     | '/qa/forms'
     | '/qa/reports'
+    | '/qa/reports/results'
     | '/qa/reports/results/$targetId/$evaluationTypeId'
   id:
     | '__root__'
@@ -371,6 +381,7 @@ export interface FileRouteTypes {
     | '/_authenticated/student/evaluate/$evaluateId'
     | '/_authenticated/qa/forms/'
     | '/_authenticated/qa/reports/'
+    | '/_authenticated/qa/reports/results/'
     | '/_authenticated/qa/reports/results/$targetId/$evaluationTypeId'
   fileRoutesById: FileRoutesById
 }
@@ -582,6 +593,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedStudentEvaluateEvaluateIdRouteImport
       parentRoute: typeof AuthenticatedStudentRouteRoute
     }
+    '/_authenticated/qa/reports/results/': {
+      id: '/_authenticated/qa/reports/results/'
+      path: '/'
+      fullPath: '/qa/reports/results/'
+      preLoaderRoute: typeof AuthenticatedQaReportsResultsIndexRouteImport
+      parentRoute: typeof AuthenticatedQaReportsResultsRoute
+    }
     '/_authenticated/qa/reports/results/$targetId/$evaluationTypeId': {
       id: '/_authenticated/qa/reports/results/$targetId/$evaluationTypeId'
       path: '/$targetId/$evaluationTypeId'
@@ -628,11 +646,14 @@ const AuthenticatedQaFormsRouteWithChildren =
   AuthenticatedQaFormsRoute._addFileChildren(AuthenticatedQaFormsRouteChildren)
 
 interface AuthenticatedQaReportsResultsRouteChildren {
+  AuthenticatedQaReportsResultsIndexRoute: typeof AuthenticatedQaReportsResultsIndexRoute
   AuthenticatedQaReportsResultsTargetIdEvaluationTypeIdRoute: typeof AuthenticatedQaReportsResultsTargetIdEvaluationTypeIdRoute
 }
 
 const AuthenticatedQaReportsResultsRouteChildren: AuthenticatedQaReportsResultsRouteChildren =
   {
+    AuthenticatedQaReportsResultsIndexRoute:
+      AuthenticatedQaReportsResultsIndexRoute,
     AuthenticatedQaReportsResultsTargetIdEvaluationTypeIdRoute:
       AuthenticatedQaReportsResultsTargetIdEvaluationTypeIdRoute,
   }
