@@ -92,10 +92,12 @@ export function ResultsTable({ rows, isLoading }: ResultsTableProps) {
           if (row.semester != null) search.semester = String(row.semester);
           return (
             <Link
-              to={{
-                to: `/qa/reports/results/${row.id}/${row.evaluationTypeId}` as string,
-                search,
-              } as never}
+              to="/qa/reports/results/$targetId/$evaluationTypeId"
+              params={{
+                targetId: row.id.toString(),
+                evaluationTypeId: row.evaluationTypeId.toString(),
+              }}
+              search={search}
             >
               <Button variant="outline" size="sm">View</Button>
             </Link>
