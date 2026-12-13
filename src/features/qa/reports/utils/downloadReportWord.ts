@@ -78,8 +78,10 @@ export async function buildReportHtml(
     .join("");
   const documentTitle = detail.forms[0]?.title ?? targetName;
   const closingSections = summary
-    ? `<p style="margin-top:16px;margin-bottom:4px;"><b>Strengths:</b></p><p style="margin-top:0;">${strengthLines(summary.strengths).map((line) => `• ${escapeHtml(line)}`).join("<br />") || "—"}</p>` +
-      `<p style="margin-top:16px;margin-bottom:4px;"><b>Recommendation:</b></p><p style="margin-top:0;">${escapeHtml(summary.recommendation).replaceAll("\n", "<br />") || "—"}</p>`
+    ? isTeacher
+      ? `<p style="margin-top:16px;margin-bottom:4px;"><b>Strengths:</b></p><p style="margin-top:0;">${strengthLines(summary.strengths).map((line) => `• ${escapeHtml(line)}`).join("<br />") || "—"}</p>` +
+        `<p style="margin-top:16px;margin-bottom:4px;"><b>Recommendation:</b></p><p style="margin-top:0;">${escapeHtml(summary.recommendation).replaceAll("\n", "<br />") || "—"}</p>`
+      : `<p style="margin-top:16px;margin-bottom:4px;"><b>Summary:</b></p><p style="margin-top:0;">${escapeHtml(summary.comment ?? summary.recommendation).replaceAll("\n", "<br />") || "—"}</p>`
     : "";
   const logoImg = logo
     ? `<img src="${logo}" width="140" height="140" alt="" />`

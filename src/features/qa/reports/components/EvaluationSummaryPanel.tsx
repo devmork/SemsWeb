@@ -20,7 +20,7 @@ const TEXTAREA_CLASS =
 
 interface EvaluationSummaryPanelProps {
   summaryKey: EvaluationSummaryKey;
-  /** Facility summaries are a single Comment card (students only wrote comments). */
+  /** Facility summaries are a single Summary card (students only wrote comments); no Strengths. */
   kind?: "teacher" | "facility";
 }
 
@@ -38,7 +38,10 @@ export function EvaluationSummaryPanel({ summaryKey, kind = "teacher" }: Evaluat
 
   const summary = summaryQuery.data;
   // The API returns counts with empty sections until a summary is generated.
-  const stored = summary && summary.strengths ? summary : null;
+  const stored =
+    summary && (summary.strengths || summary.recommendation || summary.comment)
+      ? summary
+      : null;
   const blockedReason = !summary
     ? null
     : summary.submissionCount < 5
@@ -49,7 +52,11 @@ export function EvaluationSummaryPanel({ summaryKey, kind = "teacher" }: Evaluat
 
   function startEdit(current: EvaluationSummary) {
     save.reset();
-    setDraft({ strengths: current.strengths, recommendation: current.recommendation });
+    setDraft({
+      strengths: current.strengths,
+      recommendation: current.recommendation,
+      comment: current.comment ?? "",
+    });
   }
 
   function handleSave() {
@@ -71,8 +78,10 @@ export function EvaluationSummaryPanel({ summaryKey, kind = "teacher" }: Evaluat
     });
   }
 
-  const draftInvalid =
-    !!draft && (draft.strengths.trim() === "" || draft.recommendation.trim() === "");
+  const draftInvalid = !!draft &&
+    (kind === "facility"
+      ? !(draft.comment ?? "").trim()
+      : draft.strengths.trim() === "" || draft.recommendation.trim() === "");
 
   return (
     <section aria-label="Student text summary" className="space-y-3">
@@ -128,33 +137,21 @@ export function EvaluationSummaryPanel({ summaryKey, kind = "teacher" }: Evaluat
           {kind === "facility" ? (
             <div className="space-y-4 rounded-xl border border-primary/20 bg-primary/5 p-5">
               <div className="flex flex-col gap-1.5">
-                <label htmlFor="summary-strengths" className="text-sm font-semibold text-foreground">
-                  Strengths
+                <label htmlFor="summary-comment" className="text-sm font-semibold text-foreground">
+                  Summary
                 </label>
                 <textarea
-                  id="summary-strengths"
-                  rows={5}
+                  id="summary-comment"
+                  rows={6}
                   maxLength={SECTION_MAX_LENGTH}
                   disabled={save.isPending}
-                  value={draft.strengths}
-                  onChange={(e) => setDraft({ ...draft, strengths: e.target.value })}
+                  value={draft.comment ?? ""}
+                  onChange={(e) => setDraft({ ...draft, comment: e.target.value })}
                   className={TEXTAREA_CLASS}
                 />
-                <p className="text-xs text-muted-foreground">One strength per line, starting with “- ”.</p>
-              </div>
-              <div className="flex flex-col gap-1.5">
-                <label htmlFor="summary-recommendation" className="text-sm font-semibold text-foreground">
-                  Comment
-                </label>
-                <textarea
-                  id="summary-recommendation"
-                  rows={5}
-                  maxLength={SECTION_MAX_LENGTH}
-                  disabled={save.isPending}
-                  value={draft.recommendation}
-                  onChange={(e) => setDraft({ ...draft, recommendation: e.target.value })}
-                  className={TEXTAREA_CLASS}
-                />
+                <p className="text-xs text-muted-foreground">
+                  One summary paragraph synthesizing all student comments.
+                </p>
               </div>
             </div>
           ) : (
@@ -211,15 +208,10 @@ export function EvaluationSummaryPanel({ summaryKey, kind = "teacher" }: Evaluat
               <span className="flex size-7 items-center justify-center rounded-full bg-primary/10 text-primary">
                 <MessageSquareText className="size-3.5" aria-hidden="true" />
               </span>
-              Comment
+              Summary
             </div>
-            <ul className="mb-3 list-disc space-y-1.5 pl-5 text-sm text-foreground">
-              {strengthLines(stored.strengths).map((line, i) => (
-                <li key={i}>{line}</li>
-              ))}
-            </ul>
             <p className="whitespace-pre-line text-sm leading-relaxed text-foreground">
-              {stored.recommendation}
+              {stored.comment ?? stored.recommendation}
             </p>
           </div>
         </div>
