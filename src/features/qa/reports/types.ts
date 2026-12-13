@@ -144,9 +144,12 @@ export interface EvaluationSummary {
   evaluationTypeId: number;
   schoolYear: string;
   semester: number;
-  /** Newline-separated bullets, each line `- text`. */
+  /** Newline-separated bullets, each line `- text`. Teacher targets only. */
   strengths: string;
+  /** Teacher targets only. */
   recommendation: string;
+  /** Facility targets only: the single AI summary of all student Comments. */
+  comment: string | null;
   model: string;
   generatedByUserId: number;
   generatedAtUtc: string;
@@ -154,12 +157,15 @@ export interface EvaluationSummary {
   editedAtUtc: string | null;
   /** Submissions in the term's pool; below five, generation is refused. */
   submissionCount: number;
-  /** Student texts in the term's pool; zero refuses generation even at ≥5 submissions. */
+  /** Student texts in the term's pool; below three refuses generation. */
   textCount: number;
 }
 
-/** The two QA-editable sections of a summary. */
-export type EvaluationSummarySections = Pick<EvaluationSummary, "strengths" | "recommendation">;
+/** The QA-editable sections of a summary (teacher: strengths + recommendation; facility: comment). */
+export type EvaluationSummarySections = Pick<
+  EvaluationSummary,
+  "strengths" | "recommendation" | "comment"
+>;
 
 /** Target + type + term a summary is keyed by. */
 export interface EvaluationSummaryKey {
