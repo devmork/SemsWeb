@@ -1,6 +1,7 @@
 export { FormManagement } from "./components/FormManagement";
 export { FormTable } from "./components/FormTable";
-export { DeleteFormDialog } from "./components/DeleteFormDialog";
+export { DeactivateFormDialog } from "./components/DeactivateFormDialog";
+export { ActivateFormDialog } from "./components/ActivateFormDialog";
 export { FormBuilder } from "./components/FormBuilder";
 
 export {
@@ -8,7 +9,8 @@ export {
   useForm,
   useCreateForm,
   useUpdateForm,
-  useDeleteForm,
+  useDeactivateForm,
+  useActivateForm,
   formKeys,
 } from "./hooks/useForms";
 export {

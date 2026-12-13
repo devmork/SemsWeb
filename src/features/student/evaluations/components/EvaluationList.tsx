@@ -125,9 +125,11 @@ export function EvaluationList() {
             />
             <Input
               type="search"
+              name="evaluation-search"
+              autoComplete="off"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search evaluations..."
+              placeholder="Search evaluations…"
               aria-label="Search evaluations"
               className="pl-9"
             />

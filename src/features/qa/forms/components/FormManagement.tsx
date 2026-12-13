@@ -14,8 +14,10 @@ import { IconPlus, IconSearch } from "@tabler/icons-react";
 import { TablePagination } from "@/shared/components/TablePagination";
 import { DEFAULT_PAGE_SIZE } from "@/shared/types/pagination";
 import { useEvaluationTypes } from "@/features/qa/evaluation-types";
-import { useDeleteForm, useForms } from "../hooks/useForms";
+import { useActivateForm, useDeactivateForm, useForms } from "../hooks/useForms";
 import type { Form } from "../types";
+import { ActivateFormDialog } from "./ActivateFormDialog";
+import { DeactivateFormDialog } from "./DeactivateFormDialog";
 import { FormTable } from "./FormTable";
 
 /** Sentinel for "no constraint" — Radix Select rejects an empty-string value. */
@@ -30,10 +32,10 @@ const FILTER_FETCH_SIZE = 500;
 const STATUS_OPTIONS = [
   { value: ALL, label: "All Status" },
   { value: "active", label: "Active" },
-  { value: "draft", label: "Draft" },
+  { value: "inactive", label: "Inactive" },
 ];
 
-/** Forms list page: server-backed table with search, filters, create entry, and inline delete confirmation. */
+/** Forms list page: server-backed table with search, filters, create entry, and deactivate confirmation dialog. */
 export function FormManagement() {
   const navigate = useNavigate();
   const [query, setQuery] = useState("");
@@ -58,8 +60,10 @@ export function FormManagement() {
   // One fetch serves both the Evaluation Type filter options and the names
   // shown in the table for the visible forms.
   const typesQuery = useEvaluationTypes({ page: 1, pageSize: 100 });
-  const deleteForm = useDeleteForm();
-  const [pendingDelete, setPendingDelete] = useState<Form | null>(null);
+  const deactivateForm = useDeactivateForm();
+  const activateForm = useActivateForm();
+  const [pendingDeactivate, setPendingDeactivate] = useState<Form | null>(null);
+  const [pendingActivate, setPendingActivate] = useState<Form | null>(null);
 
   const typeNames = useMemo(
     () =>
@@ -84,8 +88,9 @@ export function FormManagement() {
           return false;
         }
         if (statusFilter !== ALL) {
-          const isActive = form.status === 1;
-          if ((statusFilter === "active") !== isActive) return false;
+          const matches =
+            statusFilter === "active" ? form.status === 1 : form.status !== 1;
+          if (!matches) return false;
         }
         return true;
       });
@@ -127,7 +132,7 @@ export function FormManagement() {
   // (SelectValue would otherwise print the raw value).
   const selectedTypeLabel =
     typeOptions.find((option) => option.value === typeFilter)?.label ??
-    "All evaluation types";
+    "All Evaluation Types";
   const selectedStatusLabel =
     STATUS_OPTIONS.find((option) => option.value === statusFilter)?.label ??
     "All Status";
@@ -152,12 +157,14 @@ export function FormManagement() {
             />
             <Input
               type="search"
+              name="form-search"
+              autoComplete="off"
               value={query}
               onChange={(e) => {
                 setQuery(e.target.value);
                 setPage(1);
               }}
-              placeholder="Search forms..."
+              placeholder="Search forms…"
               aria-label="Search forms"
               className="pl-9"
             />
@@ -175,7 +182,7 @@ export function FormManagement() {
               </SelectValue>
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value={ALL}>All evaluation types</SelectItem>
+              <SelectItem value={ALL}>All Evaluation Types</SelectItem>
               {typeOptions.map((option) => (
                 <SelectItem key={option.value} value={option.value}>
                   {option.label}
@@ -232,7 +239,8 @@ export function FormManagement() {
         <FormTable
           forms={rows}
           onEdit={openForm}
-          onDelete={setPendingDelete}
+          onDeactivate={setPendingDeactivate}
+          onActivate={setPendingActivate}
           pagination={
             meta ? (
               <TablePagination
@@ -248,28 +256,32 @@ export function FormManagement() {
         />
       )}
 
-      {pendingDelete && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-destructive/30 bg-destructive/5 px-5 py-4">
-          <p className="text-sm text-foreground">
-            Delete <strong className="font-medium">{pendingDelete.title}</strong>?
-            Its categories and questions go with it.
-          </p>
-          <div className="flex gap-2">
-            <Button variant="outline" onClick={() => setPendingDelete(null)}>
-              Cancel
-            </Button>
-            <Button
-              disabled={deleteForm.isPending}
-              onClick={() => {
-                deleteForm.mutate(pendingDelete.formId, {
-                  onSuccess: () => setPendingDelete(null),
-                });
-              }}>
-              {deleteForm.isPending ? "Deleting..." : "Delete form"}
-            </Button>
-          </div>
-        </div>
-      )}
+      <DeactivateFormDialog
+        open={pendingDeactivate !== null}
+        onOpenChange={(open) => {
+          if (!open) setPendingDeactivate(null);
+        }}
+        form={pendingDeactivate}
+        onConfirm={(id) => {
+          deactivateForm.mutate(id, {
+            onSuccess: () => setPendingDeactivate(null),
+          });
+        }}
+        isPending={deactivateForm.isPending}
+      />
+      <ActivateFormDialog
+        open={pendingActivate !== null}
+        onOpenChange={(open) => {
+          if (!open) setPendingActivate(null);
+        }}
+        form={pendingActivate}
+        onConfirm={(id) => {
+          activateForm.mutate(id, {
+            onSuccess: () => setPendingActivate(null),
+          });
+        }}
+        isPending={activateForm.isPending}
+      />
     </div>
   );
 }

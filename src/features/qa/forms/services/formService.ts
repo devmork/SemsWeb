@@ -70,8 +70,15 @@ export const formService = {
     return toForm(data);
   },
 
-  /** `DELETE /api/forms/{id}` */
-  async deleteForm(id: number): Promise<void> {
-    await api.delete(`/api/forms/${id}`);
+  /** `POST /api/forms/{id}/deactivate` — sets Status to Inactive (2). */
+  async deactivateForm(id: number): Promise<Form> {
+    const { data } = await api.post<FormDto>(`/api/forms/${id}/deactivate`);
+    return toForm(data);
+  },
+
+  /** `POST /api/forms/{id}/activate` — sets Status back to Active (1). */
+  async activateForm(id: number): Promise<Form> {
+    const { data } = await api.post<FormDto>(`/api/forms/${id}/activate`);
+    return toForm(data);
   },
 };

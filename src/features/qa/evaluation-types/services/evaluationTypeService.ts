@@ -10,12 +10,14 @@ import type {
 type EvaluationTypeDto = {
   evaluationTypeId: number;
   evaluationTypeName: string;
+  isActive?: boolean;
 };
 
 function toEvaluationType(dto: EvaluationTypeDto): EvaluationType {
   return {
     evaluationTypeId: dto.evaluationTypeId,
     evaluationTypeName: dto.evaluationTypeName,
+    isActive: dto.isActive ?? true,
   };
 }
 
@@ -78,8 +80,19 @@ export const evaluationTypeAdminService = {
     return toEvaluationType(data);
   },
 
-  /** `DELETE /api/evaluation-types/{id}` */
-  async deleteEvaluationType(id: number): Promise<void> {
-    await api.delete(`/api/evaluation-types/${id}`);
+  /** `POST /api/evaluation-types/{id}/deactivate` — sets IsActive to false. */
+  async deactivateEvaluationType(id: number): Promise<EvaluationType> {
+    const { data } = await api.post<EvaluationTypeDto>(
+      `/api/evaluation-types/${id}/deactivate`,
+    );
+    return toEvaluationType(data);
+  },
+
+  /** `POST /api/evaluation-types/{id}/activate` — sets IsActive back to true. */
+  async activateEvaluationType(id: number): Promise<EvaluationType> {
+    const { data } = await api.post<EvaluationTypeDto>(
+      `/api/evaluation-types/${id}/activate`,
+    );
+    return toEvaluationType(data);
   },
 };

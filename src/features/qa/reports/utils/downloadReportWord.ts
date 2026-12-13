@@ -76,9 +76,7 @@ export async function buildReportHtml(
       return header + rows;
     })
     .join("");
-  const resultsHeader = isTeacher
-    ? ""
-    : `<tr style="background-color:#92d050;"><th style="${cell}text-align:left;">${escapeHtml(targetName)}</th><th style="${center}">Rating Scale</th><th style="${center}">Verbal Description</th></tr>`;
+  const documentTitle = detail.forms[0]?.title ?? targetName;
   const closingSections = summary
     ? `<p style="margin-top:16px;margin-bottom:4px;"><b>Strengths:</b></p><p style="margin-top:0;">${strengthLines(summary.strengths).map((line) => `• ${escapeHtml(line)}`).join("<br />") || "—"}</p>` +
       `<p style="margin-top:16px;margin-bottom:4px;"><b>Recommendation:</b></p><p style="margin-top:0;">${escapeHtml(summary.recommendation).replaceAll("\n", "<br />") || "—"}</p>`
@@ -102,7 +100,7 @@ export async function buildReportHtml(
     `<td style="${cell}width:180px;text-align:center;">DMC-GCO-0010</td>`,
     "</tr>",
     "<tr>",
-    `<td style="${cell}">Document Title:<br /><div align="center"><b>Students Satisfaction Survey Result</b><br /><b>${escapeHtml(semesterLabel(detail.semester))} S.Y ${escapeHtml(detail.schoolYear)}</b></div></td>`,
+    `<td style="${cell}">Document Title:<br /><div align="center"><b>${escapeHtml(documentTitle)}</b><br /><b>${escapeHtml(semesterLabel(detail.semester))} S.Y ${escapeHtml(detail.schoolYear)}</b></div></td>`,
     `<td style="${cell}">Date:<br />${escapeHtml(today)}</td>`,
     "</tr></table>",
     teacherStrip,
@@ -111,7 +109,6 @@ export async function buildReportHtml(
     scaleRows,
     "</table>",
     `<table width="100%" style="border-collapse:collapse;margin-top:24px;">`,
-    resultsHeader,
     categoryRows,
     `<tr><td style="${cell}text-align:right;font-weight:bold;">OVERALL RATING</td><td style="${center}font-weight:bold;">${formatRating(detail.overallRating)}</td><td style="${center}font-weight:bold;text-transform:uppercase;">${escapeHtml(overallRemarks)}</td></tr>`,
     "</table>",

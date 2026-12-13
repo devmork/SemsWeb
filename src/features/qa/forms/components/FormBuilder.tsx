@@ -427,15 +427,12 @@ export function FormBuilder({ formId }: { formId?: number | undefined }) {
           </h1>
         </div>
         <div className="flex items-center gap-2 ml-auto">
-          <Badge variant={formQuery.data?.status === 1 ? "default" : "outline"}>
-            {formQuery.data?.status === 1 ? "Active" : "Draft"}
-          </Badge>
           <Button
             type="button"
             onClick={() => void handleSave()}
             disabled={saving}
             className="font-semibold">
-            {saving ? "Publishing…" : "Publish form"}
+            {saving ? "Saving…" : "Save Form"}
           </Button>
         </div>
       </header>
@@ -450,10 +447,22 @@ export function FormBuilder({ formId }: { formId?: number | undefined }) {
 
       {/* Compact form details */}
       <section className="rounded-xl border border-border bg-card p-4 shadow-sm">
-        <div className="flex items-baseline justify-between gap-2 mb-3">
+        <div className="flex items-center gap-2.5 mb-3">
           <h2 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground">
             Form details
           </h2>
+          {formQuery.data ? (
+            formQuery.data.status === 1 ? (
+              <Badge className="border-none bg-success/10 text-success hover:bg-success/20">
+                Active
+              </Badge>
+            ) : (
+              <Badge className="border-none bg-muted text-muted-foreground">
+                <span className="size-1.5 rounded-full bg-muted-foreground" aria-hidden="true" />
+                Inactive
+              </Badge>
+            )
+          ) : null}
         </div>
         <div className="grid gap-3 sm:grid-cols-2">
           <div className="flex min-w-0 flex-col gap-1">

@@ -9,7 +9,7 @@ import {
 } from "@/components/ui/dialog";
 import type { Form } from "../types";
 
-interface DeleteFormDialogProps {
+interface ActivateFormDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   form?: Form | null;
@@ -17,25 +17,24 @@ interface DeleteFormDialogProps {
   isPending?: boolean;
 }
 
-export function DeleteFormDialog({
+export function ActivateFormDialog({
   open,
   onOpenChange,
   form = null,
   onConfirm,
   isPending = false,
-}: DeleteFormDialogProps) {
+}: ActivateFormDialogProps) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Delete Form</DialogTitle>
+          <DialogTitle>Activate Form</DialogTitle>
           <DialogDescription>
-            Are you sure you want to delete{" "}
+            Are you sure you want to activate{" "}
             <span className="font-medium text-foreground">
               {form?.title ?? "this form"}
             </span>
-            ? Forms used by evaluation sessions may break. This action can't be
-            undone.
+            ? It will become available for new sessions again.
           </DialogDescription>
         </DialogHeader>
         <DialogFooter className="mt-6">
@@ -49,11 +48,11 @@ export function DeleteFormDialog({
           </Button>
           <Button
             type="button"
-            variant="destructive"
+            className="bg-emerald-700 font-medium text-white hover:bg-emerald-800"
             disabled={isPending || !form}
             onClick={() => form && onConfirm(form.formId)}
           >
-            {isPending ? "Deleting..." : "Delete Form"}
+            {isPending ? "Activating…" : "Activate"}
           </Button>
         </DialogFooter>
       </DialogContent>

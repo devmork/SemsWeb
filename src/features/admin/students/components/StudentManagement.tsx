@@ -86,12 +86,14 @@ export function StudentManagement() {
           />
           <Input
             type="search"
+            name="student-search"
+            autoComplete="off"
             value={query}
             onChange={(e) => {
               setQuery(e.target.value);
               setPage(1);
             }}
-            placeholder="Search by name or id number..."
+            placeholder="Search by name or id number…"
             aria-label="Search students"
             className="pl-9 max-[320px]:pl-3"
           />

@@ -2,17 +2,18 @@ import type { ReactNode } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ResponsiveTable } from "@/shared/components/ResponsiveTable";
-import { IconEdit, IconTrash } from "@tabler/icons-react";
+import { IconBan, IconCircleCheck, IconEdit } from "@tabler/icons-react";
 import type { Form } from "../types";
 
 interface FormTableProps {
   forms: Form[];
   onEdit?: (form: Form) => void;
-  onDelete?: (form: Form) => void;
+  onDeactivate?: (form: Form) => void;
+  onActivate?: (form: Form) => void;
   pagination?: ReactNode;
 }
 
-export function FormTable({ forms, onEdit, onDelete, pagination }: FormTableProps) {
+export function FormTable({ forms, onEdit, onDeactivate, onActivate, pagination }: FormTableProps) {
   return (
     <ResponsiveTable
       ariaLabel="Evaluation forms"
@@ -34,11 +35,17 @@ export function FormTable({ forms, onEdit, onDelete, pagination }: FormTableProp
         },
         {
           header: "Status",
-          cell: (form) => (
-            <Badge variant={form.status === 1 ? "default" : "outline"}>
-              {form.status === 1 ? "Active" : "Draft"}
-            </Badge>
-          ),
+          cell: (form) =>
+            form.status === 1 ? (
+              <Badge className="border-none bg-success/10 text-success hover:bg-success/20">
+                Active
+              </Badge>
+            ) : (
+              <Badge className="border-none bg-muted text-muted-foreground">
+                <span className="size-1.5 rounded-full bg-muted-foreground" aria-hidden="true" />
+                Inactive
+              </Badge>
+            ),
         },
       ]}
       actions={(form) => (
@@ -50,14 +57,25 @@ export function FormTable({ forms, onEdit, onDelete, pagination }: FormTableProp
             onClick={() => onEdit?.(form)}>
             <IconEdit />
           </Button>
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            aria-label={`Delete ${form.title}`}
-            className="text-destructive hover:bg-destructive/10 hover:text-destructive"
-            onClick={() => onDelete?.(form)}>
-            <IconTrash />
-          </Button>
+          {form.status !== 1 ? (
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              aria-label={`Activate ${form.title}`}
+              className="text-success hover:bg-success/10 hover:text-success"
+              onClick={() => onActivate?.(form)}>
+              <IconCircleCheck />
+            </Button>
+          ) : (
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              aria-label={`Deactivate ${form.title}`}
+              className="text-warning hover:bg-warning/10 hover:text-warning"
+              onClick={() => onDeactivate?.(form)}>
+              <IconBan />
+            </Button>
+          )}
         </>
       )}
     />

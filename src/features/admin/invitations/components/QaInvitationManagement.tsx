@@ -88,12 +88,14 @@ export function QaInvitationManagement() {
           />
           <Input
             type="search"
+            name="invitation-search"
+            autoComplete="off"
             value={query}
             onChange={(e) => {
               setQuery(e.target.value);
               setPage(1);
             }}
-            placeholder="Search by email..."
+            placeholder="Search by email…"
             aria-label="Search invitations"
             className="pl-9 max-[320px]:pl-3"
           />

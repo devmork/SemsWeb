@@ -4,6 +4,7 @@ import {
   type EvaluationFacilityStatus,
   type EvaluationResultRow,
 } from "@/features/qa/reports";
+import { DEFAULT_PAGE_SIZE } from "@/shared/types/pagination";
 import { EvaluationTrackingFilters } from "./EvaluationTrackingFilters";
 import { StudentEvaluationDetail } from "./StudentEvaluationDetail";
 import { useTrackingOptions, useTrackingRows } from "../hooks/useTracking";
@@ -104,11 +105,26 @@ export function TrackEvaluation() {
     );
   }, [groupedRows, filters.search]);
 
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE);
+  const totalPages = Math.max(1, Math.ceil(filteredRows.length / pageSize));
+  const safePage = Math.min(page, totalPages);
+  const pagedRows = filteredRows.slice(
+    (safePage - 1) * pageSize,
+    safePage * pageSize,
+  );
+
   function setFilter<K extends keyof EvaluationTrackingFiltersState>(
     key: K,
     value: EvaluationTrackingFiltersState[K],
   ) {
     setFilters((prev) => ({ ...prev, [key]: value }));
+    setPage(1);
+  }
+
+  function handlePageSizeChange(nextPageSize: number) {
+    setPageSize(nextPageSize);
+    setPage(1);
   }
 
   // A student's detail replaces the list; its filters/list state survives
@@ -130,7 +146,6 @@ export function TrackEvaluation() {
       <EvaluationTrackingFilters
         filters={filters}
         onChange={setFilter}
-        onReset={() => setFilters(EMPTY_FILTERS)}
         programs={optionsQuery.data?.programs ?? []}
       />
 
@@ -140,10 +155,18 @@ export function TrackEvaluation() {
         </p>
       ) : (
         <EvaluationResultsTable
-          rows={filteredRows}
+          rows={pagedRows}
           isLoading={rowsQuery.isLoading}
           schoolYears={optionsQuery.data?.schoolYears ?? []}
           onView={setSelectedRow}
+          meta={{
+            total: filteredRows.length,
+            page: safePage,
+            pageSize,
+            totalPages,
+          }}
+          onPageChange={setPage}
+          onPageSizeChange={handlePageSizeChange}
         />
       )}
     </div>

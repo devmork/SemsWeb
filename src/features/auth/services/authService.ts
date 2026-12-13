@@ -101,9 +101,20 @@ function toStudentProfile(dto: ApiStudentProfile | null): StudentProfile | null 
 
 /** Maps the API user payload onto the frontend session model. */
 export function toAuthUser(user: ApiUserResponse): UserResponse {
+  // The API may omit names entirely (accounts without a Student/Teacher
+  // profile) — never let "undefined" leak into the UI; fall back to the
+  // email local part, then a generic label.
+  const fromParts = [user.firstName, user.lastName]
+    .filter(Boolean)
+    .join(" ")
+    .trim();
+  const fromEmail = user.email
+    ?.split("@")[0]
+    ?.replace(/[._-]+/g, " ")
+    .trim();
   return {
     id: user.id,
-    name: user.fullName || `${user.firstName} ${user.lastName}`.trim(),
+    name: user.fullName?.trim() || fromParts || fromEmail || "User",
     email: user.email,
     role: toUserRole(user.role),
     pictureUrl: user.pictureUrl,

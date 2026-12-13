@@ -23,7 +23,7 @@ export const qaNav: NavSection[] = [
         icon: ClipboardCheck,
       },
       {
-        label: "Evaluation Reports",
+        label: "Evaluation Results",
         href: "/qa/reports/results",
         icon: ChartColumn,
       },

@@ -1,5 +1,6 @@
 import { useNavigate } from "@tanstack/react-router";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { Badge } from "@/components/ui/badge";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -21,10 +22,41 @@ import { logout, useAuthStore } from "@/features/auth";
 function initials(name: string) {
   return name
     .split(" ")
+    .filter(Boolean)
     .map((n) => n[0])
     .slice(0, 2)
     .join("")
     .toUpperCase();
+}
+
+/** Role pill: Admin solid primary, QA brand-blue tint, Student green tint. */
+function RoleBadge({ role }: { role: string | null }) {
+  switch (role) {
+    case "admin":
+      return (
+        <Badge className="w-fit border-none bg-primary text-primary-foreground">
+          Admin
+        </Badge>
+      );
+    case "qa":
+      return (
+        <Badge className="w-fit border-none bg-brand-accent/10 text-brand-accent hover:bg-brand-accent/20">
+          QA
+        </Badge>
+      );
+    case "student":
+      return (
+        <Badge className="w-fit border-none bg-success/10 text-success hover:bg-success/20">
+          Student
+        </Badge>
+      );
+    default:
+      return role ? (
+        <Badge variant="secondary" className="w-fit capitalize">
+          {role}
+        </Badge>
+      ) : null;
+  }
 }
 
 export function AppSidebarFooter() {
@@ -50,11 +82,9 @@ export function AppSidebarFooter() {
             <Avatar>
               <AvatarFallback>{initials(user.name)}</AvatarFallback>
             </Avatar>
-            <div className="grid flex-1 text-left text-sm leading-tight">
+            <div className="grid flex-1 gap-1 text-left text-sm leading-tight">
               <span className="truncate font-medium">{user.name}</span>
-              <span className="truncate text-xs text-muted-foreground capitalize">
-                {user.role}
-              </span>
+              <RoleBadge role={user.role} />
             </div>
             <IconSelector className="ml-auto size-4" />
           </DropdownMenuTrigger>
