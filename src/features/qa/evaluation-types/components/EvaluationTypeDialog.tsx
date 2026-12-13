@@ -69,6 +69,10 @@ export function EvaluationTypeDialog({
   const isNameTaken = (value: string): boolean =>
     existingTypes.some(
       (type) =>
+        // Ignore optimistic temp rows (negative ids) from an in-flight
+        // create — they'd otherwise flag the submitted name as a duplicate
+        // of itself while the request is pending.
+        type.evaluationTypeId > 0 &&
         type.evaluationTypeId !== evaluationType?.evaluationTypeId &&
         normalizeName(type.evaluationTypeName) === normalizeName(value),
     );
