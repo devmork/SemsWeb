@@ -104,7 +104,8 @@ export async function fetchEvaluationSummaryForExport(
     queryKey: evaluationResultsKeys.summary(key),
     queryFn: () => evaluationResultsService.getSummary(key),
   });
-  return data && data.strengths ? data : null;
+  // Facility summaries carry only `comment` (strengths/recommendation empty).
+  return data && (data.strengths || data.recommendation || data.comment) ? data : null;
 }
 
 /** Save QA edits to both sections. */
