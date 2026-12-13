@@ -86,6 +86,7 @@ export function useEvaluationDetail(id: number, type: EvaluationKind, sessionId?
       formId: evaluation.formId,
       evaluationSessionId: evaluation.sessionId,
       teacherId: evaluation.teacherId,
+      subjectOfferingId: evaluation.subjectOfferingId,
       formDescription: form.data?.formDescription ?? null,
       categories: form.data?.categories ?? [],
     };

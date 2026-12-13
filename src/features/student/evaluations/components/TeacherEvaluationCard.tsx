@@ -76,7 +76,7 @@ export function TeacherEvaluationCard({
         {!isCompleted ? (
           <Link
             to="/student/evaluate/$evaluateId"
-            params={{ evaluateId: evaluation.subjectOfferingId!.toString() }}
+            params={{ evaluateId: (evaluation.subjectOfferingId ?? evaluation.id).toString() }}
             search={{ type: "teacher", sessionId: evaluation.sessionId! }}
             className={buttonVariants({ className: "w-full sm:w-auto" })}>
             Start Evaluation

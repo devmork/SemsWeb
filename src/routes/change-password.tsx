@@ -56,7 +56,7 @@ function ChangePasswordPage() {
         <label htmlFor="confirm-password" className="text-sm font-medium">Confirm new password</label>
         <Input id="confirm-password" type="password" autoComplete="new-password" required value={confirmPassword} onChange={(event) => setConfirmPassword(event.target.value)} />
         {error ? <p role="alert" className="text-sm text-destructive">{error}</p> : null}
-        <Button disabled={busy}>{busy ? "Changing password…" : "Set new password"}</Button>
+        <Button type="submit" disabled={busy}>{busy ? "Changing password…" : "Set new password"}</Button>
       </form>
     </AuthLayout>
   );

@@ -243,13 +243,30 @@ export async function loginWithPassword(
   }
 }
 
-export async function requestPasswordReset(studentNumber: string, email: string) {
-  await api.post("/api/auth/password-resets", { studentNumber, email }, { skipAuthRedirect: true });
+export type PasswordResetEligibility = {
+  emailMatches: boolean;
+  eligible: boolean;
+};
+
+/** Real-time email check for the forgot-password form (green/red field feedback). */
+export async function checkPasswordResetEligibility(
+  email: string,
+): Promise<PasswordResetEligibility> {
+  const { data } = await api.post<PasswordResetEligibility>(
+    "/api/auth/password-reset-eligibility",
+    { email },
+    { skipAuthRedirect: true },
+  );
+  return data;
 }
 
-export async function verifyPasswordReset(studentNumber: string, code: string): Promise<string> {
+export async function requestPasswordReset(email: string) {
+  await api.post("/api/auth/password-resets", { email }, { skipAuthRedirect: true });
+}
+
+export async function verifyPasswordReset(email: string, code: string): Promise<string> {
   const { data } = await api.post<{ resetSession: string }>(
-    "/api/auth/password-reset-verifications", { studentNumber, code }, { skipAuthRedirect: true },
+    "/api/auth/password-reset-verifications", { email, code }, { skipAuthRedirect: true },
   );
   return data.resetSession;
 }

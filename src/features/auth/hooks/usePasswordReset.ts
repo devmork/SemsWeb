@@ -4,12 +4,11 @@ import { completePasswordReset, requestPasswordReset, verifyPasswordReset } from
 /** TanStack mutations for password setup and recovery service calls. */
 export function usePasswordReset() {
   const request = useMutation({
-    mutationFn: ({ studentNumber, email }: { studentNumber: string; email: string }) =>
-      requestPasswordReset(studentNumber, email),
+    mutationFn: ({ email }: { email: string }) => requestPasswordReset(email),
   });
   const verify = useMutation({
-    mutationFn: ({ studentNumber, code }: { studentNumber: string; code: string }) =>
-      verifyPasswordReset(studentNumber, code),
+    mutationFn: ({ email, code }: { email: string; code: string }) =>
+      verifyPasswordReset(email, code),
   });
   const complete = useMutation({
     mutationFn: ({ resetSession, newPassword }: { resetSession: string; newPassword: string }) =>

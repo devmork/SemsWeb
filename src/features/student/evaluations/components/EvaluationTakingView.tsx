@@ -219,6 +219,8 @@ export function EvaluationTakingView() {
     const input: SubmitEvaluationInput = {
       answers: payloadAnswers,
       teacherId: evaluation.type === "teacher" ? evaluation.teacherId : null,
+      subjectOfferingId:
+        evaluation.type === "teacher" ? evaluation.subjectOfferingId : null,
       ...(evaluation.type === "teacher"
         ? {
             strengthNote: optionalText(strength),

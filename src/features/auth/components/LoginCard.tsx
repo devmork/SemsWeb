@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -27,9 +27,22 @@ import {
 } from "../constants";
 import { useCredentialForm } from "../hooks/useCredentialForm";
 import { usePasswordReset } from "../hooks/usePasswordReset";
-import { formatSchoolId } from "../hooks/useCredentialForm";
-import { passwordResetErrorMessage, startGoogleSignIn } from "../services/authService";
+import {
+  checkPasswordResetEligibility,
+  passwordResetErrorMessage,
+  startGoogleSignIn,
+  type PasswordResetEligibility,
+} from "../services/authService";
 import { isPasswordPolicyValid, PASSWORD_POLICY_MESSAGE } from "../passwordPolicy";
+
+type FieldMatchState = "idle" | "ok" | "bad";
+
+/** Green glow for a matched field, red glow for a checked-but-unmatched field. */
+function fieldGlowClass(state: FieldMatchState): string | undefined {
+  if (state === "ok") return "border-green-500 ring-2 ring-green-500/30 focus-visible:border-green-500 focus-visible:ring-green-500/40";
+  if (state === "bad") return "border-destructive ring-2 ring-destructive/20 focus-visible:border-destructive focus-visible:ring-destructive/40";
+  return undefined;
+}
 
 interface LoginCardProps {
   errorCode?: string | undefined;
@@ -51,7 +64,6 @@ export function LoginCard({ errorCode, onErrorDismiss }: LoginCardProps) {
   const form = useCredentialForm("login");
   const passwordReset = usePasswordReset();
   const [resetStep, setResetStep] = useState<"login" | "request" | "code" | "password">("login");
-  const [studentNumber, setStudentNumber] = useState("");
   const [email, setEmail] = useState("");
   const [code, setCode] = useState("");
   const [resetSession, setResetSession] = useState("");
@@ -61,13 +73,47 @@ export function LoginCard({ errorCode, onErrorDismiss }: LoginCardProps) {
   const [resetNotice, setResetNotice] = useState("");
   const [resetBusy, setResetBusy] = useState(false);
   const [resendSeconds, setResendSeconds] = useState(0);
+  const [eligibility, setEligibility] = useState<{ key: string; result: PasswordResetEligibility } | null>(null);
+  const [eligibilityFailedKey, setEligibilityFailedKey] = useState<string | null>(null);
+  const eligibilitySeq = useRef(0);
   useEffect(() => {
     if (resendSeconds <= 0) return;
     const timer = window.setTimeout(() => setResendSeconds((seconds) => Math.max(0, seconds - 1)), 1000);
     return () => window.clearTimeout(timer);
   }, [resendSeconds]);
+  // Real-time eligibility: on every keystroke, once the email is syntactically
+  // complete, ask the API whether it matches an active account (stale results dropped).
+  useEffect(() => {
+    const ready = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+    if (!ready) {
+      eligibilitySeq.current += 1;
+      return;
+    }
+    const seq = (eligibilitySeq.current += 1);
+    const key = email;
+    void checkPasswordResetEligibility(email)
+      .then((result) => {
+        if (seq !== eligibilitySeq.current) return;
+        setEligibility({ key, result });
+        setEligibilityFailedKey(null);
+      })
+      .catch(() => {
+        if (seq !== eligibilitySeq.current) return;
+        setEligibilityFailedKey(key);
+      });
+  }, [email]);
+
+  const eligibilityKey = email;
+  const eligibilityForCurrent = eligibility?.key === eligibilityKey ? eligibility.result : null;
+  const eligibilityReady = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+  const eligibilityFailed = eligibilityFailedKey === eligibilityKey;
+  const eligibilityChecking = eligibilityReady && !eligibilityForCurrent && !eligibilityFailed;
+  const emailFieldState: FieldMatchState = eligibilityForCurrent
+    ? eligibilityForCurrent.emailMatches ? "ok" : "bad"
+    : "idle";
+  const resetEligible = eligibilityForCurrent?.eligible === true;
+
   const clearResetState = () => {
-    setStudentNumber("");
     setEmail("");
     setCode("");
     setResetSession("");
@@ -76,6 +122,9 @@ export function LoginCard({ errorCode, onErrorDismiss }: LoginCardProps) {
     setResetNotice("");
     setResetError("");
     setResendSeconds(0);
+    eligibilitySeq.current += 1;
+    setEligibility(null);
+    setEligibilityFailedKey(null);
   };
   const runResetAction = async (action: () => Promise<void>, success?: string) => {
     setResetBusy(true);
@@ -124,10 +173,7 @@ export function LoginCard({ errorCode, onErrorDismiss }: LoginCardProps) {
             onSubmit={(event) => {
               event.preventDefault();
               void runResetAction(async () => {
-                if (!/^\d{4}-\d{4}$/.test(studentNumber)) {
-                  throw new Error("Enter a school ID in the format 2023-0444.");
-                }
-                await passwordReset.request.mutateAsync({ studentNumber, email });
+                await passwordReset.request.mutateAsync({ email });
                 setResetStep("code");
                 setResendSeconds(60);
                 setResetNotice(
@@ -136,25 +182,9 @@ export function LoginCard({ errorCode, onErrorDismiss }: LoginCardProps) {
               });
             }}>
             <p className="text-sm text-muted-foreground">
-              Enter your school ID and registered email. If they match an active
-              account, we’ll send a verification code.
+              Enter your registered email. If it matches an active account,
+              we’ll send a verification code.
             </p>
-            <label htmlFor="reset-student-number" className="text-sm font-medium">
-              School ID
-            </label>
-            <Input
-              id="reset-student-number"
-              name="studentNumber"
-              required
-              autoComplete="username"
-              autoCapitalize="none"
-              spellCheck={false}
-              placeholder="School ID"
-              value={studentNumber}
-              onChange={(e) => setStudentNumber(formatSchoolId(e.target.value))}
-              pattern="\d{4}-\d{4}"
-              title="Use the school ID format 2023-0444."
-            />
             <label htmlFor="reset-email" className="text-sm font-medium">
               Registered email
             </label>
@@ -167,10 +197,21 @@ export function LoginCard({ errorCode, onErrorDismiss }: LoginCardProps) {
               autoCapitalize="none"
               spellCheck={false}
               placeholder="Registered email"
+              className={fieldGlowClass(emailFieldState)}
+              aria-invalid={emailFieldState === "bad" || undefined}
               value={email}
               onChange={(e) => setEmail(e.target.value)}
             />
-            <Button disabled={resetBusy}>{resetBusy ? "Sending…" : "Send verification code"}</Button>
+            {eligibilityFailed ? (
+              <p role="status" className="text-sm text-muted-foreground">Couldn't verify the account right now. Check your connection and try again.</p>
+            ) : eligibilityChecking ? (
+              <p role="status" className="text-sm text-muted-foreground">Checking account…</p>
+            ) : eligibilityForCurrent && resetEligible ? (
+              <p role="status" className="text-sm text-green-700 dark:text-green-400">Account found. You can send the verification code.</p>
+            ) : eligibilityForCurrent && !resetEligible ? (
+              <p role="alert" className="text-sm text-destructive">No active account matches this email.</p>
+            ) : null}
+            <Button type="submit" disabled={resetBusy || !resetEligible}>{resetBusy ? "Sending…" : "Send verification code"}</Button>
           </form>
         ) : resetStep === "code" ? (
           <form
@@ -178,7 +219,7 @@ export function LoginCard({ errorCode, onErrorDismiss }: LoginCardProps) {
             onSubmit={(event) => {
               event.preventDefault();
               void runResetAction(async () => {
-                setResetSession(await passwordReset.verify.mutateAsync({ studentNumber, code }));
+                setResetSession(await passwordReset.verify.mutateAsync({ email, code }));
                 setResetStep("password");
               });
             }}>
@@ -200,13 +241,13 @@ export function LoginCard({ errorCode, onErrorDismiss }: LoginCardProps) {
                 </InputOTPGroup>
               </InputOTP>
             </div>
-            <Button disabled={resetBusy || code.length !== 6}>{resetBusy ? "Verifying…" : "Verify code"}</Button>
+            <Button type="submit" disabled={resetBusy || code.length !== 6}>{resetBusy ? "Verifying…" : "Verify code"}</Button>
             <Button
               type="button"
               variant="outline"
               disabled={resetBusy || resendSeconds > 0}
               onClick={() => void runResetAction(async () => {
-                await passwordReset.request.mutateAsync({ studentNumber, email });
+                await passwordReset.request.mutateAsync({ email });
                 setCode("");
                 setResetSession("");
                 setResendSeconds(60);
@@ -270,7 +311,7 @@ export function LoginCard({ errorCode, onErrorDismiss }: LoginCardProps) {
               value={confirmNewPassword}
               onChange={(e) => setConfirmNewPassword(e.target.value)}
             />
-            <Button disabled={resetBusy}>{resetBusy ? "Saving…" : "Set password"}</Button>
+            <Button type="submit" disabled={resetBusy}>{resetBusy ? "Saving…" : "Set password"}</Button>
           </form>
         )}
         {resetError ? <p role="alert" className="text-sm text-destructive">{resetError}</p> : null}
