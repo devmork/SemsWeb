@@ -1,6 +1,6 @@
 import { EVALUATION_TYPE_LABELS, type EvaluationKind } from "@/features/qa/reports";
 import { GRADE_LEVEL_OPTIONS } from "@/features/qa/sessions";
-import { SEMESTERS, semesterLabel } from "@/shared/lib/semester";
+
 
 /** Sentinel for an unset filter axis; the service omits it from the query. */
 export const ALL = "all";
@@ -14,21 +14,6 @@ export interface FilterOption {
   value: string;
   label: string;
 }
-
-/**
- * Semester options derived from the shared two-semester vocabulary so the
- * select cannot drift from the rest of the app. The filter stores the label
- * and the service maps it back to the stored term number.
- */
-export const SEMESTER_OPTIONS: FilterOption[] = SEMESTERS.map(({ value }) => {
-  const label = semesterLabel(value);
-  return { value: label, label };
-});
-
-/** Semester option label -> stored term number. */
-export const SEMESTER_VALUES: Record<string, number> = Object.fromEntries(
-  SEMESTERS.map(({ value }) => [semesterLabel(value), value]),
-);
 
 /**
  * Year-level options backed by the sessions grade scale (Nursery, Kinder,
