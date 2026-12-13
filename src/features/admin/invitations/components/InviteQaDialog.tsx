@@ -56,6 +56,7 @@ export function InviteQaDialog() {
       <Dialog open={open} onOpenChange={handleOpenChange}>
         <DialogContent>
           <form
+            className="flex flex-col gap-4"
             onSubmit={(e) => {
               e.preventDefault();
               void onSend();
@@ -68,15 +69,21 @@ export function InviteQaDialog() {
               </DialogDescription>
             </DialogHeader>
             <div className="space-y-2">
+              <label htmlFor="invite-qa-email" className="text-sm font-medium">
+                Email address
+              </label>
               <Input
+                id="invite-qa-email"
+                name="email"
                 type="email"
+                autoComplete="email"
+                spellCheck={false}
                 value={email}
                 onChange={(e) => {
                   setEmail(e.target.value);
                   if (error) setError(null);
                 }}
                 placeholder="name@dmc.edu.ph"
-                aria-label="Invitee email"
                 autoFocus
                 disabled={isSending}
               />
@@ -95,7 +102,7 @@ export function InviteQaDialog() {
                 Cancel
               </Button>
               <Button type="submit" disabled={isSending}>
-                <Send className="size-4" /> {isSending ? "Sending..." : "Send invitation"}
+                <Send className="size-4" /> {isSending ? "Sending…" : "Send invitation"}
               </Button>
             </DialogFooter>
           </form>
