@@ -47,8 +47,8 @@ export function EvaluationSummaryPanel({ summaryKey, kind = "teacher" }: Evaluat
     ? null
     : summary.submissionCount < 5
       ? `Only ${summary.submissionCount} submission${summary.submissionCount === 1 ? "" : "s"} so far — at least 5 are needed to generate a summary.`
-      : summary.textCount === 0
-        ? "This term has no student texts to summarize yet."
+      : summary.textCount < 3
+        ? `Only ${summary.textCount} student text${summary.textCount === 1 ? "" : "s"} so far — at least 3 are needed to generate a summary.`
         : null;
 
   function startEdit(current: EvaluationSummary) {
