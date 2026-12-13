@@ -3,7 +3,7 @@ import { cn } from "@/shared/lib/utils";
 
 export interface ResponsiveTableColumn<T> {
   /** Sentence-case heading. Uppercased on desktop, used as the card label on mobile. */
-  header: string;
+  header: ReactNode;
   cell: (row: T) => ReactNode;
   /** Rendered as the card title on mobile. Defaults to the first column. */
   primary?: boolean;
@@ -64,9 +64,9 @@ export function ResponsiveTable<T>({
             style={minWidth ? { minWidth } : undefined}>
             <thead>
               <tr className="border-b border-border bg-muted/50">
-                {columns.map((column) => (
+                {columns.map((column, columnIndex) => (
                   <th
-                    key={column.header}
+                    key={columnIndex}
                     scope="col"
                     className={cn(
                       "px-4 py-3 text-xs font-semibold uppercase tracking-wide text-muted-foreground",
@@ -104,9 +104,9 @@ export function ResponsiveTable<T>({
                     isRowSelected?.(row) && "bg-muted/60",
                     "hover:bg-muted/40",
                   )}>
-                  {columns.map((column) => (
+                  {columns.map((column, columnIndex) => (
                     <td
-                      key={column.header}
+                      key={columnIndex}
                       className={cn("px-4 py-3 text-sm", column.className)}>
                       {column.cell(row)}
                     </td>
@@ -137,9 +137,9 @@ export function ResponsiveTable<T>({
                   </p>
                 </div>
                 <dl className="divide-y divide-border">
-                  {detailColumns.map((column) => (
+                  {detailColumns.map((column, columnIndex) => (
                     <div
-                      key={column.header}
+                      key={columnIndex}
                       className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 px-4 py-2.5">
                       {column.hideLabelOnMobile ? null : (
                         <dt className="text-xs text-muted-foreground">

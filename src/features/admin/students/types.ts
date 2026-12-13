@@ -23,8 +23,27 @@ export function fullNameOf(row: StudentRow): string {
 
 export interface GetStudentsParams {
   search?: string | undefined;
+  accountStatus?: string | undefined;
+  yearLevel?: number | undefined;
+  program?: string | undefined;
   page?: number | undefined;
   pageSize?: number | undefined;
+}
+
+export interface StudentFilterOptions {
+  programs: string[];
+  yearLevels: number[];
+}
+
+export interface BulkStudentRegistrationResult {
+  studentId: number;
+  success: boolean;
+  emailAccepted: boolean;
+  message: string;
+}
+
+export interface BulkRegisterStudentsResponse {
+  results: BulkStudentRegistrationResult[];
 }
 
 export interface StudentsPage {

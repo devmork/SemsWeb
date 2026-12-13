@@ -54,6 +54,7 @@ function toDtoArray<T>(payload: unknown): T[] {
 export interface GetUsersParams {
   search?: string | undefined;
   role?: string | undefined;
+  status?: string | undefined;
   page?: number;
   pageSize?: number;
 }
@@ -65,6 +66,7 @@ export const userService = {
       params: {
         ...(params?.search ? { search: params.search } : {}),
         ...(params?.role ? { role: params.role } : {}),
+        ...(params?.status ? { status: params.status } : {}),
         ...(params?.page !== undefined ? { page: params.page } : {}),
         ...(params?.pageSize !== undefined ? { pageSize: params.pageSize } : {}),
       },

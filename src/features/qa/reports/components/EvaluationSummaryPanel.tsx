@@ -18,10 +18,6 @@ const SECTION_MAX_LENGTH = 4000;
 const TEXTAREA_CLASS =
   "w-full min-w-0 resize-y rounded-md border border-input bg-transparent px-2.5 py-2 text-sm shadow-xs outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-50";
 
-function formatTimestamp(utc: string) {
-  return new Date(utc).toLocaleString();
-}
-
 interface EvaluationSummaryPanelProps {
   summaryKey: EvaluationSummaryKey;
   /** Facility summaries are a single Comment card (students only wrote comments). */
@@ -78,14 +74,6 @@ export function EvaluationSummaryPanel({ summaryKey, kind = "teacher" }: Evaluat
   const draftInvalid =
     !!draft && (draft.strengths.trim() === "" || draft.recommendation.trim() === "");
 
-  const generatedLine = stored
-    ? `Generated ${formatTimestamp(stored.generatedAtUtc)} by user ${stored.generatedByUserId} (${stored.model})${
-        stored.editedAtUtc
-          ? ` · Edited ${formatTimestamp(stored.editedAtUtc)} by user ${stored.editedByUserId ?? "unknown"}`
-          : ""
-      }`
-    : null;
-
   return (
     <section aria-label="Student text summary" className="space-y-3">
       {/* Header: title + actions. Content below only appears once generated. */}
@@ -94,7 +82,9 @@ export function EvaluationSummaryPanel({ summaryKey, kind = "teacher" }: Evaluat
           <h2 className="text-sm font-semibold tracking-wider text-muted-foreground uppercase">
             Summary
           </h2>
-          {stored ? <Badge variant="secondary">AI-generated</Badge> : null}
+          {stored && !stored.editedAtUtc ? (
+            <Badge variant="secondary">AI-generated</Badge>
+          ) : null}
         </div>
         {summaryQuery.isSuccess && !draft ? (
           <div className="flex items-center gap-2">
@@ -232,7 +222,6 @@ export function EvaluationSummaryPanel({ summaryKey, kind = "teacher" }: Evaluat
               {stored.recommendation}
             </p>
           </div>
-          <p className="text-xs text-muted-foreground">{generatedLine}</p>
         </div>
       ) : (
         <div className="space-y-3">
@@ -267,7 +256,6 @@ export function EvaluationSummaryPanel({ summaryKey, kind = "teacher" }: Evaluat
               </p>
             </div>
           </div>
-          <p className="text-xs text-muted-foreground">{generatedLine}</p>
         </div>
       )}
     </section>

@@ -1,6 +1,13 @@
 import { useState, useEffect, type ReactNode } from "react";
 import { Search, Users as UsersIcon } from "lucide-react";
 import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { TablePagination } from "@/shared/components/TablePagination";
 import { DEFAULT_PAGE_SIZE } from "@/shared/types/pagination";
@@ -57,9 +64,25 @@ function StateCard({
   );
 }
 
+const ROLE_OPTIONS = [
+  { value: "all", label: "All Roles" },
+  { value: "admin", label: "Admin" },
+  { value: "qa", label: "QA" },
+  { value: "student", label: "Student" },
+];
+
+const STATUS_OPTIONS = [
+  { value: "all", label: "All Status" },
+  { value: "Active", label: "Active" },
+  { value: "Inactive", label: "Inactive" },
+  { value: "Suspended", label: "Suspended" },
+];
+
 export function UserManagement() {
   const [query, setQuery] = useState("");
   const [debouncedQuery, setDebouncedQuery] = useState("");
+  const [roleFilter, setRoleFilter] = useState("all");
+  const [statusFilter, setStatusFilter] = useState("all");
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE);
 
@@ -70,9 +93,16 @@ export function UserManagement() {
 
   const { data, isPending, isError, error } = useUsers({
     search: debouncedQuery || undefined,
+    role: roleFilter !== "all" ? roleFilter : undefined,
+    status: statusFilter !== "all" ? statusFilter : undefined,
     page,
     pageSize,
   });
+
+  const selectedRoleLabel =
+    ROLE_OPTIONS.find((o) => o.value === roleFilter)?.label ?? "All Roles";
+  const selectedStatusLabel =
+    STATUS_OPTIONS.find((o) => o.value === statusFilter)?.label ?? "All Status";
 
   const users = data?.data ?? [];
   const meta = data?.meta;
@@ -98,6 +128,42 @@ export function UserManagement() {
             aria-label="Search users"
             className="pl-9 max-[320px]:pl-3"
           />
+        </div>
+        <div className="flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
+          <Select
+            value={roleFilter}
+            onValueChange={(v) => {
+              setRoleFilter(v ?? "all");
+              setPage(1);
+            }}>
+            <SelectTrigger aria-label="Filter by role" className="w-full sm:w-[170px]">
+              <SelectValue placeholder="All Roles">
+                {() => <span className="truncate">{selectedRoleLabel}</span>}
+              </SelectValue>
+            </SelectTrigger>
+            <SelectContent>
+              {ROLE_OPTIONS.map((o) => (
+                <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <Select
+            value={statusFilter}
+            onValueChange={(v) => {
+              setStatusFilter(v ?? "all");
+              setPage(1);
+            }}>
+            <SelectTrigger aria-label="Filter by status" className="w-full sm:w-[170px]">
+              <SelectValue placeholder="All Status">
+                {() => <span className="truncate">{selectedStatusLabel}</span>}
+              </SelectValue>
+            </SelectTrigger>
+            <SelectContent>
+              {STATUS_OPTIONS.map((o) => (
+                <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
         </div>
       </header>
 

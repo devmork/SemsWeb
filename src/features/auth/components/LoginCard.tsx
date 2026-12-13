@@ -16,6 +16,7 @@ import {
   FieldLabel,
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { PasswordInput } from "@/shared/components/PasswordInput";
 import { InputOTP, InputOTPGroup, InputOTPSlot } from "@/components/ui/input-otp";
 import { Separator } from "@/components/ui/separator";
 import { AuthLayout } from "./AuthLayout";
@@ -288,11 +289,10 @@ export function LoginCard({ errorCode, onErrorDismiss }: LoginCardProps) {
             <label htmlFor="reset-new-password" className="text-sm font-medium">
               New password
             </label>
-            <Input
+            <PasswordInput
               id="reset-new-password"
               name="newPassword"
               required
-              type="password"
               autoComplete="new-password"
               placeholder="New password"
               value={newPassword}
@@ -301,11 +301,10 @@ export function LoginCard({ errorCode, onErrorDismiss }: LoginCardProps) {
             <label htmlFor="reset-confirm-password" className="text-sm font-medium">
               Confirm new password
             </label>
-            <Input
+            <PasswordInput
               id="reset-confirm-password"
               name="confirmNewPassword"
               required
-              type="password"
               autoComplete="new-password"
               placeholder="Confirm new password"
               value={confirmNewPassword}
@@ -358,8 +357,7 @@ export function LoginCard({ errorCode, onErrorDismiss }: LoginCardProps) {
               <FieldLabel htmlFor={form.fieldProps("password").id}>
                 Password
               </FieldLabel>
-              <Input
-                type="password"
+              <PasswordInput
                 autoComplete="current-password"
                 placeholder="••••••••"
                 {...form.fieldProps("password")}
