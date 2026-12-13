@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { PasswordInput } from "@/shared/components/PasswordInput";
 import { AuthLayout } from "./AuthLayout";
 import { PASSWORD_POLICY_MESSAGE, isPasswordPolicyValid } from "../passwordPolicy";
 import { completeStudentPasswordSetup, logout, passwordResetErrorMessage } from "../services/authService";
@@ -72,10 +72,9 @@ export function SetStudentPasswordCard({ token }: { token?: string | undefined }
         <form className="flex flex-col gap-4" onSubmit={(event) => void submit(event)}>
           <p className="text-sm text-muted-foreground">{PASSWORD_POLICY_MESSAGE}</p>
           <label htmlFor="setup-password" className="text-sm font-medium">New password</label>
-          <Input
+          <PasswordInput
             id="setup-password"
             name="newPassword"
-            type="password"
             autoComplete="new-password"
             minLength={8}
             required
@@ -83,10 +82,9 @@ export function SetStudentPasswordCard({ token }: { token?: string | undefined }
             onChange={(event) => setPassword(event.target.value)}
           />
           <label htmlFor="setup-password-confirm" className="text-sm font-medium">Confirm new password</label>
-          <Input
+          <PasswordInput
             id="setup-password-confirm"
             name="confirmPassword"
-            type="password"
             autoComplete="new-password"
             required
             value={confirmation}

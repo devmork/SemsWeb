@@ -3,7 +3,7 @@ import { useState, type FormEvent } from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { AlertTriangle } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { PasswordInput } from "@/shared/components/PasswordInput";
 import { AuthLayout } from "@/features/auth";
 import { logout, passwordResetErrorMessage, useChangePassword, isPasswordPolicyValid, PASSWORD_POLICY_MESSAGE } from "@/features/auth";
 import { requireAuth } from "@/features/auth";
@@ -49,12 +49,12 @@ function ChangePasswordPage() {
       </div>
       <form className="flex flex-col gap-4" onSubmit={(event) => void submit(event)}>
         <label htmlFor="current-password" className="text-sm font-medium">Current or default password</label>
-        <Input id="current-password" type="password" autoComplete="current-password" required value={currentPassword} onChange={(event) => setCurrentPassword(event.target.value)} />
+        <PasswordInput id="current-password" autoComplete="current-password" required value={currentPassword} onChange={(event) => setCurrentPassword(event.target.value)} />
         <p className="text-sm text-muted-foreground">{PASSWORD_POLICY_MESSAGE}</p>
         <label htmlFor="new-password" className="text-sm font-medium">New password</label>
-        <Input id="new-password" type="password" autoComplete="new-password" required value={newPassword} onChange={(event) => setNewPassword(event.target.value)} />
+        <PasswordInput id="new-password" autoComplete="new-password" required value={newPassword} onChange={(event) => setNewPassword(event.target.value)} />
         <label htmlFor="confirm-password" className="text-sm font-medium">Confirm new password</label>
-        <Input id="confirm-password" type="password" autoComplete="new-password" required value={confirmPassword} onChange={(event) => setConfirmPassword(event.target.value)} />
+        <PasswordInput id="confirm-password" autoComplete="new-password" required value={confirmPassword} onChange={(event) => setConfirmPassword(event.target.value)} />
         {error ? <p role="alert" className="text-sm text-destructive">{error}</p> : null}
         <Button type="submit" disabled={busy}>{busy ? "Changing password…" : "Set new password"}</Button>
       </form>

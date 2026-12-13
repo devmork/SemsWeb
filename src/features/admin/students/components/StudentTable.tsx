@@ -2,6 +2,7 @@ import { useState, type ReactNode } from "react";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import { ResponsiveTable } from "@/shared/components/ResponsiveTable";
 import { useCreateStudent } from "../hooks/useCreateStudent";
 import { useResendStudentSetup } from "../hooks/useResendStudentSetup";
@@ -36,15 +37,46 @@ function AccountCell({ row }: { row: StudentRow }) {
 interface StudentTableProps {
   students: StudentRow[];
   pagination?: ReactNode;
+  /** Student ids ticked for bulk registration (not-registered rows only). */
+  selectedIds?: Set<number>;
+  onToggleSelect?: (row: StudentRow) => void;
+  onToggleSelectAll?: (checked: boolean) => void;
 }
 
-export function StudentTable({ students, pagination }: StudentTableProps) {
+export function StudentTable({
+  students,
+  pagination,
+  selectedIds = new Set(),
+  onToggleSelect,
+  onToggleSelectAll,
+}: StudentTableProps) {
+  const selectable = students.filter((row) => !row.hasAccount);
+  const allSelected =
+    selectable.length > 0 && selectable.every((row) => selectedIds.has(row.studentId));
   const createStudent = useCreateStudent();
   const resendSetup = useResendStudentSetup();
   const [submitting, setSubmitting] = useState<Set<number>>(new Set());
   const isSubmitting = (id: number) => submitting.has(id);
 
   const columns = [
+    {
+      header: (
+        <Checkbox
+          aria-label="Select all students on this page for registration"
+          checked={allSelected}
+          disabled={selectable.length === 0}
+          onCheckedChange={(checked) => onToggleSelectAll?.(checked === true)}
+        />
+      ),
+      cell: (row: StudentRow) => (
+        <Checkbox
+          aria-label={`Select ${row.fullName || row.idNumber} for registration`}
+          checked={selectedIds.has(row.studentId)}
+          disabled={row.hasAccount}
+          onCheckedChange={() => onToggleSelect?.(row)}
+        />
+      ),
+    },
     {
       header: "Student",
       primary: true,
@@ -137,7 +169,7 @@ export function StudentTable({ students, pagination }: StudentTableProps) {
       items={students}
       rowKey={(row) => row.studentId}
       columns={columns}
-      minWidth="1080px"
+      minWidth="1120px"
       actionsHeader="Action"
       pagination={pagination}
       actions={(row) => (
