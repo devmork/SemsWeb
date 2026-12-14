@@ -12,6 +12,26 @@ export interface Form {
   isActive?: 0 | 1;
 }
 
+/**
+ * The existing form (if any) whose title exactly matches `title` after
+ * trimming, compared case-insensitively, excluding `excludeFormId` (the
+ * form being edited, which may keep its own title). Substring matches do
+ * not count — only an identical title is a duplicate.
+ */
+export function findFormWithTitle(
+  forms: readonly Pick<Form, "formId" | "title">[],
+  title: string,
+  excludeFormId = 0,
+): Pick<Form, "formId" | "title"> | undefined {
+  const normalized = title.trim().toLowerCase();
+  if (normalized === "") return undefined;
+  return forms.find(
+    (form) =>
+      form.formId !== excludeFormId &&
+      form.title.trim().toLowerCase() === normalized,
+  );
+}
+
 export interface CreateFormInput {
   evaluationTypeId: number;
   title: string;

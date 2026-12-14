@@ -13,7 +13,12 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/shared/lib/utils";
-import { useCreateForm, useUpdateForm, useForm } from "../hooks/useForms";
+import {
+  useCreateForm,
+  useForms,
+  useUpdateForm,
+  useForm,
+} from "../hooks/useForms";
 import {
   useCreateFormCategory,
   useDeleteFormCategory,
@@ -27,6 +32,8 @@ import {
   useUpdateFormQuestion,
 } from "../hooks/useFormQuestions";
 import { useEvaluationTypes } from "@/features/qa/evaluation-types";
+import { formService } from "../services/formService";
+import { findFormWithTitle } from "../types";
 import type { FormCategory, FormQuestion } from "../types";
 
 const INPUT_CLASS =
@@ -107,6 +114,28 @@ export function FormBuilder({ formId }: { formId?: number | undefined }) {
     null,
   );
   const [editQuestionText, setEditQuestionText] = useState("");
+
+  // Live duplicate-title check: the API search is a substring match, so
+  // every form that could duplicate the typed title is in this result
+  // set; findFormWithTitle then only accepts an exact (CI) match. The
+  // form being edited is excluded so it can keep its own title.
+  const [debouncedTitle, setDebouncedTitle] = useState("");
+  useEffect(() => {
+    const timer = setTimeout(() => setDebouncedTitle(draft.title.trim()), 300);
+    return () => clearTimeout(timer);
+  }, [draft.title]);
+  const titleCheckQuery = useForms({
+    search: debouncedTitle || undefined,
+    page: 1,
+    pageSize: 100,
+  });
+  const isDuplicateTitle =
+    debouncedTitle !== "" &&
+    findFormWithTitle(
+      titleCheckQuery.data?.data ?? [],
+      debouncedTitle,
+      editingId,
+    ) !== undefined;
 
   const hydratedFor = useRef<number | null>(null);
   const questionsReady = questionResults.every((result) => !result.isPending);
@@ -300,6 +329,33 @@ export function FormBuilder({ formId }: { formId?: number | undefined }) {
     const empty = draft.categories.find((c) => c.questions.length === 0);
     if (empty)
       return setError(`Add at least one question under “${empty.name}”.`);
+    if (isDuplicateTitle)
+      return setError("A form with this title already exists.");
+    // Authoritative re-check at save time: the live check above only
+    // holds the first page and can be stale, so scan every search page
+    // for an exact title match before writing anything.
+    try {
+      const trimmedTitle = draft.title.trim();
+      let page = 1;
+      let duplicateFound = false;
+      for (;;) {
+        const existing = await formService.getForms({
+          search: trimmedTitle,
+          page,
+          pageSize: 100,
+        });
+        if (findFormWithTitle(existing.data, trimmedTitle, editingId)) {
+          duplicateFound = true;
+          break;
+        }
+        if (page >= existing.meta.totalPages) break;
+        page += 1;
+      }
+      if (duplicateFound)
+        return setError("A form with this title already exists.");
+    } catch {
+      return setError("Could not verify the form title. Please try again.");
+    }
     setError(null);
     setSaving(true);
 
@@ -430,7 +486,7 @@ export function FormBuilder({ formId }: { formId?: number | undefined }) {
           <Button
             type="button"
             onClick={() => void handleSave()}
-            disabled={saving}
+            disabled={saving || isDuplicateTitle}
             className="font-semibold">
             {saving ? "Saving…" : "Save Form"}
           </Button>
@@ -478,6 +534,11 @@ export function FormBuilder({ formId }: { formId?: number | undefined }) {
               className={INPUT_CLASS}
               onChange={(e) => patchDraft({ title: e.target.value })}
             />
+            {isDuplicateTitle ? (
+              <p role="alert" className="text-xs text-destructive">
+                A form with this title already exists.
+              </p>
+            ) : null}
           </div>
           <div className="flex min-w-0 flex-col gap-1">
             <label

@@ -16,6 +16,8 @@ export interface UseSessionsParams {
   phase?: SessionPhase;
   page?: number;
   pageSize?: number;
+  /** When false the query stays idle (e.g. until a form is picked). */
+  enabled?: boolean;
 }
 
 export const sessionKeys = {
@@ -26,9 +28,11 @@ export const sessionKeys = {
 };
 
 export function useSessions(params?: UseSessionsParams) {
+  const { enabled, ...apiParams } = params ?? {};
   return useQuery({
     queryKey: sessionKeys.list(params),
-    queryFn: () => sessionService.getSessions(params),
+    queryFn: () => sessionService.getSessions(apiParams),
+    enabled: enabled ?? true,
   });
 }
 

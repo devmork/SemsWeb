@@ -121,6 +121,15 @@ export function TeachersCard({
   const periodMatches = matchesPeriod(data, schoolYear, semester);
   const semesterLabel =
     SEMESTERS.find((s) => s.value === semester)?.label ?? "Select semester";
+  // Targets grouped by the form each was evaluated under, in first-seen
+  // order — every form tied to this eval type (for the row's period) is
+  // visible here; the table above only shows the eval type itself.
+  const formGroups = new Map<string, StudentEvaluationTarget[]>();
+  for (const candidate of data.targets) {
+    const group = formGroups.get(candidate.formTitle) ?? [];
+    group.push(candidate);
+    formGroups.set(candidate.formTitle, group);
+  }
 
   return (
     <div className="flex flex-col gap-4">
@@ -190,44 +199,51 @@ export function TeachersCard({
             No evaluations recorded for this school year and semester.
           </p>
         ) : (
-          <div className="flex flex-col gap-2">
-            {data.targets.map((teacher) => {
-              const selected = teacher.targetId === target?.targetId;
-              return (
-                <button
-                  key={teacher.targetId}
-                  type="button"
-                  aria-pressed={selected}
-                  onClick={() => onTargetChange(teacher.targetId)}
-                  className={cn(
-                    "flex w-full items-center justify-between gap-2 rounded-lg border px-3 py-2 text-left transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
-                    selected
-                      ? "border-primary bg-primary/5"
-                      : "border-border hover:bg-muted/60",
-                  )}>
-                  <span className="min-w-0">
-                    <span
+          <div className="flex flex-col gap-4">
+            {[...formGroups.entries()].map(([formTitle, targets]) => (
+              <div key={formTitle} className="flex flex-col gap-2">
+                <h3 className="px-1 text-xs font-semibold tracking-wider text-muted-foreground uppercase">
+                  {formTitle}
+                </h3>
+                {targets.map((teacher) => {
+                  const selected = teacher.targetId === target?.targetId;
+                  return (
+                    <button
+                      key={teacher.targetId}
+                      type="button"
+                      aria-pressed={selected}
+                      onClick={() => onTargetChange(teacher.targetId)}
                       className={cn(
-                        "block truncate text-sm text-foreground",
-                        selected ? "font-semibold" : "font-medium",
+                        "flex w-full items-center justify-between gap-2 rounded-lg border px-3 py-2 text-left transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
+                        selected
+                          ? "border-primary bg-primary/5"
+                          : "border-border hover:bg-muted/60",
                       )}>
-                      {teacher.name}
-                    </span>
-                    <span className="block text-xs text-muted-foreground">
-                      {[
-                        teacher.subtitle,
-                        teacher.submittedAt
-                          ? `Submitted ${teacher.submittedAt}`
-                          : null,
-                      ]
-                        .filter(Boolean)
-                        .join(" · ")}
-                    </span>
-                  </span>
-                  <StatusPill status={teacher.status} />
-                </button>
-              );
-            })}
+                      <span className="min-w-0">
+                        <span
+                          className={cn(
+                            "block truncate text-sm text-foreground",
+                            selected ? "font-semibold" : "font-medium",
+                          )}>
+                          {teacher.name}
+                        </span>
+                        <span className="block text-xs text-muted-foreground">
+                          {[
+                            teacher.subtitle,
+                            teacher.submittedAt
+                              ? `Submitted ${teacher.submittedAt}`
+                              : null,
+                          ]
+                            .filter(Boolean)
+                            .join(" · ")}
+                        </span>
+                      </span>
+                      <StatusPill status={teacher.status} />
+                    </button>
+                  );
+                })}
+              </div>
+            ))}
           </div>
         )}
       </div>
@@ -242,13 +258,14 @@ export function TeachersCard({
  * Questions card below.
  */
 export function CategoryPicker({
-  data,
+  categories,
   target,
   category,
   onCategoryChange,
   hideSelection = false,
 }: {
-  data: StudentEvaluationData;
+  /** The selected target's own form categories (per facility for facilities). */
+  categories: StudentEvaluationCategory[];
   target: StudentEvaluationTarget | null;
   category: StudentEvaluationCategory;
   onCategoryChange: (categoryId: number) => void;
@@ -260,10 +277,10 @@ export function CategoryPicker({
     "sm:grid-cols-2",
     "sm:grid-cols-3",
     "sm:grid-cols-4",
-  ][Math.min(data.categories.length, 4) - 1] ?? "sm:grid-cols-3";
+  ][Math.min(categories.length, 4) - 1] ?? "sm:grid-cols-3";
   return (
     <div className={cn("grid gap-2", columnsClass)}>
-      {data.categories.map((candidate) => {
+      {categories.map((candidate) => {
         const selected =
           !hideSelection && candidate.categoryId === category.categoryId;
         const stats = target

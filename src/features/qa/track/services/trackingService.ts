@@ -112,6 +112,12 @@ function formatSubmittedAt(value: string | null): string | null {
   return parsed.toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
 }
 
+/** Row id is the composite "{StudentIdNumber}:{SessionId}". */
+function sessionIdOfTrackingId(id: string): number | undefined {
+  const parsed = Number(id.split(":").pop() ?? "");
+  return Number.isFinite(parsed) && parsed > 0 ? parsed : undefined;
+}
+
 function toEvaluationResultRow(dto: TrackingRowDto): EvaluationResultRow {
   return {
     id: dto.id,
@@ -133,6 +139,7 @@ function toEvaluationResultRow(dto: TrackingRowDto): EvaluationResultRow {
           teachers: dto.teachers.map(
             (teacher): EvaluationTeacherStatus => ({
               teacherId: teacher.teacherId,
+              sessionId: sessionIdOfTrackingId(dto.id),
               teacherName: teacher.teacherName,
               status: teacher.status,
               // Prefer the teacher's own submittedAtUtc; done teachers fall
@@ -168,9 +175,14 @@ function toEvaluationResultRow(dto: TrackingRowDto): EvaluationResultRow {
       : dto.evaluationType === "facility"
         ? {
             // The API returns a facility row's Submission inline; expose it as
-            // the single evaluated facility target.
+            // the single evaluated facility target. A facility here is the
+            // facility session itself (the backend's FacilityId = session id),
+            // so carry the session id parsed from the composite row id —
+            // distinct facilities can share one form title, and the grouping
+            // and detail views key facilities by this id, not by name.
             facilities: [
               {
+                facilityId: sessionIdOfTrackingId(dto.id),
                 facilityName: dto.facilityName ?? dto.formTitle,
                 status: dto.status,
                 submittedAt: formatSubmittedAt(dto.submittedAtUtc),

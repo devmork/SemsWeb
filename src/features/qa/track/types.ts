@@ -37,6 +37,8 @@ export interface StudentEvaluationCategory {
 export interface StudentEvaluationTarget {
   targetId: number;
   name: string;
+  /** Title of the form this target was evaluated under (its session's form). */
+  formTitle: string;
   subtitle: string;
   status: "done" | "pending";
   submittedAt: string | null;
@@ -51,6 +53,13 @@ export interface StudentEvaluationTarget {
   recommendationNote: string | null;
   /** Student-written Comment (facility targets; null when absent). */
   comment: string | null;
+  /**
+   * Categories/questions of this target's own form. Teacher targets all
+   * share the session form's categories; each facility target carries the
+   * categories of its own facility session's form, since a student can
+   * evaluate several facilities running different forms.
+   */
+  categories: StudentEvaluationCategory[];
 }
 
 /** View model behind the per-student evaluation detail page. */
