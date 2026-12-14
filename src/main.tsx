@@ -7,6 +7,7 @@ import { Toaster } from "@/components/ui/sonner";
 import { setUnauthorizedHandler } from "@/shared/api/client";
 import { useAuthStore } from "@/features/auth";
 import { routeTree } from "./routeTree.gen";
+import { SpeedInsights } from "@vercel/speed-insights/react";
 
 const router = createRouter({ routeTree, context: { auth: undefined! } });
 
@@ -25,8 +26,6 @@ const queryClient = new QueryClient({
   },
 });
 
-// The API client stays framework- and app-agnostic; session-expiry behaviour is
-// wired here at the entry point.
 setUnauthorizedHandler(() => {
   useAuthStore.getState().clearUser();
   if (window.location.pathname !== "/login") {
@@ -39,10 +38,12 @@ if (!rootElement.innerHTML) {
   const root = ReactDOM.createRoot(rootElement);
   root.render(
     <StrictMode>
+      <SpeedInsights />
       <QueryClientProvider client={queryClient}>
         <RouterProvider router={router} />
         <Toaster position="top-center" richColors />
       </QueryClientProvider>
+      <SpeedInsights />
     </StrictMode>,
   );
 }
