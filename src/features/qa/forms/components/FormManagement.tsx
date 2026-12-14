@@ -14,6 +14,7 @@ import { IconPlus, IconSearch } from "@tabler/icons-react";
 import { TablePagination } from "@/shared/components/TablePagination";
 import { DEFAULT_PAGE_SIZE } from "@/shared/types/pagination";
 import { useEvaluationTypes } from "@/features/qa/evaluation-types";
+import { useSessions } from "@/features/qa/sessions";
 import { useActivateForm, useDeactivateForm, useForms } from "../hooks/useForms";
 import type { Form } from "../types";
 import { ActivateFormDialog } from "./ActivateFormDialog";
@@ -64,6 +65,20 @@ export function FormManagement() {
   const activateForm = useActivateForm();
   const [pendingDeactivate, setPendingDeactivate] = useState<Form | null>(null);
   const [pendingActivate, setPendingActivate] = useState<Form | null>(null);
+
+  // A form with an active (ongoing) session cannot be deactivated. The
+  // check only runs while the deactivate dialog is open for a form.
+  const activeSessionCheck = useSessions({
+    ...(pendingDeactivate ? { formId: pendingDeactivate.formId } : {}),
+    page: 1,
+    pageSize: 100,
+    enabled: pendingDeactivate !== null,
+  });
+  const hasActiveSession = (activeSessionCheck.data?.data ?? []).some(
+    (session) => session.phase === "Ongoing",
+  );
+  const isCheckingActiveSession =
+    pendingDeactivate !== null && activeSessionCheck.isPending;
 
   const typeNames = useMemo(
     () =>
@@ -263,11 +278,14 @@ export function FormManagement() {
         }}
         form={pendingDeactivate}
         onConfirm={(id) => {
+          if (hasActiveSession || isCheckingActiveSession) return;
           deactivateForm.mutate(id, {
             onSuccess: () => setPendingDeactivate(null),
           });
         }}
         isPending={deactivateForm.isPending}
+        hasActiveSession={hasActiveSession}
+        isCheckingActiveSession={isCheckingActiveSession}
       />
       <ActivateFormDialog
         open={pendingActivate !== null}
