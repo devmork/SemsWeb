@@ -16,6 +16,8 @@ export interface EvaluationAnswerStatus {
 /** One assigned teacher inside a teacher row's payload, with per-teacher status. */
 export interface EvaluationTeacherStatus {
   teacherId: number;
+  /** Session this teacher was evaluated under (parsed from the row id); lets grouped rows load each form separately. */
+  sessionId?: number | undefined;
   teacherName: string;
   status: EvaluationStatus;
   /** Formatted submission time for this teacher, when the API provides one. */

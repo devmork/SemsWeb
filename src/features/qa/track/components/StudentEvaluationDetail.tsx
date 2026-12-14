@@ -69,6 +69,10 @@ export function StudentEvaluationDetail({
   const handleTargetChange = (id: number) => {
     setTargetId(id);
     setActiveTab("questions");
+    // Facilities run different forms, so the new target's categories may
+    // not contain the previously picked category — restart at its first.
+    const nextTarget = data.targets.find((candidate) => candidate.targetId === id);
+    setCategoryId(nextTarget?.categories[0]?.categoryId ?? data.categories[0]?.categoryId);
   };
   const handleCategoryChange = (id: number) => {
     setCategoryId(id);
@@ -81,10 +85,13 @@ export function StudentEvaluationDetail({
       data.targets[0] ??
       null)
     : null;
+  // The selected target's own form categories (each facility runs its own
+  // session/form); the shared set only stands in while no target is picked.
+  const activeCategories = target ? target.categories : data.categories;
   const category =
-    data.categories.find((candidate) => candidate.categoryId === categoryId) ??
-    data.categories[0];
-  const totalWeight = data.categories.reduce((sum, c) => sum + c.weight, 0);
+    activeCategories.find((candidate) => candidate.categoryId === categoryId) ??
+    activeCategories[0];
+  const totalWeight = activeCategories.reduce((sum, c) => sum + c.weight, 0);
 
   return (
     <div className="flex flex-col gap-5">
@@ -149,7 +156,7 @@ export function StudentEvaluationDetail({
                 Categories
               </SectionTitle>
               <CategoryPicker
-                data={data}
+                categories={activeCategories}
                 target={target}
                 category={category}
                 onCategoryChange={handleCategoryChange}
