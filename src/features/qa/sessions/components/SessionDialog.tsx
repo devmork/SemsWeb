@@ -23,11 +23,11 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { SEMESTERS } from "@/shared/lib/semester";
+import { SEMESTERS, semesterLabel } from "@/shared/lib/semester";
 import { useEvaluationTypes } from "@/features/qa/evaluation-types";
 import { useForms } from "@/features/qa/forms";
 import { localInputToUtcIso, utcIsoToLocalInput } from "../utils/datetime";
-import { GRADE_LEVEL_OPTIONS } from "../types";
+import { GRADE_LEVEL_OPTIONS, formatGradeLevels } from "../types";
 import type { CreateSessionInput, Session, UpdateSessionInput } from "../types";
 
 interface SessionDialogProps {
@@ -296,7 +296,11 @@ export function SessionDialog({
                       onValueChange={(value) => field.onChange(value ?? "")}
                       disabled={isPending}>
                       <SelectTrigger id="session-semester" className="w-full">
-                        <SelectValue placeholder="Select semester" />
+                        <SelectValue placeholder="Select semester">
+                          {(value) =>
+                            value ? semesterLabel(Number(value)) : "Select semester"
+                          }
+                        </SelectValue>
                       </SelectTrigger>
                       <SelectContent>
                         {SEMESTERS.map((semester) => (
@@ -333,7 +337,19 @@ export function SessionDialog({
                       multiple
                       disabled={isPending}>
                       <SelectTrigger id="session-year-levels" className="w-full">
-                        <SelectValue placeholder="Select year levels" />
+                        <SelectValue
+                          placeholder="Select year levels"
+                          title={
+                            field.value.length > 0
+                              ? formatGradeLevels(field.value)
+                              : undefined
+                          }>
+                          {() =>
+                            field.value.length > 0
+                              ? formatGradeLevels(field.value)
+                              : "Select year levels"
+                          }
+                        </SelectValue>
                       </SelectTrigger>
                       <SelectContent>
                         {GRADE_LEVEL_OPTIONS.map((grade) => (
@@ -388,8 +404,8 @@ export function SessionDialog({
             <Button type="submit" disabled={isPending}>
               {isPending
                 ? isEdit
-                  ? "Saving..."
-                  : "Creating..."
+                  ? "Saving…"
+                  : "Creating…"
                 : isEdit
                   ? "Save Changes"
                   : "Create Session"}
